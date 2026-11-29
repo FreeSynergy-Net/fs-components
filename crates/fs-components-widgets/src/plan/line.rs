@@ -14,7 +14,9 @@ use blinc_layout::prelude::text;
 use super::chip::{Chip, chip_element};
 use super::events::{Events, tell};
 use super::model::Detail;
+use crate::answer::Reason;
 use crate::keys::{Handled, Key, KeyEvent, bind_keys};
+use crate::row_commands::{Outcome, RowCommands};
 
 /// Whether the box of a line may be ticked.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -61,6 +63,8 @@ pub struct TaskLine {
     pub tick: Tick,
     /// The keyboard cursor of a list is on this line.
     pub cursor: Cursor,
+    /// The whole line is locked (not only its box): click, Enter and the menu do nothing and say this reason.
+    pub disabled: Option<Reason>,
     /// Widths of the fact slots (pixels): with them the facts stand in columns, the same in every line of a list; an empty fact
     /// leaves its slot empty. Without them the facts follow each other.
     pub slots: Vec<f32>,
@@ -80,8 +84,26 @@ impl TaskLine {
         }
     }
 
-    /// What a key does on the line: Space ticks (unless the box is locked), Enter opens.
+    /// What a key does on the line: Space ticks (unless the box is locked), Enter opens (and tells the owner `activate`), the menu key
+    /// and Shift+F10 tell it `menu`. A locked line (`disabled`) does none of it and says why.
     pub fn press(&self, event: KeyEvent, events: &Events) -> Handled {
+        self.press_with(event, events, self.commands("", events).as_ref())
+    }
+
+    fn press_with(
+        &self,
+        event: KeyEvent,
+        events: &Events,
+        commands: Option<&RowCommands>,
+    ) -> Handled {
+        if let Some(commands) = commands
+            && matches!(
+                commands.key_press(&event),
+                Outcome::Menu | Outcome::Refused(_)
+            )
+        {
+            return true;
+        }
         match event.key {
             Key::Space if self.tick == Tick::Locked => {}
             Key::Space => tell(events.tick.as_ref(), &self.key),
@@ -91,9 +113,16 @@ impl TaskLine {
         true
     }
 
+    /// The two words of the row (`activate`, `menu`) for the owner of `events`; `None` while it has none. `id` is the element id of the
+    /// line's head (where a menu of a key hangs).
+    pub fn commands(&self, id: &str, events: &Events) -> Option<RowCommands> {
+        let row = events.row.clone()?;
+        Some(RowCommands::new(id, self.key.clone(), row).locked(self.disabled.clone()))
+    }
+
     /// The element; `id` prefixes its element ids.
     pub fn build(&self, id: &str, events: &Events) -> Div {
-        let tick = if self.tick == Tick::Locked {
+        let tick = if self.tick == Tick::Locked || self.disabled.is_some() {
             None
         } else {
             events.tick.clone()
@@ -123,8 +152,19 @@ impl TaskLine {
         if self.tick == Tick::Locked {
             head = head.attr("aria-readonly", "true");
         }
+        let head_id = format!("{id}-{}-head", self.key);
+        let commands = self.commands(&head_id, events);
         let (line, ev) = (self.clone(), events.clone());
-        head = bind_keys(head, Arc::new(move |e| line.press(e, &ev)));
+        let keyed = commands.clone();
+        head = bind_keys(
+            head,
+            Arc::new(move |e| line.press_with(e, &ev, keyed.as_ref())),
+        );
+        if let Some(c) = commands.clone() {
+            head = head.on_right_click(move |ctx| {
+                c.menu_at((ctx.mouse_x, ctx.mouse_y));
+            });
+        }
         head = head.child(boxed.on_click(move |_| tell(tick.as_ref(), &k1)));
         let mut main = div()
             .class("fs-plan-line-main")
@@ -136,7 +176,18 @@ impl TaskLine {
         if self.cursor == Cursor::On {
             main = main.class("fs-plan-line-chosen");
         }
-        head = head.child(main.on_click(move |_| tell(open.as_ref(), &k2)));
+        head = head.child(main.on_click(move |ctx| {
+            // only the left button (a right click is the menu's, not a click)
+            if ctx.mouse_button != 0 {
+                return;
+            }
+            if let Some(c) = &commands
+                && matches!(c.activate(), Outcome::Refused(_))
+            {
+                return;
+            }
+            tell(open.as_ref(), &k2);
+        }));
         let mut line = div().class("fs-plan-line").flex_col().w_full();
         if self.muted {
             line = line.class("fs-plan-muted");

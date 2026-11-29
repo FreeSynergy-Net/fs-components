@@ -149,6 +149,24 @@ impl Harness {
         self.send(up, x, y);
     }
 
+    /// Press and release the right button on the element `<name>-<what>` (the context menu), then rebuild.
+    pub fn right_click(&mut self, what: &str) {
+        let (x, y) = self.centre(what);
+        let moved = self.router.on_mouse_move(&self.tree, x, y);
+        self.send(moved, x, y);
+        let down = self
+            .router
+            .on_mouse_down(&self.tree, x, y, MouseButton::Right);
+        self.send(down, x, y);
+        let up = self
+            .router
+            .on_mouse_up(&self.tree, x, y, MouseButton::Right);
+        self.send(up, x, y);
+        // the window remembers the last button globally: a later keyboard click must not look like a right click
+        blinc_layout::event_handler::set_current_mouse_button(0);
+        self.rebuild();
+    }
+
     fn send(&mut self, events: Vec<(LayoutNodeId, u32)>, x: f32, y: f32) {
         for (node, event) in events {
             self.tree.dispatch_event(node, event, x, y);

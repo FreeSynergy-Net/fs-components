@@ -172,7 +172,13 @@ fn one_row(state: &PeopleState, name: &str, row: &PersonRow, actions: &PeopleAct
     );
     let (k_click, k_right) = (key.clone(), key.clone());
     let line = line
-        .on_click(move |_| {
+        .on_click(move |ctx| {
+            // Only the left button (a right click is the menu's), and not Enter or Space: those reach `with_keys` below.
+            if ctx.mouse_button != 0
+                || blinc_layout::event_router::keyboard_focused_node() == Some(ctx.node_id)
+            {
+                return;
+            }
             if marking {
                 run(&mark_id(&k_click), None);
             } else {

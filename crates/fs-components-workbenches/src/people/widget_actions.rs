@@ -18,20 +18,16 @@ impl PeopleWidget {
                 rebuild();
             })
         };
-        let (select_s, add_s, typed_s) = (
-            Arc::clone(&self.state),
-            Arc::clone(&self.state),
-            Arc::clone(&self.state),
-        );
-        let (run_w, menu_w, key_w) = (self.clone(), self.clone(), self.clone());
+        let (add_s, typed_s) = (Arc::clone(&self.state), Arc::clone(&self.state));
+        let (run_w, menu_w, key_w, select_w) =
+            (self.clone(), self.clone(), self.clone(), self.clone());
         PeopleActions {
             claimed: Arc::clone(&self.claimed),
             run: Arc::new(move |command, value| run_w.run(command, value)),
             menu: Arc::new(move |what, trigger| menu_w.open_menu(&what, trigger)),
             key: Arc::new(move |row, event| key_w.key(row, event)),
             select: Arc::new(move |key| {
-                locked(&select_s).select(key);
-                rebuild();
+                select_w.activate_row(key);
             }),
             more: simple(PeopleState::load_more),
             save: simple(PeopleState::save),

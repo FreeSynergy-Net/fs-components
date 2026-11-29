@@ -15,6 +15,7 @@ use fs_components_core::form_read::{FormInput, FormRow};
 use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
 
 use fs_components_widgets::detail_page::form_view::{Head, heads, section};
+use fs_components_widgets::row_commands::FireRow;
 
 use super::{
     PeopleCapabilities, PeopleLabels, PeopleSource, PeopleWidget, PersonField, PersonRow,
@@ -37,18 +38,21 @@ impl FormView for View {
     }
 
     fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
-        let widget = widget_of(&input, &*ctx.say);
-        Box::new(MountedPeople(Mutex::new((input, widget)), ctx.say))
+        let widget = widget_of(&input, &ctx);
+        Box::new(MountedPeople(Mutex::new((input, widget)), ctx))
     }
 }
 
-fn widget_of(input: &FormInput, say: &dyn Fn(&str) -> String) -> PeopleWidget {
-    PeopleWidget::compact(Arc::new(RowPeople::of(input, say)), PeopleLabels::default())
+fn widget_of(input: &FormInput, ctx: &DrawCtx) -> PeopleWidget {
+    PeopleWidget::compact(
+        Arc::new(RowPeople::of(input, &*ctx.say)),
+        PeopleLabels::default(),
+    )
+    // the slots `activate` and `menu` of the block `contact-row`: gestures of the write port, the host finds the `[[action]]`
+    .on_rows(Arc::new(FireRow::new(ctx.write.clone(), ctx.say.clone())))
 }
 
-type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
-
-struct MountedPeople(Mutex<(FormInput, PeopleWidget)>, Say);
+struct MountedPeople(Mutex<(FormInput, PeopleWidget)>, DrawCtx);
 
 impl Mounted for MountedPeople {
     fn build(&self, width: f32, height: f32) -> Div {
@@ -65,7 +69,7 @@ impl Mounted for MountedPeople {
     fn refresh(&self, input: FormInput) {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if held.0.rows != input.rows || held.0.channels != input.channels {
-            let widget = widget_of(&input, &*self.1);
+            let widget = widget_of(&input, &self.1);
             *held = (input, widget);
         }
     }
