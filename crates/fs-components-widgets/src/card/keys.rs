@@ -57,7 +57,7 @@ pub enum Step {
     Refuse,
 }
 
-fn is_menu(e: &KeyEvent) -> bool {
+pub(crate) fn is_menu(e: &KeyEvent) -> bool {
     e.key == Key::Other(MENU_KEY) || (e.shift && e.key == Key::Other(F10))
 }
 

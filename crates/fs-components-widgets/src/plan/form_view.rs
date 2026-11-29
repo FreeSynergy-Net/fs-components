@@ -18,6 +18,7 @@ use fs_components_core::keys::Key;
 use super::checklist_form::{OPEN, Rows, TOGGLE, read_rows};
 use super::events::{Events, Say, redraw};
 use super::line::Cursor;
+use crate::row_commands::{FireRow, RowCommands};
 
 /// The widget this view is (`widget` of the block `task-row`).
 pub const WIDGET: &str = "TaskRow";
@@ -122,13 +123,32 @@ impl MountedRows {
         true
     }
 
+    /// The two words of the line `key`, as the cursor sends them.
+    fn commands(&self, key: &str) -> RowCommands {
+        let (write, say) = {
+            let held = self.held();
+            (held.ctx.write.clone(), held.ctx.say.clone())
+        };
+        RowCommands::new(
+            format!("tasks-{key}-head"),
+            key,
+            Arc::new(FireRow::new(write, say)),
+        )
+    }
+
     fn events(&self) -> Events {
         let (a, b) = (self.clone(), self.clone());
         let tick: Say = Arc::new(move |k: &str| a.toggle(k));
         let open: Say = Arc::new(move |k: &str| b.open(k));
+        // the slots `activate` and `menu` of the block: gestures of the write port, the host finds the `[[action]]`
+        let (write, say) = {
+            let held = self.held();
+            (held.ctx.write.clone(), held.ctx.say.clone())
+        };
         Events {
             tick: Some(tick),
             open: Some(open),
+            row: Some(Arc::new(FireRow::new(write, say))),
             ..Events::default()
         }
     }
@@ -188,7 +208,17 @@ impl Mounted for MountedRows {
                     self.toggle(&cursor);
                 } else {
                     self.open(&cursor);
+                    self.commands(&cursor).activate();
                 }
+                true
+            }
+            // the menu key at the line the cursor is on (Shift+F10 reaches the line itself: this call carries no modifiers)
+            Key::Other(93) => {
+                let Some(cursor) = self.held().cursor.clone() else {
+                    return false;
+                };
+                let commands = self.commands(&cursor);
+                commands.menu_at(commands.anchor());
                 true
             }
             _ => false,

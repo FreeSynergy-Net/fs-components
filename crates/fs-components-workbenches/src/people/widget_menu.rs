@@ -6,6 +6,7 @@
 
 use fs_components_commands::{FocusContext, Outcome, Platform, Target, Trigger, target_for};
 use fs_components_widgets::keys::KeyEvent;
+use fs_components_widgets::row_commands::{Outcome as RowOutcome, RowCommands};
 
 use super::commands::{KIND, Ran};
 use super::keypress::press_from;
@@ -34,9 +35,36 @@ impl PeopleWidget {
         rebuild();
     }
 
+    /// The two words of the row `key` for the program that asked for them with [`PeopleWidget::on_rows`]; `None` without one.
+    fn row_commands(&self, key: &str) -> Option<RowCommands> {
+        let events = lock_slot(&self.rows).clone()?;
+        Some(RowCommands::new(String::new(), key, events))
+    }
+
+    /// A click or Enter on the row `key`: the program is told `activate`, and the row becomes the selection unless the program refused
+    /// (a row that does nothing is not shown either).
+    pub fn activate_row(&self, key: &str) -> RowOutcome {
+        let told = self
+            .row_commands(key)
+            .map_or(RowOutcome::Nothing, |c| c.activate());
+        if !matches!(told, RowOutcome::Refused(_)) {
+            locked(&self.state).select(key);
+            rebuild();
+        }
+        told
+    }
+
     /// A menu was asked for: choose what it acts on and the lines, then hand it to the program. A press on a row first makes that
     /// row the selection (the model's rule: a row in the selection acts on all of it, a row outside becomes the selection).
     pub fn open_menu(&self, what: &MenuFor, trigger: Trigger) {
+        // a row first tells the program `menu` (the slot of the block); a row it refuses opens nothing and says why
+        if let MenuFor::Row(key) = what {
+            let at = trigger.point();
+            let told = self.row_commands(key).map(|c| c.menu_at((at.x, at.y)));
+            if matches!(told, Some(RowOutcome::Refused(_))) {
+                return;
+            }
+        }
         let (target, items) = {
             let mut state = locked(&self.state);
             let target = match what {

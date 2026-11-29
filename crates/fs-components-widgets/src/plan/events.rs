@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use blinc_core::BlincContextState;
 
+use crate::row_commands::RowEvents;
+
 /// A callback with one text: a key, or what was typed.
 pub type Say = Arc<dyn Fn(&str) + Send + Sync>;
 
@@ -30,6 +32,8 @@ pub struct Events {
     pub enter: Option<Say2>,
     /// The card of the panel is to move to a place: the card's key and the place's key.
     pub act: Option<Say2>,
+    /// The two words of a record row (`activate`, `menu`) as the contract names them; see [`RowEvents`].
+    pub row: Option<Arc<dyn RowEvents>>,
     /// The panel was closed.
     pub close: Option<Arc<dyn Fn() + Send + Sync>>,
 }

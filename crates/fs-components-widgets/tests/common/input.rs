@@ -66,6 +66,25 @@ impl Input {
         self.send(tree, ev, x, y);
     }
 
+    /// Press and release the right button at a point (the context menu).
+    pub fn right_click_at(&mut self, tree: &mut RenderTree, x: f32, y: f32) {
+        use blinc_layout::event_router::MouseButton::Right;
+        let ev = self.router.on_mouse_move(tree, x, y);
+        self.send(tree, ev, x, y);
+        let ev = self.router.on_mouse_down(tree, x, y, Right);
+        self.send(tree, ev, x, y);
+        let ev = self.router.on_mouse_up(tree, x, y, Right);
+        self.send(tree, ev, x, y);
+        // the window remembers the last button globally: a later keyboard click must not look like a right click
+        blinc_layout::event_handler::set_current_mouse_button(0);
+    }
+
+    /// Right click on the centre of the element with this id.
+    pub fn right_click(&mut self, tree: &mut RenderTree, id: &str) {
+        let (x, y) = Self::centre(tree, id);
+        self.right_click_at(tree, x, y);
+    }
+
     /// Move the pointer to a point.
     pub fn move_to(&mut self, tree: &mut RenderTree, x: f32, y: f32) {
         let ev = self.router.on_mouse_move(tree, x, y);

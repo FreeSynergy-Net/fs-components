@@ -19,6 +19,7 @@ use blinc_layout::stateful::stateful_with_key;
 use fs_components_commands::{Resolved, Target, TextKey, Trigger};
 use fs_components_primitives::{FieldSize, SearchField};
 use fs_components_widgets::Element;
+use fs_components_widgets::row_commands::RowEvents;
 
 use super::commands::PeopleRequest;
 use super::labels::PeopleLabels;
@@ -52,6 +53,7 @@ pub struct PeopleWidget {
     pub(super) claimed: Arc<AtomicBool>,
     pub(super) context: Arc<Mutex<Option<ContextHook>>>,
     pub(super) request: Arc<Mutex<Option<RequestHook>>>,
+    pub(super) rows: Arc<Mutex<Option<Arc<dyn RowEvents>>>>,
 }
 
 impl PeopleWidget {
@@ -88,6 +90,7 @@ impl PeopleWidget {
             claimed: Arc::new(AtomicBool::new(false)),
             context: Arc::new(Mutex::new(None)),
             request: Arc::new(Mutex::new(None)),
+            rows: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -96,6 +99,14 @@ impl PeopleWidget {
     #[must_use]
     pub fn on_context(self, hook: ContextHook) -> Self {
         *lock_slot(&self.context) = Some(hook);
+        self
+    }
+
+    /// Tell the program the two words of a row of the list, as the block `contact-row` names them: `activate` (a click, Enter) and `menu`
+    /// (right click, Shift+F10, the menu key); see `RowCommands`. A row the program does not allow does nothing and says why.
+    #[must_use]
+    pub fn on_rows(self, events: Arc<dyn RowEvents>) -> Self {
+        *lock_slot(&self.rows) = Some(events);
         self
     }
 
