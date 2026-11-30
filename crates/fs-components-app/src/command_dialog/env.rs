@@ -1,0 +1,63 @@
+//! The environment of the field groups: look, words, where people come from.
+//!
+//! Pattern: Parameter Object with a Builder (`Env::new(look).say(..).words(..).people(..)`); nothing here draws.
+
+use std::sync::Arc;
+
+use fs_components_fields::{KeysAsText, Look, Say};
+use fs_components_widgets::live::Live;
+use fs_components_widgets::person_picker::CandidateSource;
+
+use super::input::Ctx;
+use super::words::Words;
+
+/// What the groups need besides the items: the look, the words, where people come from.
+#[derive(Clone)]
+pub struct Env {
+    pub(super) ctx: Ctx,
+    pub(super) id: String,
+}
+
+impl Env {
+    /// The environment for `look`: words in English, the keys as text for the field sentences, no people source.
+    pub fn new(look: Look) -> Self {
+        Self {
+            ctx: Ctx {
+                look,
+                say: Arc::new(KeysAsText),
+                words: Words::default(),
+                people: None,
+                live: Live::new(),
+            },
+            id: "ask".to_owned(),
+        }
+    }
+
+    /// The sentences of the fields (`problem.*`, `hint.*`) and of the host's reasons (`reason.<code>`).
+    #[must_use]
+    pub fn say(mut self, say: Arc<dyn Say>) -> Self {
+        self.ctx.say = say;
+        self
+    }
+
+    /// The words of the dialog itself.
+    #[must_use]
+    pub fn words(mut self, words: Words) -> Self {
+        self.ctx.words = words;
+        self
+    }
+
+    /// Where the people of a person field come from (without it a person field takes the reference as text).
+    #[must_use]
+    pub fn people(mut self, source: Arc<dyn CandidateSource>) -> Self {
+        self.ctx.people = Some(source);
+        self
+    }
+
+    /// The prefix of the element ids (several dialogs in one window).
+    #[must_use]
+    pub fn id(mut self, id: &str) -> Self {
+        id.clone_into(&mut self.id);
+        self
+    }
+}

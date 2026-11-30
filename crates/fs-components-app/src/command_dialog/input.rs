@@ -1,0 +1,227 @@
+//! One input of one value of a field: the component of `fs-components-fields` for the kind, a plain line where the registry has
+//! none (text, number, time), the choice, or the person picker.
+//!
+//! Pattern: Adapter (one `ValueInput` over the several input types) + Strategy by `AskKind` (the mapping to `fields::Kind` stands
+//! here ONCE, as the neutral `AskKind` promised). The input keeps its text itself, outside anything that is drawn again, so a redraw
+//! of the dialog never takes the keyboard from the line being typed in.
+
+use std::sync::Arc;
+
+use blinc_layout::div::{Div, div};
+use fs_components_fields::{ChoiceInput, FieldInput, Kind, Look, Say};
+use fs_components_form::ask::AskKind;
+use fs_components_form::form_write::WriteValue;
+use fs_components_primitives::{FieldSize, SearchField};
+use fs_components_widgets::live::Live;
+use fs_components_widgets::person_picker::CandidateSource;
+
+use super::person::PersonInput;
+use super::words::Words;
+
+/// What every input of one dialog shares.
+#[derive(Clone)]
+pub(super) struct Ctx {
+    pub look: Look,
+    pub say: Arc<dyn Say>,
+    pub words: Words,
+    pub people: Option<Arc<dyn CandidateSource>>,
+    /// The dialog's area; an input that changes what is drawn (the person choice) draws it again.
+    pub live: Live,
+}
+
+/// How the text of the input becomes the value of the argument.
+#[derive(Clone, Copy)]
+enum Parse {
+    Text,
+    Time,
+    Number { min: Option<f64>, max: Option<f64> },
+    Whole,
+    Flag,
+}
+
+#[derive(Clone)]
+enum Body {
+    Field(FieldInput),
+    Choice(ChoiceInput),
+    Plain(SearchField),
+    Person(Box<PersonInput>),
+}
+
+/// The input of one value.
+#[derive(Clone)]
+pub(super) struct ValueInput {
+    body: Body,
+    parse: Parse,
+    id: String,
+}
+
+/// The text of a value as an input takes it.
+fn text_of(value: &WriteValue) -> String {
+    match value {
+        WriteValue::Text(t) | WriteValue::Time(t) => t.clone(),
+        WriteValue::Flag(f) => f.to_string(),
+        WriteValue::Number(n) if n.fract() == 0.0 && n.abs() < 1e15 => format!("{n:.0}"),
+        WriteValue::Number(n) => n.to_string(),
+    }
+}
+
+impl ValueInput {
+    /// An input for `kind` with the id prefix `id`, starting with `initial`.
+    pub fn new(
+        kind: &AskKind,
+        label: &str,
+        id: &str,
+        initial: Option<&WriteValue>,
+        ctx: &Ctx,
+    ) -> Self {
+        let text = initial.map(text_of).unwrap_or_default();
+        let field = |kind: Kind, parse: Parse| {
+            let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say))
+                .value(&text)
+                .name(id);
+            (Body::Field(input), parse)
+        };
+        let plain = |parse: Parse| {
+            let line = SearchField::new("").size(FieldSize::Body);
+            line.set_text(&text);
+            (Body::Plain(line), parse)
+        };
+        let (body, parse) = match kind {
+            AskKind::Text => plain(Parse::Text),
+            AskKind::Time => plain(Parse::Time),
+            AskKind::Number { min, max } => plain(Parse::Number {
+                min: *min,
+                max: *max,
+            }),
+            AskKind::Multiline => field(Kind::Multiline, Parse::Text),
+            AskKind::Integer => field(Kind::Integer, Parse::Whole),
+            AskKind::Flag => field(Kind::Flag, Parse::Flag),
+            AskKind::Date => field(Kind::Date, Parse::Time),
+            AskKind::DateTime => field(Kind::DateTime, Parse::Time),
+            AskKind::Duration => field(Kind::Duration, Parse::Text),
+            AskKind::Email => field(Kind::Email, Parse::Text),
+            AskKind::Phone => field(Kind::Phone, Parse::Text),
+            AskKind::Address => field(Kind::Address, Parse::Text),
+            AskKind::Link => field(Kind::Link, Parse::Text),
+            AskKind::Keywords => field(Kind::Keywords, Parse::Text),
+            AskKind::Choice { options } => (
+                Body::Choice(choice(options, label, id, &text, ctx)),
+                Parse::Text,
+            ),
+            AskKind::Person => match &ctx.people {
+                Some(source) => (
+                    Body::Person(Box::new(PersonInput::new(
+                        Arc::clone(source),
+                        id,
+                        &text,
+                        ctx,
+                    ))),
+                    Parse::Text,
+                ),
+                None => field(Kind::Reference, Parse::Text),
+            },
+            _ => field(Kind::Reference, Parse::Text),
+        };
+        Self {
+            body,
+            parse,
+            id: id.to_owned(),
+        }
+    }
+
+    /// The text typed or chosen now (the stored form of the kind).
+    pub fn text(&self) -> String {
+        match &self.body {
+            Body::Field(f) => f.text(),
+            Body::Choice(c) => c.text(),
+            Body::Plain(p) => p.text(),
+            Body::Person(p) => p.text(),
+        }
+    }
+
+    /// Nothing is given. A flag is always answered (off is an answer).
+    pub fn is_blank(&self) -> bool {
+        !matches!(self.parse, Parse::Flag) && self.text().trim().is_empty()
+    }
+
+    /// What is wrong with the text now, as a sentence of the reader's words.
+    pub fn problem(&self, ctx: &Ctx) -> Option<String> {
+        let say = |p: fs_components_fields::Problem| ctx.say.say(p.key());
+        match (&self.body, self.parse) {
+            (Body::Field(f), _) => f.problem().map(say),
+            (Body::Choice(c), _) => c.problem().map(say),
+            (Body::Plain(_), Parse::Number { min, max }) if !self.is_blank() => {
+                match self.text().trim().parse::<f64>() {
+                    Err(_) => Some(ctx.words.not_number.clone()),
+                    Ok(n) if min.is_some_and(|m| n < m) || max.is_some_and(|m| n > m) => {
+                        Some(say(fs_components_fields::Problem::OutOfRange))
+                    }
+                    Ok(_) => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// The value for the argument; `None` when blank or not readable.
+    pub fn value(&self) -> Option<WriteValue> {
+        if self.is_blank() {
+            return None;
+        }
+        let text = self.text();
+        let text = text.trim();
+        Some(match self.parse {
+            Parse::Text => WriteValue::Text(text.to_owned()),
+            Parse::Time => WriteValue::Time(text.to_owned()),
+            Parse::Flag => WriteValue::Flag(text == "true"),
+            Parse::Number { .. } | Parse::Whole => WriteValue::Number(text.parse().ok()?),
+        })
+    }
+
+    /// The element; the id of the part is `id` (a plain line: the wrapper).
+    pub fn build(&self) -> Div {
+        match &self.body {
+            Body::Field(f) => div().w_full().child(f.build()),
+            Body::Choice(c) => div().w_full().child(c.build()),
+            Body::Plain(p) => div().id(&self.id).w_full().child(p.build()),
+            Body::Person(p) => div().w_full().child(p.build()),
+        }
+    }
+}
+
+/// The `Say` of a field input: the caption `field.<type>` is left empty, the dialog draws the word of the field itself (once, also when
+/// the field repeats).
+fn quiet(base: &Arc<dyn Say>) -> Arc<dyn Say> {
+    let base = Arc::clone(base);
+    Arc::new(move |key: &str| {
+        if key.starts_with("field.") {
+            String::new()
+        } else {
+            base.say(key)
+        }
+    })
+}
+
+/// The choice: the entries are `(value, word)`; the `Say` of the input answers `<label>.<value>` with the word, and the caption.
+fn choice(
+    options: &[(String, String)],
+    label: &str,
+    id: &str,
+    text: &str,
+    ctx: &Ctx,
+) -> ChoiceInput {
+    let words: Vec<(String, String)> = options.to_vec();
+    let (base, caption) = (Arc::clone(&ctx.say), label.to_owned());
+    let say: Arc<dyn Say> = Arc::new(move |key: &str| {
+        if key == "field.choice" {
+            return caption.clone();
+        }
+        key.strip_prefix("choice.")
+            .and_then(|k| words.iter().find(|(v, _)| v == k))
+            .map_or_else(|| base.say(key), |(_, word)| word.clone())
+    });
+    let keys = options.iter().map(|(v, _)| v.clone()).collect();
+    ChoiceInput::new(ctx.look, say, "choice", keys)
+        .name(id)
+        .value(text)
+}

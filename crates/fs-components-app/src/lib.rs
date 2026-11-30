@@ -12,6 +12,7 @@
 #![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
 
 mod args;
+mod command_dialog;
 mod context_menu;
 mod context_size;
 mod context_trigger;
@@ -45,6 +46,10 @@ mod widget_menu;
 mod window;
 
 pub use args::parse_size;
+pub use command_dialog::{
+    CommandDialog, Env as AskEnv, FieldGroups, OnSubmit, STYLES as ASK_STYLES, TEXTS as ASK_TEXTS,
+    Words as AskWords, ask_open, close_ask, open_ask,
+};
 pub use context_trigger::context_trigger;
 pub use error::AppError;
 pub use frame_log::{FrameLog, VARIABLE as FRAME_LOG_VARIABLE};

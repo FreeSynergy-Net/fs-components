@@ -1,0 +1,11 @@
+# The words of the command dialog, English (ADR 0057: MessageFormat 2). Every id needs a German twin in de.mf2.
+ask-save = Save
+ask-cancel = Cancel
+ask-required = This field is required.
+ask-not-number = This is not a number.
+ask-add = Add another
+ask-remove = Remove
+ask-choose = Choose a person
+ask-nobody = Nobody chosen
+ask-locked = Locked
+ask-ok = OK

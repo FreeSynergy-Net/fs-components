@@ -1,0 +1,11 @@
+# Die Texte des Befehlsdialogs, Deutsch (ADR 0057: MessageFormat 2). Jede Id braucht ihr englisches Gegenstück in en.mf2.
+ask-save = Speichern
+ask-cancel = Abbrechen
+ask-required = Dieses Feld muss ausgefüllt werden.
+ask-not-number = Das ist keine Zahl.
+ask-add = Weiteren hinzufügen
+ask-remove = Entfernen
+ask-choose = Person wählen
+ask-nobody = Niemand gewählt
+ask-locked = Gesperrt
+ask-ok = OK
