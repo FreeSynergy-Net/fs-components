@@ -16,7 +16,7 @@ pub trait BlincMounted: Mounted {
     fn build(&self, width: f32, height: f32) -> Div;
 }
 
-/// Pattern: Abstract Factory (Blinc family) – makes the Blinc handle over `input`.
+/// Pattern: Extension Interface (Blinc extension of `FormView`) + Abstract Factory – makes the Blinc handle over `input`; deviation: chosen by the trait bound, not asked at run time.
 pub trait BlincFormView: FormView {
     /// Make the component over `input`.
     fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted>;

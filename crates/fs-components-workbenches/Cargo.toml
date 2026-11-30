@@ -10,7 +10,7 @@ rust-version.workspace = true
 fs-components-widgets = { path = "../fs-components-widgets", version = "0.1.0" }
 fs-components-primitives = { path = "../fs-components-primitives", version = "0.1.0" }
 fs-components-commands = { path = "../fs-components-commands", version = "0.1.0" }
-blinc_app.workspace = true
+blinc_app = { workspace = true, features = ["windowed"] }
 blinc_cn.workspace = true
 blinc_core.workspace = true
 blinc_layout.workspace = true
