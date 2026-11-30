@@ -1,0 +1,22 @@
+[package]
+name = "fs-components-sound"
+description = "FreeSynergy event sounds: freedesktop Sound Theme lookup (Port/Adapter), SoundPlayer strategy, event facade; rodio behind a feature"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+# Real playback through rodio (vorbis, wav, flac like blinc_media; no mp3, no opus). Off by default: CI and Windows build without an audio device.
+rodio = ["dep:rodio"]
+
+[dependencies]
+rodio = { version = "0.22", default-features = false, features = ["playback", "vorbis", "wav", "flac"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[example]]
+name = "play_event"
+required-features = ["rodio"]
