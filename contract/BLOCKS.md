@@ -75,7 +75,7 @@ Contract version: **0.6.0**
 | `treegrid` | aria `treegrid` | `root`, `mark` | `expanded`, `collapsed` | none | A grid whose rows open and close; the rows and cells are those of grid, a parent row carries a triangle. |
 | `workbench` | own name | `root`, `toolbar`, `side`, `work`, `main`, `body`, `status`, `preview`, `tree`, `panel`, `band`, `empty`, `partial` | `busy`, `empty`, `invalid` | none | The working surface of a program: toolbar, side, main area with its body, status. |
 
-## Block-specific blocks (one widget or crate) (48)
+## Block-specific blocks (one widget or crate) (49)
 
 | Block | Name from | Parts | States | Variants | Summary |
 |---|---|---|---|---|---|
@@ -119,6 +119,7 @@ Contract version: **0.6.0**
 | `person-picker` | own name | `root`, `head`, `title`, `list`, `row`, `mark`, `pick`, `who`, `name`, `meta`, `note`, `notice`, `buttons`, `foot` | `cursor`, `selected`, `checked` | none | The dialog that searches a source of people and returns references to the chosen ones. |
 | `share-dialog` | own name | `root`, `title`, `who`, `list`, `row`, `mark`, `name`, `meta`, `note`, `perms`, `pick`, `buttons`, `foot`, `unknown` | `cursor`, `selected`, `checked` | none | The dialog that shows who may see something and lets the person choose. |
 | `sortable-list` | own name | `root`, `lane`, `row`, `title`, `note` | `cursor`, `grabbed`, `locked` | none | A list whose rows are moved by keys or drag. |
+| `steps-graph` | own name | `root` | `default`, `waiting`, `running`, `done`, `failed`, `cancelled` | none | Steps of a flow as a graph: nodes with a state badge, edges that tell where the flow stands. |
 | `swatch` | own name | `root`, `mark`, `label` | `default`, `selected`, `hover`, `focus`, `disabled` | `color-0`, `color-1`, `color-2`, `color-3`, `color-4`, `color-5`, `color-6` | One colour chip of a palette: the colour, a mark when chosen, an optional label. The chip is the variant color-0 to color-6; the name of the colour (the label) is what carries the meaning, never the colour alone. |
 | `swatch-grid` | own name | `root`, `swatch`, `label` | `focus`, `disabled`, `readonly`, `invalid`, `required` | none | A grid of swatches of which one is chosen (radiogroup: arrow keys move, Space or Enter chooses); the input for a choice of a colour. |
 | `task-card` | own name | `root`, `title`, `line`, `mark`, `tags`, `tag` | `open`, `selected`, `hover` | `color-0`, `color-1`, `color-2`, `color-3`, `color-4`, `color-5`, `color-6` | The card of one task: title, a line of facts, marks and tags. The card colour color-0 to color-6 is a variant; the meaning of a colour lives in the data (a label, a mark), never in the color alone. |
