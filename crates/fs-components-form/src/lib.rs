@@ -10,10 +10,13 @@
 #![warn(clippy::pedantic)]
 #![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
 
+pub mod ask;
 pub mod clock;
 pub mod form_read;
 pub mod form_view;
 pub mod form_write;
 pub mod key;
 pub mod load_state;
+pub mod menu;
+pub mod overlays;
 pub mod place_info;
