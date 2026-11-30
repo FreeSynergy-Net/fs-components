@@ -1,75 +1,27 @@
-//! Pattern: Port/Adapter (test adapter) - `ThemeSource` over a directory of themes.
-//! Platzhalter bis fs-components-core `index_theme.rs` landet; dann Adapter darauf umstellen, Test-Parser löschen.
+//! Pattern: Adapter (test use) - the production `FolderSource` over a directory of themes in a tempdir.
 #![allow(dead_code)]
-use fs_components_sound::{ThemeIndex, ThemeSource};
-use std::{collections::HashMap, path::PathBuf};
+use fs_components_sound::{Base, FolderSource, Origin};
 
-pub struct TestIndex(HashMap<String, HashMap<String, String>>);
-
-impl TestIndex {
-    fn parse(text: &str) -> Self {
-        let (mut groups, mut cur) = (HashMap::new(), String::new());
-        for l in text.lines().map(str::trim) {
-            if let Some(g) = l.strip_prefix('[').and_then(|x| x.strip_suffix(']')) {
-                g.clone_into(&mut cur);
-            } else if let Some((k, v)) = l.split_once('=') {
-                groups
-                    .entry(cur.clone())
-                    .or_insert_with(HashMap::new)
-                    .insert(k.trim().to_owned(), v.trim().to_owned());
-            }
-        }
-        Self(groups)
-    }
-    fn list(&self, key: &str) -> Vec<String> {
-        self.0
-            .get("Sound Theme")
-            .and_then(|g| g.get(key))
-            .map(|v| {
-                v.split(',')
-                    .map(|s| s.trim().to_owned())
-                    .filter(|s| !s.is_empty())
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
+/// One base directory (system).
+pub fn one(root: &std::path::Path) -> FolderSource {
+    FolderSource::new(vec![Base {
+        dir: root.to_owned(),
+        origin: Origin::System,
+    }])
 }
 
-impl ThemeIndex for TestIndex {
-    fn inherits(&self) -> Vec<String> {
-        self.list("Inherits")
-    }
-    fn directories(&self) -> Vec<String> {
-        self.list("Directories")
-    }
-    fn dir_output_profile(&self, dir: &str) -> Option<String> {
-        self.0.get(dir)?.get("OutputProfile").cloned()
-    }
-}
-
-/// Several base directories, first one wins (user directory before system directory), like a real adapter.
-pub struct FsSource(pub Vec<PathBuf>);
-
-impl FsSource {
-    pub fn one(root: &std::path::Path) -> Self {
-        Self(vec![root.to_owned()])
-    }
-}
-
-impl ThemeSource for FsSource {
-    fn index(&self, theme: &str) -> Option<Box<dyn ThemeIndex>> {
-        let t = self
-            .0
-            .iter()
-            .find_map(|b| std::fs::read_to_string(b.join(theme).join("index.theme")).ok())?;
-        Some(Box::new(TestIndex::parse(&t)))
-    }
-    fn locate(&self, theme: &str, rel: &str) -> Option<PathBuf> {
-        self.0
-            .iter()
-            .map(|b| b.join(theme).join(rel))
-            .find(|p| p.is_file())
-    }
+/// User directory before system directory.
+pub fn two(user: &std::path::Path, sys: &std::path::Path) -> FolderSource {
+    FolderSource::new(vec![
+        Base {
+            dir: user.to_owned(),
+            origin: Origin::User,
+        },
+        Base {
+            dir: sys.to_owned(),
+            origin: Origin::System,
+        },
+    ])
 }
 
 /// One theme with `index` and the given files (relative to the theme directory, empty content).
