@@ -31,12 +31,7 @@ fn the_event_contract_follows_its_rules() {
     let head = doc["contract"].as_table().expect("[contract]");
     assert_eq!(head["name"].as_str(), Some("events"));
     assert_eq!(head["adr"].as_str(), Some("0074"));
-    assert!(
-        !head["derived_from"]
-            .as_str()
-            .expect("derived_from")
-            .is_empty()
-    );
+    assert_ne!(head["derived_from"].as_str().expect("derived_from"), "");
     assert_eq!(head["fallback"].as_str(), Some("class"));
     let classes: Vec<&str> = head["classes"]
         .as_array()
