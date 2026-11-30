@@ -39,6 +39,9 @@ pub fn body(
             .id(format!("cal-col-{i}"))
             .border(1.0, Look::color(pal.border))
             .on_click(move |ctx| {
+                if ctx.mouse_button != 0 {
+                    return;
+                }
                 g.select_slot(Slot {
                     day: d,
                     minute: Some(minute_at(ctx.local_y, hour, snap)),
@@ -78,7 +81,15 @@ pub fn body(
             root = root.child(
                 chip(&look, r, &item_look(&look, it), &it.title, selected)
                     .id(format!("cal-item-{}", it.key))
-                    .on_click(move |_| g.select_item(&key)),
+                    .on_right_click({
+                        let (g, key) = (g.clone(), key.clone());
+                        move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                    })
+                    .on_click(move |ctx| {
+                        if ctx.mouse_button == 0 {
+                            g.select_item(&key);
+                        }
+                    }),
             );
         }
         if let Some(now) = state.now

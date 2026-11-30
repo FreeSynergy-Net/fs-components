@@ -33,6 +33,13 @@ pub trait GridEvents: Send + Sync {
     fn select_slot(&self, _slot: Slot) {}
     /// The reader chose an item.
     fn select_item(&self, _key: &str) {}
+    /// The reader clicked an item (the trigger `activate`: open it for editing). Comes after `select_item`.
+    fn activate_item(&self, _key: &str) {}
+    /// The reader asked for the menu of an item (right click) at `at` (window coordinates).
+    fn item_menu(&self, _key: &str, _at: (f32, f32)) {}
+    /// The reader clicked a free day or time (the trigger `quick-add`: start a new item there). Comes after `select_slot`; a key that
+    /// walks the cursor does not tell it.
+    fn quick_add(&self, _slot: Slot) {}
     /// The shown range changed through a navigation message; `anchor` is the new day.
     fn navigated(&self, _nav: Nav, _anchor: Day) {}
 }

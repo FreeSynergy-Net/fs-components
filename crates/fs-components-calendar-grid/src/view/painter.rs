@@ -49,7 +49,11 @@ impl Frame<'_> {
         let (g, slot) = (self.grid.clone(), self.slot(i));
         at(self.rect(i))
             .id(format!("cal-cell-{i}"))
-            .on_click(move |_| g.select_slot(slot))
+            .on_click(move |ctx| {
+                if ctx.mouse_button == 0 {
+                    g.select_slot(slot);
+                }
+            })
     }
 
     /// The items that touch cell `i`'s day.

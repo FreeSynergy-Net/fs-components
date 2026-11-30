@@ -69,7 +69,15 @@ impl CellPainter for Bars {
                 root = root.child(
                     chip(&look, r, &item_look(&look, it), &it.title, selected)
                         .id(format!("cal-item-{}-{row}", it.key))
-                        .on_click(move |_| g.select_item(&key)),
+                        .on_right_click({
+                            let (g, key) = (g.clone(), key.clone());
+                            move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                        })
+                        .on_click(move |ctx| {
+                            if ctx.mouse_button == 0 {
+                                g.select_item(&key);
+                            }
+                        }),
                 );
             }
             for (c, n) in hidden.iter().enumerate().filter(|(_, n)| **n > 0) {

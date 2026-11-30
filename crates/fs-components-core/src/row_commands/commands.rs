@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::{ACTIVATE, MENU};
 use super::{Outcome, RowEvents};
 use crate::answer::Reason;
-use crate::card::keys::is_menu;
+use crate::keys::is_menu;
 use crate::keys::{Key, KeyEvent};
 
 /// The two words of one row. Cheap to clone.

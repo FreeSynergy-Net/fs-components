@@ -65,3 +65,13 @@ pub fn bind_keys(div: Div, handler: Arc<dyn Fn(KeyEvent) -> Handled + Send + Syn
             }
         })
 }
+
+/// DOM code of the `F10` key.
+const F10: u32 = 121;
+/// DOM code of the context menu key.
+const MENU_KEY: u32 = 93;
+
+/// Does `e` ask for the context menu (the Menu key, or Shift+F10)? The one table for cards and rows.
+pub fn is_menu(e: &KeyEvent) -> bool {
+    e.key == Key::Other(MENU_KEY) || (e.shift && e.key == Key::Other(F10))
+}

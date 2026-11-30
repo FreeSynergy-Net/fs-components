@@ -95,6 +95,7 @@ impl CalendarGrid {
     pub fn select_slot(&self, slot: Slot) {
         self.lock().select_slot(slot);
         self.events.select_slot(slot);
+        self.events.quick_add(slot);
         self.live.refresh();
     }
 
@@ -102,7 +103,13 @@ impl CalendarGrid {
     pub fn select_item(&self, key: &str) {
         self.lock().select_item(key);
         self.events.select_item(key);
+        self.events.activate_item(key);
         self.live.refresh();
+    }
+
+    /// The reader asked for the menu of the item `key` at `at` (a right click on it).
+    pub fn item_menu(&self, key: &str, at: (f32, f32)) {
+        self.events.item_menu(key, at);
     }
 
     /// A key press; true when the grid used it.

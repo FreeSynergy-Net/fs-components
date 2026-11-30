@@ -4,7 +4,7 @@
 //! Pattern: Abstract Factory (`View`) + Adapter (rows by channel in, a [`CalendarGrid`] over a [`VecSource`] out). The view of the
 //! block is the one the place asks for (`ctx.place.view`: month, week, day or agenda; nothing asked = the month, the contract default);
 //! the variant is the one the place asks for (`compact`: the small month of a side bar; nothing asked = the full grid).
-//! A slot is only a cursor here: the form has no `create`, so a slot choice goes nowhere; an item choice only marks the item.
+//! A click on an item is `activate`, a right click on it `menu`, a click on a free day or time `quick-add` (see `write_events`); the keys only walk the cursor.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -18,6 +18,7 @@ use fs_components_fields::{Look, Say};
 
 use crate::colour_notice::{faint_count, lines as colour_lines, notice as colour_notice};
 use crate::place::{mode_of, variant_of, week_numbers_of, week_start_of};
+use crate::write_events::WriteEvents;
 use crate::{CalendarGrid, GridItem, GridState, VecSource};
 
 /// The widget this view is (`widget` of the block `calendar-grid`).
@@ -99,6 +100,7 @@ fn make(read: &BarsRead, ctx: &DrawCtx, state: GridState) -> CalendarGrid {
         Look::new(ctx.look.0, ctx.look.1),
     )
     .localised(&ctx.locale, Arc::clone(&ctx.dates))
+    .events(Arc::new(WriteEvents::new(ctx)))
 }
 
 /// The context, the grid and what could not be read.
