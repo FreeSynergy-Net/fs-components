@@ -68,6 +68,6 @@ fn a_resource_folder_with_an_index_is_listed_for_any_kind() {
         reg.load(ThemeKind::Font, "mine").unwrap().origin,
         Origin::User
     );
-    assert!(reg.names(ThemeKind::Motion).is_empty());
-    assert!(reg.names(ThemeKind::Style).is_empty());
+    assert_eq!(reg.names(ThemeKind::Motion), Vec::<String>::new());
+    assert_eq!(reg.names(ThemeKind::Style), Vec::<String>::new());
 }

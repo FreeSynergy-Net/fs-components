@@ -102,9 +102,9 @@ fn a_value_of_the_wrong_kind_is_refused() {
 fn unknown_tokens_are_found_but_component_tokens_pass() {
     let css = format!("{COMMON}\n:root {{ --fs-sparkle: 1; --fs-timeline-bar: red; }}");
     assert_eq!(unknown_tokens(&css).unwrap(), ["--fs-sparkle"]);
-    assert!(unknown_tokens(COMMON).unwrap().is_empty());
-    assert!(unknown_tokens(LIGHT).unwrap().is_empty());
-    assert!(unknown_tokens(DARK).unwrap().is_empty());
+    assert_eq!(unknown_tokens(COMMON).unwrap(), Vec::<String>::new());
+    assert_eq!(unknown_tokens(LIGHT).unwrap(), Vec::<String>::new());
+    assert_eq!(unknown_tokens(DARK).unwrap(), Vec::<String>::new());
 }
 
 #[test]
