@@ -2,7 +2,6 @@
 //!
 //! Pattern: none (each file is one function returning plain data).
 
-pub mod admin;
 pub mod apple;
 pub mod block_colors;
 pub mod block_marks;

@@ -188,7 +188,8 @@ pub fn style(id: StyleId) -> &'static Style {
     static ALL: OnceLock<[Style; 5]> = OnceLock::new();
     let all = ALL.get_or_init(|| {
         [
-            crate::styles::admin::build(),
+            crate::theme_css::read_from(&crate::theme_builtin::builtin_registry(), "admin", None)
+                .expect("the built-in theme file admin.css reads"),
             crate::styles::simple::build(),
             crate::styles::apple::build(),
             crate::styles::windows::build(),

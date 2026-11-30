@@ -11,17 +11,55 @@ const COMMON: &str = include_str!("../themes/admin.css");
 const LIGHT: &str = include_str!("../themes/admin.light.css");
 const DARK: &str = include_str!("../themes/admin.dark.css");
 
+/// K4: the equality of the CSS reading with `admin::build()` was green at ca0290b2 (all but two Ridge values: light `accent_text`
+/// #0064d9, was #0064d8, and dark `field` #161c22, was the panel); `admin.rs` is gone, the style is the file. This pins the
+/// numbers of the Fiori sheet (sizes, type, corners, focus) and those two values, so a change of the file is seen.
 #[test]
-fn admin_from_css_equals_admin_built_in_rust_but_two_ridge_values() {
-    let mut css = read_from(&builtin_registry(), "admin", None).expect("admin reads");
-    let rust = style(StyleId::Admin);
-    // The two values Ridge sets differently from `admin.rs` (the source's own numbers, the Rust file had the computed or kept ones):
-    // light `accent_text` #0064d9 (was darken(...) = #0064d8) and dark `field` #161c22 (was kept = panel).
+fn admin_is_the_css_file_with_the_numbers_of_the_sheet() {
+    let css = read_from(&builtin_registry(), "admin", None).expect("admin reads");
+    assert_eq!(&css, style(StyleId::Admin));
+    assert_eq!((css.id, css.name.as_ref()), (StyleId::Admin, "admin"));
+    assert_eq!(css.fonts, ["Inter", "Noto Sans", "DejaVu Sans"]);
+    assert_eq!(
+        (
+            css.spacing.xs,
+            css.spacing.s,
+            css.spacing.m,
+            css.spacing.l,
+            css.spacing.xl
+        ),
+        (4.0, 8.0, 16.0, 32.0, 48.0)
+    );
+    assert_eq!(
+        (
+            css.heights.control,
+            css.heights.control_dense,
+            css.heights.row,
+            css.heights.row_dense
+        ),
+        (36.0, 26.0, 44.0, 32.0)
+    );
+    assert_eq!(
+        (
+            css.text.caption,
+            css.text.body,
+            css.text.title,
+            css.text.headline
+        ),
+        (12.0, 14.0, 16.0, 24.0)
+    );
+    assert_eq!(
+        (css.radii.control, css.radii.card, css.radii.overlay),
+        (8.0, 12.0, 12.0)
+    );
+    assert_eq!(
+        (css.effects.focus.width, css.effects.focus.offset),
+        (2.0, 2.0)
+    );
+    assert_eq!(css.light.focus.css(), "#0032a5");
+    assert_eq!(css.light.cursor, css.light.focus);
     assert_eq!(css.light.accent_text.css(), "#0064d9");
     assert_eq!(css.dark.field.css(), "#161c22");
-    css.light.accent_text = rust.light.accent_text;
-    css.dark.field = rust.dark.field;
-    assert_eq!(&css, rust);
 }
 
 #[test]
