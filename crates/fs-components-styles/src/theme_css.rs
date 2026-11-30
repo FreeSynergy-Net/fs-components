@@ -47,23 +47,23 @@ const DEFAULT_ICONS: IconSet = IconSet {
 };
 
 /// The variables of one stylesheet.
-struct Vars(Stylesheet);
+pub(crate) struct Vars(pub(crate) Stylesheet);
 
 impl Vars {
-    fn parse(css: &str) -> Result<Self, CssThemeError> {
+    pub(crate) fn parse(css: &str) -> Result<Self, CssThemeError> {
         Stylesheet::parse(css)
             .map(Self)
             .map_err(|e| CssThemeError::Parse(format!("{e:?}")))
     }
 
-    fn raw(&self, token: &str) -> Option<&str> {
+    pub(crate) fn raw(&self, token: &str) -> Option<&str> {
         self.0
             .get_variable(token.trim_start_matches("--"))
             .map(str::trim)
     }
 
     /// The value of `token` read by `parse`; `fallback` when the token is not set; a must without one.
-    fn get<T>(
+    pub(crate) fn get<T>(
         &self,
         token: &str,
         parse: fn(&str) -> Option<T>,
@@ -127,15 +127,18 @@ fn effects(v: &Vars, base: Option<&Effects>) -> Result<Effects, CssThemeError> {
 /// # Errors
 /// [`CssThemeError::Parse`] when the text is not CSS.
 pub fn unknown_tokens(css: &str) -> Result<Vec<String>, CssThemeError> {
-    let vars = Vars::parse(css)?;
-    let mut out: Vec<String> = vars
-        .0
+    Ok(unknown_in(&Vars::parse(css)?.0))
+}
+
+/// The unknown tokens of an already read sheet, sorted.
+pub(crate) fn unknown_in(sheet: &Stylesheet) -> Vec<String> {
+    let mut out: Vec<String> = sheet
         .variable_names()
         .map(|n| format!("--{n}"))
         .filter(|n| !tokens::is_known(n))
         .collect();
     out.sort();
-    Ok(out)
+    out
 }
 
 /// Read a style from the three texts. `base`: what the files leave out comes from it (None: all must be set).
@@ -151,6 +154,23 @@ pub fn read_style(
 ) -> Result<Style, CssThemeError> {
     let l = Vars::parse(&format!("{common}\n{light}"))?;
     let d = Vars::parse(&format!("{common}\n{dark}"))?;
+    style_from(name, base, &l, &d)
+}
+
+/// Read a style from two cascaded stylesheets (light and dark), without a base: every token is a must (the stack reader, `theme_stack.rs`).
+///
+/// # Errors
+/// [`CssThemeError::Missing`] or [`CssThemeError::Invalid`], as [`read_style`].
+pub fn style_of(name: &str, light: &Stylesheet, dark: &Stylesheet) -> Result<Style, CssThemeError> {
+    style_from(name, None, &Vars(light.clone()), &Vars(dark.clone()))
+}
+
+fn style_from(
+    name: &str,
+    base: Option<&Style>,
+    l: &Vars,
+    d: &Vars,
+) -> Result<Style, CssThemeError> {
     let m = |token: &str, pick: fn(&Style) -> f32| l.get(token, px, base.map(pick));
     Ok(Style {
         id: base.map_or(crate::style::StyleId::Admin, |b| b.id),
@@ -191,10 +211,10 @@ pub fn read_style(
             card: m("--radius-lg", |s| s.radii.card)?,
             overlay: m("--radius-xl", |s| s.radii.overlay)?,
         },
-        light: palette(&l, base.map(|b| &b.light))?,
-        dark: palette(&d, base.map(|b| &b.dark))?,
-        effects: effects(&l, base.map(|b| &b.effects))?,
-        effects_dark: effects(&d, base.map(|b| &b.effects_dark))?,
+        light: palette(l, base.map(|b| &b.light))?,
+        dark: palette(d, base.map(|b| &b.dark))?,
+        effects: effects(l, base.map(|b| &b.effects))?,
+        effects_dark: effects(d, base.map(|b| &b.effects_dark))?,
         fonts: base.map_or(DEFAULT_FONTS, |b| b.fonts),
         icons: base.map_or(DEFAULT_ICONS, |b| b.icons),
     })
