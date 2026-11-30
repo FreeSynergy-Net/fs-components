@@ -1,4 +1,5 @@
 //! Pattern: Facade (use) - plays one event: `play_event <sounds-dir> <theme> <sound-name>` (the sound name is looked up directly).
+//! The path search below is only an example (one theme, stereo, no Inherits); real code uses SoundLookup with a ThemeSource adapter.
 //! Placeholder lookup source until fs-components-core index_theme.rs lands: see tests/common/mod.rs for the shape of the adapter.
 use std::path::PathBuf;
 

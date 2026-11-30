@@ -10,10 +10,11 @@ pub trait ThemeIndex {
     fn dir_output_profile(&self, dir: &str) -> Option<String>;
 }
 
-/// Pattern: Port - where themes live: finds the `index.theme` of a theme and tells whether a file exists (all base directories are the adapter's business).
+/// Pattern: Port - where themes live: finds the `index.theme` of a theme and locates a file (all base directories are the adapter's business).
 pub trait ThemeSource {
     /// The index of `theme` (first `index.theme` over the base directories), or `None` if there is no such theme.
     fn index(&self, theme: &str) -> Option<Box<dyn ThemeIndex>>;
-    /// Whether `rel` (relative to the theme directory, e.g. `stereo/window-new.oga`) exists in any base directory.
-    fn file_exists(&self, theme: &str, rel: &str) -> bool;
+    /// The file `rel` (relative to the theme directory, e.g. `stereo/window-new.oga`) of `theme`, as a full path, or `None` if no base directory has it.
+    /// The adapter owns all base directories and their order (user directory before system directory), so the path points into the right one.
+    fn locate(&self, theme: &str, rel: &str) -> Option<std::path::PathBuf>;
 }
