@@ -12,7 +12,6 @@
 mod error;
 mod mono;
 mod offscreen;
-mod promotion;
 mod setup;
 mod style_follows;
 mod style_theme;
@@ -20,7 +19,6 @@ mod style_theme;
 pub use error::RenderError;
 pub use mono::{MonoFace, installed_mono_face};
 pub use offscreen::{Canvas, draw_to_png, picture_scheme};
-pub use promotion::{MotionPromotionOff, require_motion_promotion};
 pub use setup::{bundle, register_fonts};
 pub use style_follows::StyleFollows;
 pub use style_theme::{

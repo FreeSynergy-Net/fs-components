@@ -5,10 +5,10 @@
 //! equal pixel by pixel. Skipped (with a message) where there is no graphics adapter. `FS_COMP_SHOTS=<dir>` keeps the pictures
 //! (`overlay-board-board.png`, `overlay-board-empty.png`).
 //!
-//! Pattern: none (tests). Finding (30.11.2026): the real window showed the page text above the dialog because nothing switched Blinc's
-//! motion promotion on (`BERICHT-overlay-struct.md`); the pictures always had it on. So the board is drawn twice here: WITH the promotion
-//! (what `launch` insists on: nothing of the page shows) and WITHOUT (`Canvas::without_motion_promotion`: the defect of the window,
-//! page text over the dialog). The second test is the proof that this picture path can see the defect that `launch` now refuses to run into.
+//! Pattern: none (tests). Finding (30.11.2026): with Blinc `fs-blinc-3.2` the real window showed the page text above the dialog because the motion promotion was off
+//! (`BERICHT-overlay-struct.md`) while the pictures always had it on. Blinc d8a6e294 and 1bdb94fa fixed the drawing order, so the board is
+//! drawn twice here, WITH the promotion and WITHOUT it (`Canvas::without_motion_promotion`, what a window is now), and in both nothing
+//! of the page shows through.
 
 #![allow(clippy::cast_precision_loss)]
 
@@ -168,7 +168,7 @@ fn leak(promotion: bool, tag: &str) -> Option<(usize, i32)> {
     Some((count, worst))
 }
 
-/// What `launch` insists on: nothing of the page shows inside the dialog.
+/// With the promotion on (Blinc's switch, off by default): nothing of the page shows inside the dialog.
 #[test]
 fn with_the_promotion_the_text_of_the_board_does_not_show_through_the_open_dialog() {
     let Some((count, worst)) = leak(true, "on") else {
@@ -180,15 +180,15 @@ fn with_the_promotion_the_text_of_the_board_does_not_show_through_the_open_dialo
     );
 }
 
-/// The defect of the window that never switched the promotion on, seen in a picture: "Dialog over board without promotion". This is the
-/// reason `launch` refuses to open without it; if this ever stops showing the defect, the guard may go (Blinc fixed its default).
+/// What the window does since Blinc d8a6e294 and 1bdb94fa: the promotion is off (Blinc's default) and still nothing of the page shows
+/// inside the dialog. Before, this picture showed the page text over the dialog, and `launch` refused to open without the promotion.
 #[test]
-fn without_the_promotion_the_text_of_the_board_shows_over_the_open_dialog() {
+fn without_the_promotion_the_text_of_the_board_does_not_show_through_the_open_dialog() {
     let Some((count, worst)) = leak(false, "off") else {
         return;
     };
     assert!(
-        count > 100,
-        "without the promotion the page text must lie over the dialog (as in the window): only {count} pixels differ (strongest {worst}); Blinc may have fixed its default - then `require_motion_promotion` is not needed any more"
+        count == 0,
+        "without the promotion the page shows through the dialog: {count} pixels inside the surface differ from the dialog over an empty page (strongest {worst}); the Blinc fix (d8a6e294, 1bdb94fa) does not hold"
     );
 }

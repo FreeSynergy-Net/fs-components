@@ -3,11 +3,11 @@
 //!
 //! Tests: model tests on Blinc's public edit functions, no window.
 
-use blinc_core::Color;
-use blinc_layout::widgets::rich_text_editor::cursor::{ActiveFormat, DocPosition, Selection};
-use blinc_layout::widgets::rich_text_editor::{
+use blinc_cn::components::rich_text_editor::cursor::{ActiveFormat, DocPosition, Selection};
+use blinc_cn::components::rich_text_editor::{
     BlockKind, RichDocument, delete_selection, insert_char, set_block_kind, split_block,
 };
+use blinc_core::Color;
 use fs_components_editor::rich::rules::{self, Place, Turn};
 
 /// One key into the document: insert it; at a Space let the rules look at the text in front of the cursor.
@@ -25,7 +25,8 @@ fn key(doc: &mut RichDocument, pos: DocPosition, c: char) -> DocPosition {
         Turn::Heading(n) => BlockKind::Heading(n),
         Turn::Bullet => BlockKind::BulletItem,
         Turn::Numbered(_) => BlockKind::NumberedItem,
-        Turn::Quote => BlockKind::Quote,
+        // A quote is a flag of the block since Blinc 5a5ef0e6, no kind: the block stays a paragraph and the flag is set below.
+        Turn::Quote => BlockKind::Paragraph,
         // No kind in Blinc for these: the rule is not applied, the text stays as typed.
         _ => return next,
     };
@@ -38,6 +39,9 @@ fn key(doc: &mut RichDocument, pos: DocPosition, c: char) -> DocPosition {
         },
     );
     set_block_kind(doc, Selection::empty(after), kind);
+    if turn == Turn::Quote {
+        doc.blocks[after.block].quote = true;
+    }
     after
 }
 
@@ -50,21 +54,22 @@ fn type_all(doc: &mut RichDocument, mut pos: DocPosition, s: &str) -> DocPositio
 
 fn fresh() -> RichDocument {
     RichDocument::from_blocks(vec![
-        blinc_layout::widgets::rich_text_editor::Block::paragraph_empty(),
+        blinc_cn::components::rich_text_editor::Block::paragraph_empty(),
     ])
 }
 
 #[test]
 fn heading_list_and_quote_shortcuts_work_on_blinc_blocks() {
-    for (keys, kind, text) in [
-        ("## Title", BlockKind::Heading(2), "Title"),
-        ("- item", BlockKind::BulletItem, "item"),
-        ("3. step", BlockKind::NumberedItem, "step"),
-        ("> said", BlockKind::Quote, "said"),
+    for (keys, kind, quote, text) in [
+        ("## Title", BlockKind::Heading(2), false, "Title"),
+        ("- item", BlockKind::BulletItem, false, "item"),
+        ("3. step", BlockKind::NumberedItem, false, "step"),
+        ("> said", BlockKind::Paragraph, true, "said"),
     ] {
         let mut doc = fresh();
         type_all(&mut doc, DocPosition::ZERO, keys);
         assert_eq!(doc.blocks[0].kind, kind, "{keys}");
+        assert_eq!(doc.blocks[0].quote, quote, "{keys}: the quote flag");
         assert_eq!(doc.blocks[0].plain_text(), text, "{keys}");
     }
 }

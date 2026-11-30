@@ -32,46 +32,23 @@ impl Default for WindowOptions {
     }
 }
 
-/// Keep Blinc's motion promotion on, as it was in `fs-blinc-3.1`.
+/// Does nothing any more; kept so a program that still calls it as the first line of `main` compiles.
 ///
-/// Blinc `fs-blinc-3.2` (upstream cd3e196e) turned the motion promotion OFF by default (4e366fe1, variable
-/// `BLINC_MOTION_PROMOTION`). With it off the block menu of the text editor is drawn under the text of the area (b4: "beta two"
-/// shows through the menu; test `editor_bugs_pictures::b4`). The windowed runner has no setting for it but the variable, so a
-/// program sets it when the person has not. Until Blinc has a `WindowConfig` field for it (a request is filed), every program
-/// that opens a window calls this as the FIRST line of `main`. [`launch`] does not call it (and sets nothing); it REFUSES to
-/// open a window while the promotion is off ([`AppError::MotionPromotionOff`]).
-///
-/// A variable the person set (`BLINC_MOTION_PROMOTION=0` or `1`) is left alone.
-///
-/// ```compile_fail
-/// // Needs `unsafe`: it changes the environment of the whole program.
-/// fs_components_app::enable_motion_promotion();
-/// ```
+/// Blinc `fs-blinc-3.2` had the motion promotion off and drew page text above dialogs and menus, so a program had to switch it on
+/// (and `launch` refused to open a window otherwise). Upstream fixed the drawing order (d8a6e294, 1bdb94fa), so the promotion is
+/// left at Blinc's default. Remove the call from `main`; this function goes with the next breaking release.
 ///
 /// # Safety
-/// Changing the environment is unsound while another thread reads or writes it (glibc). Call this as the first line of `main`,
-/// before this program (or a library it uses) has started any thread, and not later.
-pub unsafe fn enable_motion_promotion() {
-    if std::env::var_os(MOTION_PROMOTION).is_none() {
-        // SAFETY: the caller promises that no other thread exists yet (see `# Safety`).
-        unsafe { std::env::set_var(MOTION_PROMOTION, "1") };
-    }
-}
-
-/// The variable Blinc reads for the motion promotion.
-pub const MOTION_PROMOTION: &str = "BLINC_MOTION_PROMOTION";
+/// None needed any more: it touches nothing. It stays `unsafe` only so existing `unsafe { .. }` call sites do not change.
+#[deprecated(note = "Blinc draws dialogs above the page text again; delete the call")]
+pub unsafe fn enable_motion_promotion() {}
 
 /// Open a window with this shell and run until it is closed.
 ///
-/// Sets nothing in the environment. A program calls [`enable_motion_promotion`] as the first line of `main` (before any thread).
-/// `launch` CHECKS that it did (Blinc `fs-blinc-3.2` has no window setting for it): without it, dialogs and menus would be
-/// drawn under the page text, so `launch` refuses with [`AppError::MotionPromotionOff`] before anything is opened.
-///
 /// # Errors
-/// [`AppError::MotionPromotionOff`] if the motion promotion is off; [`AppError::Window`] if the window or the graphics cannot be
+/// [`AppError::Window`] if the window or the graphics cannot be
 /// started.
 pub fn launch(options: WindowOptions, app: AppWidget) -> Result<(), AppError> {
-    fs_components_render::require_motion_promotion().map_err(|_| AppError::MotionPromotionOff)?;
     register_fonts();
     // `FS_FRAME_LOG=<path>`: one CSV row per frame (see `frame_log`); not set: nothing happens.
     let frame_log = crate::frame_log::install_from_env();

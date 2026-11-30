@@ -14,8 +14,6 @@ use fs_components_fields::{FieldInput, KeysAsText, Kind, Look, Say, SuggestFromL
 use fs_components_styles::StyleId;
 
 fn main() {
-    // SAFETY: the first line of `main`; no thread of this program exists yet.
-    unsafe { fs_components_app::enable_motion_promotion() };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let id = args
         .iter()

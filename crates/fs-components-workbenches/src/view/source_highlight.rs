@@ -117,8 +117,8 @@ impl SyntaxHighlighter for BlincHighlight {
         &[]
     }
 
-    fn default_color(&self) -> Color {
-        self.palette.colour(TokenKind::Plain)
+    fn default_color(&self) -> Option<Color> {
+        Some(self.palette.colour(TokenKind::Plain))
     }
 
     fn highlight(&self, text: &str) -> StyledText {

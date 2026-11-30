@@ -20,8 +20,6 @@ chrono = { version = "0.4", default-features = false }
 [dev-dependencies]
 # the block contract as the catalog reads it: `Kind::block` and the contract `renders` must say the same (tests/contract_renders.rs)
 fs-components-catalog = { path = "../fs-components-catalog", version = "0.1.0" }
-# the example form calls `enable_motion_promotion` as the first line of `main` (a window opened by hand)
-fs-components-app = { path = "../fs-components-app", version = "0.1.0" }
 fs-components-render = { path = "../fs-components-render", version = "0.1.0" }
 blinc_theme.workspace = true
 blinc_cn.workspace = true

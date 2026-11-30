@@ -13,10 +13,10 @@ mod common;
 
 use std::sync::Arc;
 
-use blinc_core::Color;
-use blinc_layout::widgets::rich_text_editor::{
+use blinc_cn::components::rich_text_editor::{
     RichDocument, RichTextTheme, rich_text_editor, rich_text_state,
 };
+use blinc_core::Color;
 use common::Editable;
 use common::draw::{Scratch, fonts_work};
 use common::pages::Pages;
@@ -138,7 +138,7 @@ impl DocumentSource for One {
 
 /// The adapter route: the typed tree flattened into Blinc's flat blocks (it has no task box and no code kind).
 fn blinc_document(blocks: &[RichBlock]) -> RichDocument {
-    use blinc_layout::widgets::rich_text_editor::Block as B;
+    use blinc_cn::components::rich_text_editor::Block as B;
     let c = Color::BLACK;
     let mut doc = RichDocument::from_blocks(vec![]);
     for b in blocks {
@@ -151,9 +151,9 @@ fn blinc_document(blocks: &[RichBlock]) -> RichDocument {
 fn flatten(
     node: &Node,
     color: Color,
-    out: &mut Vec<blinc_layout::widgets::rich_text_editor::Block>,
+    out: &mut Vec<blinc_cn::components::rich_text_editor::Block>,
 ) {
-    use blinc_layout::widgets::rich_text_editor::Block as B;
+    use blinc_cn::components::rich_text_editor::Block as B;
     match node {
         Node::Heading(level, t) => out.push(B::heading(*level, t.clone(), color)),
         Node::Para(t) | Node::Raw(t) | Node::Code(_, t) => {
