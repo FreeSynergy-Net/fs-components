@@ -1,4 +1,4 @@
-//! The settings of a package as data: `catalog/settings.json`, read into the [`Declaration`]s of the existing [`Catalog`].
+//! The settings of a package as data: `catalog/settings.toml`, read into the [`Declaration`]s of the existing [`Catalog`].
 //!
 //! Pattern: Registry + Adapter. The file is the adapter onto [`Declares`]; [`Catalog`] stays the registry. It is NOT a
 //! free plugin registry: the reader knows only the closed list of [`Kind`]s; what it does not know it refuses (serde
@@ -14,7 +14,7 @@ use fs_types::{BasicValue, Language};
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
-use serde_json::{Value as Json, error::Category};
+use toml::Value as Toml;
 
 use crate::codes::{SettingCode, keys};
 use crate::declare::{Catalog, Declaration, Declares};
@@ -25,6 +25,7 @@ use crate::value::{Kind, Value};
 #[serde(deny_unknown_fields)]
 struct FileRaw {
     version: String,
+    #[serde(rename = "setting")]
     settings: Vec<EntryRaw>,
 }
 
@@ -39,6 +40,8 @@ struct EntryRaw {
     place: PlaceRaw,
     #[serde(default, rename = "human-only")]
     human_only: bool,
+    #[serde(default, rename = "enum-from")]
+    enum_from: Option<String>,
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -61,7 +64,7 @@ struct SchemaRaw {
     maximum: Option<i64>,
     #[serde(rename = "maxLength")]
     max_length: Option<u32>,
-    default: Json,
+    default: Toml,
 }
 
 /// The declarations of one package file, checked as a [`Catalog`] is (no duplicate key, every default fits its kind).
@@ -69,9 +72,11 @@ struct SchemaRaw {
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CatalogFile {
-    file: String,
+    pub(crate) file: String,
     owners: Vec<Owner>,
-    list: Vec<Declaration>,
+    pub(crate) list: Vec<Declaration>,
+    /// Entries whose choices come from a source (`enum-from`): key and source, until [`CatalogFile::fill`].
+    pub(crate) open: BTreeMap<SettingKey, String>,
 }
 
 /// Keys that are safety switches: a file may declare them only as a flag, off by default, and `human-only`. A file can
@@ -82,8 +87,8 @@ impl CatalogFile {
     /// Reads `text`; `file` names the file (the package) in a failure and in [`CatalogFile::gather`].
     ///
     /// # Errors
-    /// `catalog-invalid` (`file`, `cause` = `json`: no JSON; `field`: unknown, missing or mistyped field; `owner`: an
-    /// entry has no owner, or a key outside its own; `schema`: no `schema` of the closed list; `protected`: a safety
+    /// `catalog-invalid` (`file`, `cause` = `toml`: no TOML; `field`: unknown, missing or mistyped field; `owner`: an
+    /// entry has no owner, or a key outside its own; `schema`: no `schema` of the closed list, or `enum` together with `enum-from`; `enum-from`: no `<source>:<name>` form; `protected`: a safety
     /// switch that is not off, flag, human-only and `place: device`), `key-invalid`, `default-invalid`, `duplicate-key`.
     pub fn parse(text: &str, file: &str) -> Result<Self, Coded<SettingCode>> {
         let bad = |cause: &str| {
@@ -91,15 +96,14 @@ impl CatalogFile {
                 .with_text(keys::FILE, file)
                 .with_text(keys::CAUSE, cause)
         };
-        let raw: FileRaw = serde_json::from_str(text).map_err(|e| match e.classify() {
-            Category::Data => bad("field"),
-            _ => bad("json"),
-        })?;
+        let table: toml::Table = text.parse().map_err(|_| bad("toml"))?;
+        let raw = FileRaw::deserialize(table).map_err(|_| bad("field"))?;
         if raw.version != "0.1" {
             return Err(bad("field"));
         }
         let mut owners = Vec::new();
         let mut list = Vec::with_capacity(raw.settings.len());
+        let mut pending = BTreeMap::new();
         for e in raw.settings {
             let owner = read_owner(&e.owner).ok_or_else(|| bad("owner"))?;
             let key = SettingKey::parse(&e.key)?;
@@ -109,7 +113,15 @@ impl CatalogFile {
             {
                 return Err(bad("owner").with_text(keys::KEY, e.key));
             }
-            let (kind, default) = read_schema(&e.schema).map_err(|c| match c {
+            let open = match e.enum_from.as_deref() {
+                None => None,
+                Some(f) if valid_from(f) && e.schema.choices.is_none() => Some(f.to_owned()),
+                Some(f) if valid_from(f) => {
+                    return Err(bad("schema").with_text(keys::KEY, key.as_str()));
+                }
+                Some(_) => return Err(bad("enum-from").with_text(keys::KEY, key.as_str())),
+            };
+            let (kind, default) = read_schema(&e.schema, open.is_some()).map_err(|c| match c {
                 SchemaProblem::Schema => bad("schema").with_text(keys::KEY, key.as_str()),
                 SchemaProblem::Default => {
                     Coded::new(SettingCode::DefaultInvalid).with_text(keys::KEY, key.as_str())
@@ -127,6 +139,9 @@ impl CatalogFile {
             if matches!(e.place, PlaceRaw::Device) {
                 d = d.per_device();
             }
+            if let Some(from) = open {
+                pending.insert(d.key.clone(), from);
+            }
             list.push(if e.human_only { d.human_only() } else { d });
             if !owners.contains(&owner) {
                 owners.push(owner);
@@ -138,6 +153,7 @@ impl CatalogFile {
             file: file.to_owned(),
             owners,
             list,
+            open: pending,
         })
     }
 
@@ -157,9 +173,12 @@ impl CatalogFile {
     /// of BOTH files (`key`, `first`, `second`): nothing is overwritten, no file wins.
     ///
     /// # Errors
-    /// `catalog-clash`; `default-invalid` as [`Catalog::add`].
+    /// `catalog-clash`; `catalog-invalid` (`enum-from`) for a file not yet filled; `default-invalid` as [`Catalog::add`].
     pub fn gather(files: &[&CatalogFile]) -> Result<Catalog, Coded<SettingCode>> {
         let mut all = Catalog::new();
+        for f in files {
+            f.check_filled()?;
+        }
         let mut from: BTreeMap<SettingKey, &str> = BTreeMap::new();
         for f in files {
             for d in &f.list {
@@ -188,7 +207,10 @@ fn read_owner(text: &str) -> Option<Owner> {
 }
 
 impl Declares for CatalogFile {
+    /// # Errors
+    /// `catalog-invalid` (`cause` = `enum-from`, `key`) while an entry still waits for its choices: [`CatalogFile::fill`] first.
     fn declarations(&self) -> Result<Vec<Declaration>, Coded<SettingCode>> {
+        self.check_filled()?;
         Ok(self.list.clone())
     }
 }
@@ -212,7 +234,7 @@ enum SchemaProblem {
 }
 
 /// The closed mapping of a `schema` onto a [`Kind`] and its default; any other shape is `Schema`.
-fn read_schema(s: &SchemaRaw) -> Result<(Kind, Value), SchemaProblem> {
+fn read_schema(s: &SchemaRaw, from_source: bool) -> Result<(Kind, Value), SchemaProblem> {
     use SchemaProblem::{Default as BadDefault, Schema};
     let only = |enum_: bool, format: bool, range: bool, len: bool| {
         (s.choices.is_some(), s.format.is_some()) == (enum_, format)
@@ -229,13 +251,19 @@ fn read_schema(s: &SchemaRaw) -> Result<(Kind, Value), SchemaProblem> {
             };
             (
                 Kind::Whole { min, max },
-                s.default.as_i64().map(Value::Whole),
+                s.default.as_integer().map(Value::Whole),
             )
         }
         "string" if only(true, false, false, false) => {
             let list = s.choices.clone().ok_or(Schema)?;
             let d = s.default.as_str().map(|t| Value::Choice(t.to_owned()));
             (Kind::Choice { keys: list }, d)
+        }
+        // `enum-from`: the list is not in the file; until `fill` it is the default alone
+        "string" if from_source && only(false, false, false, false) => {
+            let d = s.default.as_str().map(|t| Value::Choice(t.to_owned()));
+            let first = s.default.as_str().map(|t| vec![t.to_owned()]);
+            (Kind::Choice { keys: first.unwrap_or_default() }, d)
         }
         "string" if only(false, true, false, false) && s.format.as_deref() == Some("bcp47") => {
             let d = s.default.as_str().and_then(|t| Language::parse(t).ok());
@@ -249,4 +277,10 @@ fn read_schema(s: &SchemaRaw) -> Result<(Kind, Value), SchemaProblem> {
         _ => return Err(Schema),
     };
     default.map(|d| (kind, d)).ok_or(BadDefault)
+}
+
+/// `enum-from` is `<source>:<name>`, both parts not empty; whether the source exists is for the [`crate::ChoiceSource`].
+fn valid_from(text: &str) -> bool {
+    text.split_once(':')
+        .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
 }

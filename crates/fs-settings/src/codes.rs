@@ -75,7 +75,7 @@ pub enum SettingCode {
     ImportConflict,
     /// An export could not be written (parameters `file`, `kind`).
     ExportFailed,
-    /// A package file `catalog/settings.json` does not fit (parameters `file`, `cause` = `json`, `owner`, `schema`, `field`, `protected`; `key`
+    /// A package file `catalog/settings.toml` does not fit (parameters `file`, `cause` = `toml`, `owner`, `schema`, `field`, `protected`, `enum-from`; `key`
     /// when one entry is the cause).
     CatalogInvalid,
     /// Two package files declare the same key (parameters `key`, `first`, `second`: the names of both files). Nothing is

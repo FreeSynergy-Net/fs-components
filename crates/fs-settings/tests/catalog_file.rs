@@ -1,17 +1,22 @@
-//! E1 (E1b: the owner is per entry) of the draft "settings as data": `catalog/settings.json` into `Declaration`s (counter-probes G1 to G3, G5, G9) and
+//! E1 (E1b: the owner is per entry) of the draft "settings as data": `catalog/settings.toml` into `Declaration`s (counter-probes G1 to G3, G5, G9) and
 //! the rule that a file can set neither a lock nor an order of the layers.
 mod support;
 
 use fs_settings::{CatalogFile, Declares, Kind, Place, Value};
 use support::{name, text};
 
-const FILE: &str = include_str!("data/settings.json");
+const FILE: &str = include_str!("data/settings.toml");
 /// A second package: one key the fixture does not have.
-const OTHER: &str = r#"{ "version": "0.1", "settings": [ { "owner": "program.tasks", "key": "program.tasks.week-start",
-    "schema": { "type": "boolean", "default": true }, "group": "view" } ] }"#;
+const OTHER: &str = r#"version = "0.1"
+[[setting]]
+owner = "program.tasks"
+key = "program.tasks.week-start"
+schema = { type = "boolean", default = true }
+group = "view"
+"#;
 
 fn parse(t: &str) -> Result<CatalogFile, fs_settings::Coded<fs_settings::SettingCode>> {
-    CatalogFile::parse(t, "settings.json")
+    CatalogFile::parse(t, "settings.toml")
 }
 
 /// The fixture with one entry's text replaced (the first `from` only).
@@ -66,29 +71,26 @@ fn choice_key_follows_label_key() {
 fn g1_unknown_field_is_refused() {
     let want = ("catalog-invalid", Some("field".to_owned()));
     for t in [
-        with(r#""default": "ask""#, r#""defualt": "ask""#),
+        with(r#"default = "ask""#, r#"defualt = "ask""#),
+        with(r#"group = "open""#, "group = \"open\"\nlock = \"never\""),
+        with(r#"version = "0.1""#, "version = \"0.1\"\nextra = 1"),
         with(
-            r#""group": "open" },"#,
-            r#""group": "open", "lock": "never" },"#,
-        ),
-        with(r#""version": "0.1","#, r#""version": "0.1", "extra": 1,"#),
-        with(
-            r#""type": "string", "enum""#,
-            r#""type": "string", "pattern": "x", "enum""#,
+            r#"type = "string", enum"#,
+            r#"type = "string", pattern = "x", enum"#,
         ),
     ] {
         assert_eq!(cause(&t), want, "{t}");
     }
-    assert_eq!(cause("{ nonsense").1.as_deref(), Some("json"));
+    assert_eq!(cause("{ nonsense").1.as_deref(), Some("toml"));
 }
 
 /// G2: a default that is not in the list is `default-invalid` with the key (from `Catalog::add`).
 #[test]
 fn g2_default_outside_the_list() {
-    let e = parse(&with(r#""default": "ask""#, r#""default": "later""#)).unwrap_err();
+    let e = parse(&with(r#"default = "ask""#, r#"default = "later""#)).unwrap_err();
     assert_eq!(name(&e), "default-invalid");
     assert_eq!(text(&e, "key").as_deref(), Some("fs.open.when-open"));
-    let e = parse(&with(r#""default": true"#, r#""default": "yes""#)).unwrap_err();
+    let e = parse(&with("default = true", r#"default = "yes""#)).unwrap_err();
     assert_eq!(name(&e), "default-invalid");
 }
 
@@ -102,8 +104,8 @@ fn g3_foreign_key_and_bad_owner() {
     );
     for owner in ["fs.opens", "nowhere.open", "open", "fs.Open"] {
         let (code, c) = cause(&with(
-            r#""owner": "fs.open""#,
-            &format!(r#""owner": "{owner}""#),
+            r#"owner = "fs.open""#,
+            &format!(r#"owner = "{owner}""#),
         ));
         assert_eq!(
             (code, c.as_deref()),
@@ -118,15 +120,15 @@ fn g3_foreign_key_and_bad_owner() {
 fn schema_outside_the_closed_list() {
     for t in [
         with(
-            r#""type": "integer", "minimum": 0, "#,
-            r#""type": "number", "minimum": 0, "#,
+            r#"type = "integer", minimum = 0, "#,
+            r#"type = "number", minimum = 0, "#,
         ),
-        with(r#""minimum": 0, "#, ""),
+        with("minimum = 0, ", ""),
         with(
-            r#""type": "boolean""#,
-            r#""type": "boolean", "maxLength": 3"#,
+            r#"type = "boolean""#,
+            r#"type = "boolean", maxLength = 3"#,
         ),
-        with(r#""format": "bcp47""#, r#""format": "email""#),
+        with(r#"format = "bcp47""#, r#"format = "email""#),
     ] {
         assert_eq!(
             cause(&t),
@@ -139,7 +141,7 @@ fn schema_outside_the_closed_list() {
 /// G5: the same key twice in one file is `duplicate-key`.
 #[test]
 fn g5_duplicate_key_in_one_file() {
-    let twice = with(r#""key": "fs.open.title""#, r#""key": "fs.open.recent""#);
+    let twice = with(r#"key = "fs.open.title""#, r#"key = "fs.open.recent""#);
     assert_eq!(name(&parse(&twice).unwrap_err()), "duplicate-key");
 }
 
@@ -167,18 +169,18 @@ fn g5b_two_packages_one_key_name_both() {
 /// A file may declare several owners (areas); an entry with an owner of another area than its key is refused.
 #[test]
 fn each_entry_carries_its_owner() {
-    let e = parse(&with(r#""owner": "fs.rpc""#, r#""owner": "fs.open""#)).unwrap_err();
+    let e = parse(&with(r#"owner = "fs.rpc""#, r#"owner = "fs.open""#)).unwrap_err();
     assert_eq!(text(&e, "cause").as_deref(), Some("owner"));
     assert_eq!(text(&e, "key").as_deref(), Some("fs.rpc.single.ask"));
     // no owner on an entry, or one at the top of the file as before: the old form is refused, not half read
     assert_eq!(
-        cause(&with(r#""owner": "fs.rpc", "#, "")).1.as_deref(),
+        cause(&with("owner = \"fs.rpc\"\n", "")).1.as_deref(),
         Some("field")
     );
     assert_eq!(
         cause(&with(
-            r#""version": "0.1","#,
-            r#""owner": "fs.open", "version": "0.1","#
+            r#"version = "0.1""#,
+            "version = \"0.1\"\nowner = \"fs.open\""
         ))
         .1
         .as_deref(),
@@ -189,18 +191,17 @@ fn each_entry_carries_its_owner() {
 /// The safety switch `fs.mcp.enabled` can only be declared off, as a flag, human-only, `place: device`: a file cannot switch it on.
 #[test]
 fn a_file_cannot_switch_the_mcp_entry_on() {
-    let on = r#""schema": { "type": "boolean", "default": false },
-      "group": "ai", "place": "device", "human-only": true"#;
+    let on = "schema = { type = \"boolean\", default = false }\ngroup = \"ai\"\nplace = \"device\"\nhuman-only = true";
     assert!(FILE.contains(on));
     for to in [
         on.replace("false", "true"),
-        on.replace(r#", "human-only": true"#, ""),
+        on.replace("\nhuman-only = true", ""),
         // no `place` (default `profile`) or `profile`: the switch would become a profile setting, but it is local only
-        on.replace(r#", "place": "device""#, ""),
-        on.replace(r#""place": "device""#, r#""place": "profile""#),
+        on.replace("\nplace = \"device\"", ""),
+        on.replace(r#"place = "device""#, r#"place = "profile""#),
         on.replace(
-            r#""type": "boolean", "default": false"#,
-            r#""type": "string", "maxLength": 3, "default": "on""#,
+            r#"type = "boolean", default = false"#,
+            r#"type = "string", maxLength = 3, default = "on""#,
         ),
     ] {
         let e = parse(&FILE.replacen(on, &to, 1)).unwrap_err();
@@ -224,8 +225,8 @@ fn a_file_cannot_lock_or_rank() {
         "lock", "locked", "can_lock", "levels", "rank", "priority", "layer",
     ] {
         let t = with(
-            r#""group": "open" },"#,
-            &format!(r#""group": "open", "{field}": true }},"#),
+            r#"group = "open""#,
+            &format!("group = \"open\"\n{field} = true"),
         );
         assert_eq!(
             cause(&t),
@@ -233,8 +234,8 @@ fn a_file_cannot_lock_or_rank() {
             "{field}"
         );
         let t = with(
-            r#""default": "ask""#,
-            &format!(r#""default": "ask", "{field}": "x""#),
+            r#"default = "ask""#,
+            &format!(r#"default = "ask", {field} = "x""#),
         );
         assert_eq!(cause(&t).1.as_deref(), Some("field"), "{field} in schema");
     }
@@ -243,8 +244,8 @@ fn a_file_cannot_lock_or_rank() {
 /// G9: every `schema` of the fixture is valid JSON Schema 2020-12 and accepts its own default.
 #[test]
 fn g9_schemas_are_json_schema_2020_12() {
-    let v: serde_json::Value = serde_json::from_str(FILE).unwrap();
-    let list = v["settings"].as_array().unwrap();
+    let v: serde_json::Value = toml::from_str(FILE).unwrap();
+    let list = v["setting"].as_array().unwrap();
     assert_eq!(list.len(), 7);
     for e in list {
         let s = &e["schema"];

@@ -104,8 +104,9 @@ fn a4_conformance_not_in_normal_graph() {
         !tree.contains("fs-conformance") && !tree.contains("async-trait"),
         "{tree}"
     );
-    // KB8: no `toml` in the default graph either (import/export belongs to the program)
-    assert!(!tree.lines().any(|l| l.starts_with("toml ")), "{tree}");
+    // KB8 (until P1 of "Aussehen"): no `toml` in the default graph. Now it is, on purpose: the package file is TOML
+    // (`CatalogFile::parse`); the old file store stays behind `xdg-files`.
+    assert!(tree.lines().any(|l| l.starts_with("toml ")), "{tree}");
     let manifest =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
     let default = manifest
