@@ -1,6 +1,7 @@
 //! Pattern: Facade (use) - plays one event: `play_event <sounds-dir> <theme> <sound-name>` (the sound name is looked up directly).
-//! The path search below is only an example (one theme, stereo, no Inherits); real code uses SoundLookup with a ThemeSource adapter.
-//! Placeholder lookup source until fs-components-core index_theme.rs lands: see tests/common/mod.rs for the shape of the adapter.
+//! The path search below is only an example (one theme, stereo, no Inherits); real code uses `SoundLookup` with a `ThemeSource` adapter.
+//! Placeholder lookup source until fs-components-core `index_theme.rs` lands: see tests/common/mod.rs for the shape of the adapter.
+use fs_components_sound::SoundPlayer;
 use std::path::PathBuf;
 
 fn main() {
@@ -22,7 +23,6 @@ fn main() {
     let Some(file) = file else {
         return eprintln!("not found in {}/{}/stereo", a[1], a[2]);
     };
-    use fs_components_sound::SoundPlayer;
     match fs_components_sound::RodioPlayer::new().and_then(|p| p.play(&file, 0.5)) {
         Ok(()) => std::thread::sleep(std::time::Duration::from_secs(2)),
         Err(e) => eprintln!("{e}"),

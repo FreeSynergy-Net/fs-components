@@ -1,5 +1,5 @@
-//! Pattern: Port/Adapter (test adapter) - ThemeSource over a directory of themes.
-//! Platzhalter bis fs-components-core index_theme.rs landet; dann Adapter darauf umstellen, Test-Parser löschen.
+//! Pattern: Port/Adapter (test adapter) - `ThemeSource` over a directory of themes.
+//! Platzhalter bis fs-components-core `index_theme.rs` landet; dann Adapter darauf umstellen, Test-Parser löschen.
 #![allow(dead_code)]
 use fs_components_sound::{ThemeIndex, ThemeSource};
 use std::{collections::HashMap, path::PathBuf};
@@ -11,7 +11,7 @@ impl TestIndex {
         let (mut groups, mut cur) = (HashMap::new(), String::new());
         for l in text.lines().map(str::trim) {
             if let Some(g) = l.strip_prefix('[').and_then(|x| x.strip_suffix(']')) {
-                cur = g.to_owned();
+                g.clone_into(&mut cur);
             } else if let Some((k, v)) = l.split_once('=') {
                 groups
                     .entry(cur.clone())

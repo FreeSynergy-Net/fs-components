@@ -10,6 +10,10 @@ pub struct RodioPlayer {
 
 impl RodioPlayer {
     /// Opens the default output device.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundError::Device`] if no default output device can be opened.
     pub fn new() -> Result<Self, SoundError> {
         let sink = rodio::DeviceSinkBuilder::open_default_sink()
             .map_err(|e| SoundError::Device(e.to_string()))?;
