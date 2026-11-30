@@ -23,8 +23,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let grid = make(&input, &ctx);
         Box::new(MountedGrid(Mutex::new((ctx, grid))))
     }
@@ -49,7 +51,7 @@ pub(crate) fn keep_cursor(old: &Grid, fresh: Grid) -> Grid {
 /// The context and the grid; a rebuild shares the state of the grid, so the cursor stays.
 struct MountedGrid(Mutex<(DrawCtx, Grid)>);
 
-impl Mounted for MountedGrid {
+impl BlincMounted for MountedGrid {
     fn build(&self, width: f32, _height: f32) -> Div {
         let grid = self
             .0
@@ -62,7 +64,9 @@ impl Mounted for MountedGrid {
             .w(width)
             .child(grid.column_width(column_width(width, count)).build())
     }
+}
 
+impl Mounted for MountedGrid {
     fn refresh(&self, input: FormInput) {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let fresh = make(&input, &held.0);

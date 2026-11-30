@@ -34,8 +34,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         Box::new(QuickForm::new(&input, ctx))
     }
 }
@@ -167,7 +169,7 @@ impl QuickForm {
     }
 }
 
-impl Mounted for QuickForm {
+impl BlincMounted for QuickForm {
     fn build(&self, width: f32, _height: f32) -> Div {
         let mut root = div().class("fs-plan-add").flex_row().w(width);
         if !self.allowed() {
@@ -205,7 +207,9 @@ impl Mounted for QuickForm {
             Arc::new(move |typed: &str, top: bool| me.enter(typed, top)),
         ))
     }
+}
 
+impl Mounted for QuickForm {
     fn refresh(&self, input: FormInput) {
         self.held().may_create = input.may.iter().any(|m| m == CREATE);
         redraw();

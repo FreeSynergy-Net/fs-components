@@ -38,8 +38,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         Box::new(assemble(input, &ctx))
     }
 }
@@ -80,7 +82,7 @@ struct MountedBoard {
     wiring: Arc<Wiring>,
 }
 
-impl Mounted for MountedBoard {
+impl BlincMounted for MountedBoard {
     fn build(&self, width: f32, height: f32) -> Div {
         let height = height.max(MIN_H);
         let (board, ask) = (self.board.clone(), self.wiring.ask.clone());
@@ -100,7 +102,9 @@ impl Mounted for MountedBoard {
         });
         div().w(width).h(height).child(area)
     }
+}
 
+impl Mounted for MountedBoard {
     fn refresh(&self, input: FormInput) {
         self.wiring.source.set(input);
         self.board.sync();

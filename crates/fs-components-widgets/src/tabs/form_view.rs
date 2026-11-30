@@ -33,8 +33,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let tabs = make(&input, &ctx);
         Box::new(MountedTabs(Mutex::new((ctx, tabs))))
     }
@@ -78,11 +80,13 @@ impl MountedTabs {
     }
 }
 
-impl Mounted for MountedTabs {
+impl BlincMounted for MountedTabs {
     fn build(&self, width: f32, _height: f32) -> Div {
         div().w(width).child(self.tabs().build())
     }
+}
 
+impl Mounted for MountedTabs {
     fn refresh(&self, input: FormInput) {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         held.1 = make(&input, &held.0);

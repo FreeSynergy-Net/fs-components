@@ -23,15 +23,17 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, _ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, _ctx: DrawCtx) -> Box<dyn BlincMounted> {
         Box::new(MountedCards(Mutex::new(input)))
     }
 }
 
 struct MountedCards(Mutex<FormInput>);
 
-impl Mounted for MountedCards {
+impl BlincMounted for MountedCards {
     fn build(&self, width: f32, _height: f32) -> Div {
         let input = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let mut out = div().w(width).flex_col();
@@ -47,7 +49,9 @@ impl Mounted for MountedCards {
         }
         out
     }
+}
 
+impl Mounted for MountedCards {
     fn refresh(&self, input: FormInput) {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = input;
     }

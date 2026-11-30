@@ -22,15 +22,17 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         Box::new(MountedTable(Mutex::new((input, ctx))))
     }
 }
 
 struct MountedTable(Mutex<(FormInput, DrawCtx)>);
 
-impl Mounted for MountedTable {
+impl BlincMounted for MountedTable {
     fn build(&self, width: f32, _height: f32) -> Div {
         let held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let (cols, rows) = columns_and_cells(&held.0, &held.1);
@@ -43,7 +45,9 @@ impl Mounted for MountedTable {
                 .build(),
         )
     }
+}
 
+impl Mounted for MountedTable {
     fn refresh(&self, input: FormInput) {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).0 = input;
     }

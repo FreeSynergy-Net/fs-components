@@ -185,7 +185,7 @@ fn several_values_of_one_field_stand_under_its_own_name() {
     );
 }
 
-fn mounted() -> (Rig, Arc<dyn fs_components_core::form_view::Mounted>) {
+fn mounted() -> (Rig, Arc<dyn fs_components_core::form_view::BlincMounted>) {
     let ctx = DrawCtx::new(
         fs_components_core::form_view::PlaceInfo::default(),
         (StyleId::Admin, false),
@@ -194,7 +194,8 @@ fn mounted() -> (Rig, Arc<dyn fs_components_core::form_view::Mounted>) {
         Arc::new(Host),
         Arc::new(input),
     );
-    let view: Arc<dyn fs_components_core::form_view::Mounted> = Arc::from(View.mount(input(), ctx));
+    let view: Arc<dyn fs_components_core::form_view::BlincMounted> =
+        Arc::from(View.mount(input(), ctx));
     (Rig::mounted(view.clone(), 1100.0, 640.0), view)
 }
 

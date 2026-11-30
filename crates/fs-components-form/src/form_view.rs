@@ -1,5 +1,5 @@
-//! The neutral part of the entry of a component that draws a form: [`DrawCtx`] (what the host gives besides the data) and
-//! [`said_or`]. The traits `FormView` and `Mounted` stay with the toolkit part (`fs-components-core`). Reading comes in as
+//! The neutral entry of a component that draws a form: the roots [`FormView`] and [`Mounted`], [`DrawCtx`] (what the host gives besides the data) and
+//! [`said_or`]. The toolkit extensions (`BlincFormView`, `BlincMounted`) live in `fs-components-core`. Reading comes in as
 //! [`FormInput`], writing goes out through [`FormWrite`], texts through `say` (MF2 keys), the look only as a style and the scheme.
 //!
 //! Pattern: Parameter Object with Dependency Injection – `DrawCtx` carries the date names and the clock as fields, there is no global access.
@@ -92,4 +92,23 @@ impl DrawCtx {
 /// the one rule "a sentence of the host, else the raw name" for every component that draws names from the data.
 pub fn said_or(said: String, key: &str, name: &str) -> String {
     if said == key { name.to_owned() } else { said }
+}
+
+/// Pattern: Abstract Factory (neutral part) – a component that draws a form; the toolkit part (`BlincFormView` in
+/// `fs-components-core`) makes the handle.
+pub trait FormView: Send + Sync {
+    /// The widget this view is: the key `widget` of its block in the contract (a test holds both lists equal).
+    fn widget(&self) -> &'static str;
+}
+
+/// Pattern: Extension Interface (root) – the handle that keeps the state over a rebuild of the page; it holds no toolkit type.
+/// The toolkit adds its own extension (`BlincMounted::build`) on top of it.
+pub trait Mounted: Send + Sync {
+    /// New rows after the module changed. A state the reader made (selection, search) stays where it still makes sense.
+    fn refresh(&self, input: FormInput);
+
+    /// A key the component may act on; `false` = not handled.
+    fn key(&self, _key: crate::key::Key) -> bool {
+        false
+    }
 }
