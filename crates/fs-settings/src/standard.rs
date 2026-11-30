@@ -22,8 +22,8 @@ use crate::value::{Kind, Value};
 /// system layer brings the desktop language.
 pub const LANGUAGE: (&str, &str) = ("shell", "language");
 /// `fs.time.zone`: the time zone of the person (IANA name, `Europe/Berlin`, checked by fs-types `TimeZoneName`). Block default
-/// `UTC` (the "nothing known" end of the chain); the system layer brings the zone of the machine, the person changes it.
-/// Modules read it through the settings service; none keeps its own.
+/// `UTC` (the "nothing known" end of the chain); the system layer is meant to bring the zone of the machine (not built yet: no `SystemSource` brings it, so it is `UTC` until the person chooses; no module reads the setting today), the person changes it.
+/// Modules are meant to read it through the settings service; none keeps its own.
 pub const ZONE: (&str, &str) = ("time", "zone");
 /// `fs.look.style`: the style (theme) id.
 pub const STYLE: (&str, &str) = ("look", "style");

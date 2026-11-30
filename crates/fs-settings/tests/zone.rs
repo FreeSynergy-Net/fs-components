@@ -1,5 +1,6 @@
-//! Z0: the setting `fs.time.zone`: declared by the shell, checked by fs-types `TimeZoneName` (no own zone list), the system
-//! layer brings the zone of the machine, the person changes it.
+//! Z0: the setting `fs.time.zone`: declared by the shell, checked by fs-types `TimeZoneName` (no own zone list). The system
+//! layer is meant to bring the zone of the machine (not built yet, so it is `UTC` until the person chooses; the chain is
+//! tested with a made-up system value); the person changes it. No module reads the setting yet.
 //!
 //! Pattern: Value object (`Value::Zone`) read through one checking function (`Kind::read`); the layers are the resolver's.
 mod support;
