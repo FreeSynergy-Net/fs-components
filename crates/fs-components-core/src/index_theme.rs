@@ -49,12 +49,11 @@ impl IndexTheme {
                 detail: short(&e.to_string()),
             })?;
             // A group given twice is one group.
-            let at = match groups.iter().position(|(t, _)| t == section.title) {
-                Some(at) => at,
-                None => {
-                    groups.push((section.title.to_string(), Vec::new()));
-                    groups.len() - 1
-                }
+            let at = if let Some(at) = groups.iter().position(|(t, _)| t == section.title) {
+                at
+            } else {
+                groups.push((section.title.to_string(), Vec::new()));
+                groups.len() - 1
             };
             groups[at].1.extend(
                 section
