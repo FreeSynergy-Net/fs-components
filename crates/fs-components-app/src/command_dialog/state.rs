@@ -50,7 +50,14 @@ impl Entry {
     /// A fresh input for one more value, empty.
     pub fn blank(&self, ctx: &Ctx) -> ValueInput {
         let id = format!("{}-{}", self.id, self.next.fetch_add(1, Ordering::Relaxed));
-        ValueInput::new(&self.field.kind, &marked(&self.field), &id, None, ctx)
+        ValueInput::new(
+            &self.field.kind,
+            (self.field.min, self.field.max),
+            &marked(&self.field),
+            &id,
+            None,
+            ctx,
+        )
     }
 
     /// The inputs the field starts with: one per value, at least one.
@@ -66,6 +73,7 @@ impl Entry {
             .map(|(n, v)| {
                 ValueInput::new(
                     &field.kind,
+                    (field.min, field.max),
                     &marked(&field),
                     &format!("{id}-{n}"),
                     Some(v),
@@ -76,6 +84,7 @@ impl Entry {
         if inputs.is_empty() {
             inputs.push(ValueInput::new(
                 &field.kind,
+                (field.min, field.max),
                 &marked(&field),
                 &format!("{id}-0"),
                 None,
