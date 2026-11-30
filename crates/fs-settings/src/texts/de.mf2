@@ -11,10 +11,12 @@ setting-label-fs-shell-refresh-ms = Änderungen prüfen alle (ms)
 setting-about-fs-shell-refresh-ms = Wie oft das Programm bei offenem Fenster nach geänderten Einstellungen sieht.
 setting-label-fs-shell-week-start = Erster Tag der Woche
 setting-about-fs-shell-week-start = Auto folgt der Region der Sprache; oder den Tag wählen, mit dem die Woche beginnt (mon, tue, wed, thu, fri, sat, sun).
+setting-label-fs-time-zone = Zeitzone
+setting-about-fs-time-zone = Deine Zeitzone (zum Beispiel Europe/Berlin). Neue Termine werden darin angelegt. Ohne Auswahl gilt die Zone dieses Rechners.
 setting-label-fs-mcp-enabled = KI-Eingang (lokal) offen
 setting-about-fs-mcp-enabled = Öffnet den lokalen Eingang, über den sich eine KI mit diesem Rechner verbinden kann. Das ist kein Recht für eine KI: wer teilnehmen darf, wird in den Zugriffseinstellungen entschieden. Ein Programm, das als du auf diesem Rechner läuft, wird von diesem Schalter nicht aufgehalten.
 setting-error-reason-missing = Sperren oder Entsperren von {$key} braucht einen Grund.
-# Die Codes von SettingCode (32): ein Satz je Code, `setting-error-<code>`; die Platzhalter sind seine Parameter
+# Die Codes von SettingCode (34): ein Satz je Code, `setting-error-<code>`; die Platzhalter sind seine Parameter
 setting-error-key-invalid = Der Name {$key} ist kein gültiger Einstellungsschlüssel.
 setting-error-program-invalid = Der Programmname {$program} ist nicht gültig.
 setting-error-duplicate-key = Die Einstellung {$key} ist doppelt deklariert.
@@ -24,6 +26,7 @@ setting-error-wrong-type = Der Wert von {$key} in der Schicht {$layer} hat den f
 setting-error-out-of-range = Der Wert von {$key} in der Schicht {$layer} liegt außerhalb des erlaubten Bereichs.
 setting-error-unknown-choice = Der Wert von {$key} in der Schicht {$layer} gehört nicht zur Auswahl.
 setting-error-bad-language = Der Wert von {$key} in der Schicht {$layer} ist kein gültiges Sprachkürzel.
+setting-error-bad-zone = Der Wert von {$key} in der Schicht {$layer} ist kein bekannter Zeitzonenname.
 setting-error-text-too-long = Der Text von {$key} in der Schicht {$layer} ist zu lang.
 setting-error-locked = {$key} ist von {$by} gesperrt: {$reason}
 setting-error-lock-refused = Die Sperre auf {$key} hält nichts, weil ihr Wert nicht passt.

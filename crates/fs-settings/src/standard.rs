@@ -8,7 +8,7 @@
 
 use fs_components_words::WEEK_START_CHOICES;
 use fs_types::coded::Coded;
-use fs_types::{BasicValue, Language};
+use fs_types::{BasicValue, Language, TimeZoneName};
 
 use crate::codes::{SettingCode, keys};
 use crate::declare::{Declaration, Declares};
@@ -21,6 +21,10 @@ use crate::value::{Kind, Value};
 /// `fs.shell.language`: the language of the program's words (BCP 47). Default `en` (end of the ADR 0057 chain); the
 /// system layer brings the desktop language.
 pub const LANGUAGE: (&str, &str) = ("shell", "language");
+/// `fs.time.zone`: the time zone of the person (IANA name, `Europe/Berlin`, checked by fs-types `TimeZoneName`). Block default
+/// `UTC` (the "nothing known" end of the chain); the system layer brings the zone of the machine, the person changes it.
+/// Modules read it through the settings service; none keeps its own.
+pub const ZONE: (&str, &str) = ("time", "zone");
 /// `fs.look.style`: the style (theme) id.
 pub const STYLE: (&str, &str) = ("look", "style");
 /// `fs.look.scheme`: `light` or `dark`. No profile value = follow the system (portal `color-scheme`).
@@ -86,6 +90,9 @@ impl Declares for ShellSettings {
         let english = Language::parse("en").map_err(|_| {
             Coded::new(SettingCode::DefaultInvalid).with_text(keys::KEY, "fs.shell.language")
         })?;
+        let utc = TimeZoneName::parse("UTC").map_err(|_| {
+            Coded::new(SettingCode::DefaultInvalid).with_text(keys::KEY, "fs.time.zone")
+        })?;
         Ok(vec![
             Declaration::new(
                 Self::key(LANGUAGE)?,
@@ -134,6 +141,12 @@ impl Declares for ShellSettings {
                 },
                 Value::Choice("auto".to_owned()),
                 GroupId::new("language")?,
+            ),
+            Declaration::new(
+                Self::key(ZONE)?,
+                Kind::Zone,
+                Value::Zone(utc),
+                GroupId::new("time")?,
             ),
         ])
     }

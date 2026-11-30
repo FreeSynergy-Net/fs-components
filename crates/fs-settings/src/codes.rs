@@ -81,6 +81,8 @@ pub enum SettingCode {
     /// Two package files declare the same key (parameters `key`, `first`, `second`: the names of both files). Nothing is
     /// merged, no file wins.
     CatalogClash,
+    /// Not a time zone name of the tz database (parameters `key`, `layer`).
+    BadZone,
 }
 
 impl ErrorCode for SettingCode {
@@ -119,6 +121,7 @@ impl ErrorCode for SettingCode {
         Self::ExportFailed,
         Self::CatalogInvalid,
         Self::CatalogClash,
+        Self::BadZone,
     ];
 
     fn as_str(self) -> &'static str {
@@ -156,6 +159,7 @@ impl ErrorCode for SettingCode {
             Self::ExportFailed => "export-failed",
             Self::CatalogInvalid => "catalog-invalid",
             Self::CatalogClash => "catalog-clash",
+            Self::BadZone => "bad-zone",
         }
     }
 }

@@ -4,7 +4,7 @@
 //! new variant (draft O12: fs-types `BasicType` has no yes/no and no whole number yet, so this list is the crate's own).
 
 use fs_types::coded::Coded;
-use fs_types::{BasicValue, Language};
+use fs_types::{BasicValue, Language, TimeZoneName};
 
 use crate::codes::{SettingCode, keys};
 use crate::layer::Layer;
@@ -30,6 +30,8 @@ pub enum Kind {
     },
     /// A BCP 47 language tag (RFC 5646), normalised by fs-types `Language`.
     Language,
+    /// An IANA time zone name (`Europe/Berlin`), checked by fs-types `TimeZoneName` against the tz database.
+    Zone,
     /// One line of text of at most `max_chars` characters. Never a secret (lib rules).
     Text {
         /// The most characters allowed.
@@ -48,6 +50,8 @@ pub enum Value {
     Choice(String),
     /// A language.
     Language(Language),
+    /// A time zone.
+    Zone(TimeZoneName),
     /// A text.
     Text(String),
 }
@@ -72,6 +76,7 @@ impl Value {
             Self::Whole(n) => Raw::Int(*n),
             Self::Choice(s) | Self::Text(s) => Raw::Str(s.clone()),
             Self::Language(l) => Raw::Str(l.canonical()),
+            Self::Zone(z) => Raw::Str(z.canonical()),
         }
     }
 }
@@ -80,7 +85,7 @@ impl Kind {
     /// Reads `raw` as a value of this kind. `layer` only names where it came from in a failure.
     ///
     /// # Errors
-    /// `wrong-type`, `out-of-range`, `unknown-choice`, `bad-language`, `text-too-long` with `key` and `layer`.
+    /// `wrong-type`, `out-of-range`, `unknown-choice`, `bad-language`, `bad-zone`, `text-too-long` with `key` and `layer`.
     pub fn read(
         &self,
         key: &SettingKey,
@@ -111,6 +116,9 @@ impl Kind {
             (Self::Language, Raw::Str(s)) => Language::parse(s)
                 .map(Value::Language)
                 .map_err(|_| fail(SettingCode::BadLanguage)),
+            (Self::Zone, Raw::Str(s)) => TimeZoneName::parse(s)
+                .map(Value::Zone)
+                .map_err(|_| fail(SettingCode::BadZone)),
             (Self::Text { max_chars }, Raw::Str(s)) => {
                 let fits = u32::try_from(s.chars().count()).is_ok_and(|n| n <= *max_chars);
                 if fits && !s.contains(['\n', '\r']) {
