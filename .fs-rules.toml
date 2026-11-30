@@ -17,6 +17,7 @@ blinc-crates = [
   "fs-components-pictures",
   "fs-components-primitives",
   "fs-components-render",
+  "fs-components-replay",
   "fs-components-rich",
   "fs-components-timeline",
   "fs-components-widgets",
