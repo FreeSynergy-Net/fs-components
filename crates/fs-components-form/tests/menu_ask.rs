@@ -137,3 +137,23 @@ fn the_null_overlays_open_nothing_and_call_nothing() {
     NoOverlays.toast("done", true);
     assert_eq!(*called.lock().unwrap(), 0);
 }
+
+#[test]
+fn a_field_carries_its_bounds_and_the_value_objects_have_defaults() {
+    // priority 0..9 of a module parameter: a whole number with bounds (the kind has none of its own)
+    let mut priority = AskField::new("priority", AskKind::Integer, "Priority");
+    assert_eq!((priority.min, priority.max), (None, None));
+    priority.min = Some(0.0);
+    priority.max = Some(9.0);
+    assert_eq!((priority.min, priority.max), (Some(0.0), Some(9.0)));
+    // a later field does not break a literal that names the ones it knows
+    let note = AskField {
+        name: "note".to_owned(),
+        max: Some(500.0),
+        ..AskField::default()
+    };
+    assert_eq!(note.kind, AskKind::Text);
+    assert_eq!(note.max, Some(500.0));
+    assert!(CommandAsk::default().fields().is_empty());
+    assert_eq!(MenuLine::default().asks, Asks::None);
+}

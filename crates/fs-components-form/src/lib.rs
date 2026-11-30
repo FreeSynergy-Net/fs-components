@@ -1,6 +1,7 @@
 //! `fs-components-form`: the neutral form contract of the components, free of any toolkit (no `blinc*`, not even transitively).
 //!
-//! What a component is given (`FormInput`, `DrawCtx`, `PlaceInfo`, `Clock`), what it may send back (`FormWrite`) and the two
+//! What a component is given (`FormInput`, `DrawCtx`, `PlaceInfo`, `Clock`), what it may send back (`FormWrite`), what a command asks
+//! first (`menu`, `ask`) and the port to the window's menus and dialogs (`overlays`), and the two
 //! small neutral enums it shares with its toolkit part (`Key`, `Load`). `fs-components-core` re-exports every module under its
 //! old path, so no caller changes. A second toolkit (an engine other than Blinc) builds on this crate alone.
 //!
