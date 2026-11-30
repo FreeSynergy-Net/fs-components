@@ -45,13 +45,3 @@ opt-level = 2
 [profile.fast]
 inherits = "dev"
 debug = 0
-
-# The node editor (stage 2 of fs-components-steps-graph) is built against project-blinc/Blinc; every blinc_* crate it uses is bent to our fork
-# tag, so the graph holds exactly ONE blinc_core (`cargo tree -d`). A program that depends on fs-components needs the same [patch] at its top.
-[patch."https://github.com/project-blinc/Blinc.git"]
-blinc_core = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }
-blinc_layout = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }
-blinc_theme = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }
-blinc_animation = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }
-blinc_svg = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }
-blinc_gpu = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2" }

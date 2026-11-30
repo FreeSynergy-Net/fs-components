@@ -12,7 +12,7 @@ blinc_layout.workspace = true
 blinc_theme.workspace = true
 fs-components-styles = { path = "../fs-components-styles", version = "0.1.0" }
 fs-components-fields = { path = "../fs-components-fields", version = "0.1.0" }
-blinc_node_editor = { git = "https://github.com/project-blinc/blinc_node_editor.git", rev = "248be85d54d2c0b1b02e872a02a1e43a962373e0" }
+blinc_node_editor = { git = "https://github.com/FreeSynergy-Net/blinc_node_editor", tag = "fs-blinc_node_editor-0.1.0-1" }
 
 [dev-dependencies]
 fs-components-widgets = { path = "../fs-components-widgets", version = "0.1.0" }

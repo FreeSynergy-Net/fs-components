@@ -297,7 +297,7 @@ dependencies = [
 [[package]]
 name = "blinc_canvas_kit"
 version = "0.5.1"
-source = "git+https://github.com/project-blinc/blinc_canvas_kit.git?rev=61f2ea3d666656fc3c704a31445f6e71b1aa321e#61f2ea3d666656fc3c704a31445f6e71b1aa321e"
+source = "git+https://github.com/FreeSynergy-Net/blinc_canvas_kit?tag=fs-blinc_canvas_kit-0.5.1-1#d45fec2cd1991e4ce1a956826006ed5feb82570d"
 dependencies = [
  "blinc_core",
  "blinc_gpu",
@@ -458,7 +458,7 @@ dependencies = [
 [[package]]
 name = "blinc_node_editor"
 version = "0.1.0"
-source = "git+https://github.com/project-blinc/blinc_node_editor.git?rev=248be85d54d2c0b1b02e872a02a1e43a962373e0#248be85d54d2c0b1b02e872a02a1e43a962373e0"
+source = "git+https://github.com/FreeSynergy-Net/blinc_node_editor?tag=fs-blinc_node_editor-0.1.0-1#587f4e001926f29ed0278769a46afa2dac5329cc"
 dependencies = [
  "ahash",
  "blinc_animation",
@@ -479,7 +479,7 @@ dependencies = [
 [[package]]
 name = "blinc_noise"
 version = "0.1.0"
-source = "git+https://github.com/project-blinc/blinc_noise.git?rev=3dd61c1eee31f89b00ad15e1484acbc9036af5da#3dd61c1eee31f89b00ad15e1484acbc9036af5da"
+source = "git+https://github.com/FreeSynergy-Net/blinc_noise?tag=fs-blinc_noise-0.1.0-1#38e109ac11845699e6537b8ed0170f44fe451fad"
 
 [[package]]
 name = "blinc_noto_emoji"
@@ -524,7 +524,7 @@ dependencies = [
 [[package]]
 name = "blinc_portal_ui"
 version = "0.1.0"
-source = "git+https://github.com/project-blinc/blinc_portal_ui.git?rev=41c40a9e3da33148eb789e096debbd8ac9eb56a8#41c40a9e3da33148eb789e096debbd8ac9eb56a8"
+source = "git+https://github.com/FreeSynergy-Net/blinc_portal_ui?tag=fs-blinc_portal_ui-0.1.0-1#8f6808831f7fe49d18c997c6ffc37b6666d134f4"
 dependencies = [
  "ahash",
  "blinc_animation",
