@@ -57,14 +57,15 @@ impl Default for Options {
 /// Open a window with the reader over `source` and run until it is closed.
 ///
 /// Sets nothing in the environment: the program calls `fs_components_app::enable_motion_promotion` as the first line of `main`
-/// (before any thread), else the block menu of the text editor is drawn under the text (Blinc `fs-blinc-3.2`).
+/// (before any thread). `launch` checks that it did, else dialogs and menus would be drawn under the page text (Blinc `fs-blinc-3.2`).
 ///
 /// # Errors
-/// [`ShellError`] if the window or the graphics cannot be started.
+/// [`ShellError`] if the motion promotion is off, or the window or the graphics cannot be started.
 pub fn launch(
     options: &Options,
     source: Arc<dyn DocumentSource>,
 ) -> std::result::Result<(), ShellError> {
+    fs_components_render::require_motion_promotion().map_err(|e| ShellError(e.to_string()))?;
     register_fonts();
     let mut widget = ReaderWidget::new(
         source,

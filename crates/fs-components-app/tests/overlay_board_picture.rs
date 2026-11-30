@@ -5,8 +5,10 @@
 //! equal pixel by pixel. Skipped (with a message) where there is no graphics adapter. `FS_COMP_SHOTS=<dir>` keeps the pictures
 //! (`overlay-board-board.png`, `overlay-board-empty.png`).
 //!
-//! Pattern: none (tests). Finding (30.11.2026): this test is GREEN. The real window shows the page text above the dialog (see the
-//! report `BERICHT-overlay-board.md`), this picture path does not; it stays as the guard of what the picture path does cover.
+//! Pattern: none (tests). Finding (30.11.2026): the real window showed the page text above the dialog because nothing switched Blinc's
+//! motion promotion on (`BERICHT-overlay-struct.md`); the pictures always had it on. So the board is drawn twice here: WITH the promotion
+//! (what `launch` insists on: nothing of the page shows) and WITHOUT (`Canvas::without_motion_promotion`: the defect of the window,
+//! page text over the dialog). The second test is the proof that this picture path can see the defect that `launch` now refuses to run into.
 
 #![allow(clippy::cast_precision_loss)]
 
@@ -94,7 +96,7 @@ impl Surface for Page {
 }
 
 /// The picture of the page with the dialog "Edit" open, or `None` without a graphics adapter.
-fn shot(with_board: bool, name: &str) -> Option<image::RgbaImage> {
+fn shot(with_board: bool, promotion: bool, name: &str) -> Option<image::RgbaImage> {
     let app = AppWidget::new(
         "Tasks",
         vec![Screen::new("a", "A", Arc::new(Page(with_board)))],
@@ -122,7 +124,10 @@ fn shot(with_board: bool, name: &str) -> Option<image::RgbaImage> {
     });
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
-    let canvas = Canvas::new(SIZE.0, SIZE.1, h.app.styles());
+    let mut canvas = Canvas::new(SIZE.0, SIZE.1, h.app.styles());
+    if !promotion {
+        canvas = canvas.without_motion_promotion();
+    }
     match draw_to_png(&canvas, |w, hh| composed(&h.app, w, hh), || {}, &path) {
         Err(RenderError::NoGraphics(why)) => {
             eprintln!("skipped: {why}");
@@ -142,17 +147,15 @@ fn lum(p: [u8; 4]) -> i32 {
     (i32::from(p[0]) + i32::from(p[1]) + i32::from(p[2])) / 3
 }
 
-#[test]
-fn the_text_of_the_board_does_not_show_through_the_open_dialog() {
-    let Some(board) = shot(true, "overlay-board-board.png") else {
-        return;
-    };
-    let empty = shot(false, "overlay-board-empty.png").unwrap();
-    // the surface of the dialog: 700 wide in the middle of the window, taller than this strip (inset against shadow and edge)
+/// How many pixels inside the surface of the dialog differ from the dialog over an empty page (and the strongest difference), or
+/// `None` without a graphics adapter. The surface: 700 wide in the middle of the window, taller than this strip (inset against
+/// shadow and edge): x 330..970, y 200..560.
+fn leak(promotion: bool, tag: &str) -> Option<(usize, i32)> {
+    let board = shot(true, promotion, &format!("overlay-board-{tag}.png"))?;
+    let empty = shot(false, promotion, &format!("overlay-empty-{tag}.png"))?;
     let (x0, x1) = (SIZE.0 / 2 - 320, SIZE.0 / 2 + 320);
-    let (y0, y1) = (200, 560);
     let (mut worst, mut count) = (0, 0);
-    for y in y0..y1 {
+    for y in 200..560 {
         for x in x0..x1 {
             let d = (lum(board.get_pixel(x, y).0) - lum(empty.get_pixel(x, y).0)).abs();
             worst = worst.max(d);
@@ -160,10 +163,32 @@ fn the_text_of_the_board_does_not_show_through_the_open_dialog() {
         }
     }
     eprintln!(
-        "inside the dialog: {count} pixels differ from the empty page by more than 24 (strongest {worst})"
+        "{tag}: inside the dialog {count} pixels differ from the empty page by more than 24 (strongest {worst})"
     );
+    Some((count, worst))
+}
+
+/// What `launch` insists on: nothing of the page shows inside the dialog.
+#[test]
+fn with_the_promotion_the_text_of_the_board_does_not_show_through_the_open_dialog() {
+    let Some((count, worst)) = leak(true, "on") else {
+        return;
+    };
     assert!(
         count == 0,
         "the page shows through the dialog: {count} pixels inside the surface of the dialog differ from the dialog over an empty page (strongest {worst})"
+    );
+}
+
+/// The defect of the window that never switched the promotion on, seen in a picture: "Dialog over board without promotion". This is the
+/// reason `launch` refuses to open without it; if this ever stops showing the defect, the guard may go (Blinc fixed its default).
+#[test]
+fn without_the_promotion_the_text_of_the_board_shows_over_the_open_dialog() {
+    let Some((count, worst)) = leak(false, "off") else {
+        return;
+    };
+    assert!(
+        count > 100,
+        "without the promotion the page text must lie over the dialog (as in the window): only {count} pixels differ (strongest {worst}); Blinc may have fixed its default - then `require_motion_promotion` is not needed any more"
     );
 }

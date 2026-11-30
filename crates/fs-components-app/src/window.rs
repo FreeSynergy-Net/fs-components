@@ -38,8 +38,8 @@ impl Default for WindowOptions {
 /// `BLINC_MOTION_PROMOTION`). With it off the block menu of the text editor is drawn under the text of the area (b4: "beta two"
 /// shows through the menu; test `editor_bugs_pictures::b4`). The windowed runner has no setting for it but the variable, so a
 /// program sets it when the person has not. Until Blinc has a `WindowConfig` field for it (a request is filed), every program
-/// that opens a window calls this as the FIRST line of `main`. [`launch`] does not call it (and sets nothing): without the call the
-/// window works, but the block menu of the editor is drawn under the text.
+/// that opens a window calls this as the FIRST line of `main`. [`launch`] does not call it (and sets nothing); it REFUSES to
+/// open a window while the promotion is off ([`AppError::MotionPromotionOff`]).
 ///
 /// A variable the person set (`BLINC_MOTION_PROMOTION=0` or `1`) is left alone.
 ///
@@ -63,12 +63,15 @@ pub const MOTION_PROMOTION: &str = "BLINC_MOTION_PROMOTION";
 
 /// Open a window with this shell and run until it is closed.
 ///
-/// Sets nothing in the environment. A program calls [`enable_motion_promotion`] as the first line of `main` (before any thread);
-/// without it the block menu of the text editor is drawn under the text (Blinc `fs-blinc-3.2`).
+/// Sets nothing in the environment. A program calls [`enable_motion_promotion`] as the first line of `main` (before any thread).
+/// `launch` CHECKS that it did (Blinc `fs-blinc-3.2` has no window setting for it): without it, dialogs and menus would be
+/// drawn under the page text, so `launch` refuses with [`AppError::MotionPromotionOff`] before anything is opened.
 ///
 /// # Errors
-/// [`AppError::Window`] if the window or the graphics cannot be started.
+/// [`AppError::MotionPromotionOff`] if the motion promotion is off; [`AppError::Window`] if the window or the graphics cannot be
+/// started.
 pub fn launch(options: WindowOptions, app: AppWidget) -> Result<(), AppError> {
+    fs_components_render::require_motion_promotion().map_err(|_| AppError::MotionPromotionOff)?;
     register_fonts();
     // `FS_FRAME_LOG=<path>`: one CSV row per frame (see `frame_log`); not set: nothing happens.
     let frame_log = crate::frame_log::install_from_env();

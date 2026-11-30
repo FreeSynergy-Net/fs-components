@@ -27,6 +27,9 @@ pub struct Canvas {
     pub css: String,
     /// Also the default look of Blinc's own widgets (checkbox, button ...), which a window installs before its first frame.
     pub window_styles: bool,
+    /// Blinc's motion promotion; on unless [`Canvas::without_motion_promotion`]. A window needs it on (see
+    /// [`require_motion_promotion`]); off, the picture shows what a window without it shows (page text above a dialog).
+    pub motion_promotion: bool,
 }
 
 impl Canvas {
@@ -37,7 +40,16 @@ impl Canvas {
             height,
             css: css.into(),
             window_styles: false,
+            motion_promotion: true,
         }
+    }
+
+    /// The same canvas drawn WITHOUT the motion promotion, as a window is drawn that did not switch it on.
+    /// Only a test of that defect wants this.
+    #[must_use]
+    pub fn without_motion_promotion(mut self) -> Self {
+        self.motion_promotion = false;
+        self
     }
 
     /// The same canvas with the default look of Blinc's own widgets, as a window has it.
@@ -83,8 +95,8 @@ where
     let (w, h) = (width as f32, height as f32);
     let mut app = BlincApp::with_config(BlincConfig {
         sample_count: 1,
-        // the window of the shell runs with the motion promotion on (`fs-components-app` `launch`): so does a picture
-        motion_promotion: true,
+        // a window runs with the motion promotion on (`launch` insists on it): so does a picture, unless the canvas says not
+        motion_promotion: canvas.motion_promotion,
         ..Default::default()
     })
     .map_err(|e| RenderError::NoGraphics(e.to_string()))?;

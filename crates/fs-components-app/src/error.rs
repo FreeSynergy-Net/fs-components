@@ -22,6 +22,8 @@ pub enum AppError {
     NoStandardMenus,
     /// The window or its graphics could not be started.
     Window(String),
+    /// Blinc's motion promotion is off: the window would draw page text above dialogs and menus (see `enable_motion_promotion`).
+    MotionPromotionOff,
     /// The picture could not be drawn.
     Picture(RenderError),
     /// A described input could not be played (the code says why; see `fs-components-replay`).
@@ -41,6 +43,7 @@ impl fmt::Display for AppError {
             Self::UnknownFrontend(id) => write!(f, "{id:?} is not one of the frontends"),
             Self::NoStandardMenus => write!(f, "the standard menus are not set"),
             Self::Window(why) => write!(f, "window: {why}"),
+            Self::MotionPromotionOff => write!(f, "{}", fs_components_render::MotionPromotionOff),
             Self::Picture(why) => write!(f, "picture: {why}"),
             #[cfg(feature = "play")]
             Self::Replay(why) => write!(f, "{why}"),
