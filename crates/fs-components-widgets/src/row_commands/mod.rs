@@ -12,6 +12,7 @@
 mod commands;
 mod events;
 mod fire;
+mod flow;
 
 pub use commands::{RowCommands, below};
 pub use events::{NoRowEvents, RowEvents};

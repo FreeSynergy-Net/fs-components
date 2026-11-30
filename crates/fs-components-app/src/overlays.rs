@@ -9,13 +9,19 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blinc_layout::click_outside;
+use blinc_layout::div::div;
 use blinc_layout::overlay_state::overlay_stack;
 use blinc_layout::selector::query;
+use blinc_layout::widgets::overlay::Corner;
 use blinc_layout::widgets::overlay_stack::{OverlayBuilder, OverlayHandle};
 use fs_components_form::form_view::said_or;
 use fs_components_form::menu::{Asks, MenuLine};
 use fs_components_form::overlays::{AskRequest, MenuRequest, Overlays};
 use fs_components_widgets::dropdown::place_at_point;
+use fs_components_widgets::states::Severity;
+use fs_components_widgets::toast::{Labels as ToastLabels, Toast, Toasts};
+
+use crate::command_dialog::{Env, open_ask};
 
 use crate::context_size::{estimate_height, panel_width};
 use crate::menu::MenuEntry;
@@ -23,6 +29,10 @@ use crate::menu_view::{Callbacks, Look, one_panel};
 
 /// The element id of the panel of a menu opened through the port.
 pub const PANEL_ID: &str = "fs-app-overlay-menu-panel";
+/// How long a toast stays, in milliseconds.
+const TOAST_MS: u64 = 6000;
+/// How long the overlay of the toasts stays at most (Blinc would take it away after a few seconds, before the toast went by itself).
+const TOAST_HOLD_MS: u64 = 60_000;
 /// The key of the registration for a press outside.
 const OUTSIDE_KEY: &str = "fs-app-overlay-menu-outside";
 /// The menu the lines report (none of the title bar's menus).
@@ -41,6 +51,10 @@ pub struct BlincOverlays {
     open: Arc<Mutex<Open>>,
     say: Arc<dyn Fn(&str) -> String + Send + Sync>,
     focus: Arc<dyn Fn(&str) + Send + Sync>,
+    env: Option<Env>,
+    undo: Option<Arc<dyn Fn() + Send + Sync>>,
+    toasts: Toasts,
+    toast_raw: Arc<Mutex<Option<u64>>>,
 }
 
 fn held(open: &Mutex<Open>) -> MutexGuard<'_, Open> {
@@ -55,6 +69,10 @@ impl BlincOverlays {
             open: Arc::default(),
             say,
             focus: Arc::new(focus),
+            env: None,
+            undo: None,
+            toasts: Toasts::new(&ToastLabels::default()),
+            toast_raw: Arc::default(),
         }
     }
 
@@ -63,6 +81,25 @@ impl BlincOverlays {
     pub fn with_focus(mut self, focus: Arc<dyn Fn(&str) + Send + Sync>) -> Self {
         self.focus = focus;
         self
+    }
+
+    /// The dialogs: how they look and speak (`env`). Without it `ask` opens nothing.
+    #[must_use]
+    pub fn with_dialogs(mut self, env: Env) -> Self {
+        self.env = Some(env);
+        self
+    }
+
+    /// What the line "Undo" of a toast runs (the host runs its standard command `app.undo`).
+    #[must_use]
+    pub fn with_undo(mut self, undo: Arc<dyn Fn() + Send + Sync>) -> Self {
+        self.undo = Some(undo);
+        self
+    }
+
+    /// Time passes for the toasts (the host calls it with each frame): a toast that has stayed its time goes.
+    pub fn tick(&self) {
+        self.toasts.tick_now();
     }
 
     /// Is a menu of this window open?
@@ -171,11 +208,41 @@ impl Overlays for BlincOverlays {
         );
     }
 
-    fn ask(&self, _req: AskRequest) {
-        // The dialog is built in A3 (`CommandDialog`); until then nothing opens.
+    fn ask(&self, req: AskRequest) {
+        // The menu that opened the question is gone first (one overlay at a time).
+        if let Some(env) = &self.env {
+            self.close();
+            open_ask(&req, env, &self.focus);
+        }
     }
 
-    fn toast(&self, _text: &str, _undo: bool) {}
+    fn toast(&self, text: &str, undo: bool) {
+        let mut toast = Toast::new(Severity::Ok, text).lasts(TOAST_MS);
+        if let (true, Some(run)) = (undo, self.undo.clone()) {
+            let key = "toast.undo";
+            toast = toast.action(&said_or((self.say)(key), key, "Undo"), move || run());
+        }
+        self.toasts.push(toast);
+        let mut raw = self
+            .toast_raw
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if raw.is_none_or(|r| {
+            !overlay_stack()
+                .lock()
+                .is_ok_and(|s| s.contains(OverlayHandle::from_raw(r)))
+        }) {
+            let toasts = self.toasts.clone();
+            *raw = Some(
+                OverlayBuilder::toast()
+                    .corner(Corner::BottomRight)
+                    .auto_dismiss_after_ms(TOAST_HOLD_MS)
+                    .content(move || div().child(toasts.build()))
+                    .show()
+                    .raw(),
+            );
+        }
+    }
 }
 
 #[cfg(test)]

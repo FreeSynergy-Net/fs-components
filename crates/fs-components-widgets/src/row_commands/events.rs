@@ -30,6 +30,15 @@ pub trait RowEvents: Send + Sync {
         Ok(())
     }
 
+    /// The same, told with the id of the row's element (where the focus goes back to when the menu or its dialog is done). The default
+    /// is [`RowEvents::menu`].
+    ///
+    /// # Errors
+    /// The owner did not do it: the reason is said.
+    fn menu_from(&self, key: &str, _origin: &str, at: (f32, f32)) -> Result<(), Reason> {
+        self.menu(key, at)
+    }
+
     /// The row did nothing, and why (a locked row, a refusal): the owner shows the reason.
     fn refused(&self, _key: &str, _reason: &Reason) {}
 }
