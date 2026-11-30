@@ -10,6 +10,8 @@
 //! (`delete_without_revert_asks_for_a_confirmation`); the toast is not pushed (`delete_with_revert_runs_at_once_and_a_toast_says_undo`);
 //! a locked line runs (`a_locked_line_never_runs`).
 
+#![allow(clippy::assert_is_empty, clippy::doc_markdown)]
+
 #[path = "row_common/mod.rs"]
 mod row_common;
 

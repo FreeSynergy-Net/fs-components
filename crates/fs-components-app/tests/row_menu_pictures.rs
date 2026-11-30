@@ -4,6 +4,8 @@
 //!
 //! Tests: Pixel tests - skipped (with a message) where there is no graphics adapter. Without `FS_COMP_SHOTS` the pictures are removed.
 
+#![allow(clippy::assert_is_empty, clippy::doc_markdown)]
+
 #[path = "row_common/mod.rs"]
 mod row_common;
 
