@@ -266,26 +266,31 @@ fn a_right_click_on_a_free_day_opens_nothing() {
     assert!(!r.h.has("ask") && r.log.lock().unwrap().is_empty());
 }
 
+/// The keyboard way to the menu of the chosen item (WCAG 2.1.1): the Menu key and Shift+F10 open it, F10 alone does not (the rule of
+/// `fs_components_core::keys::is_menu` and of the shell).
 #[test]
-fn the_menu_key_opens_the_menu_of_the_chosen_item() {
+fn the_menu_key_and_shift_f10_open_the_menu_but_plain_f10_does_not() {
     let mut r = rig(StyleId::Admin, false);
-    r.h.click("cal-item-offsite"); // chooses it (and activates: the host hears it)
+    r.h.click("cal-item-offsite");
     r.h.settle();
-    // the keyboard is on the grid (Tab), then the Menu key
-    for _ in 0..12 {
-        r.h.key(9);
-        r.h.tree.broadcast_key_event(
-            blinc_core::events::event_types::KEY_DOWN,
-            93, // the Menu key
-            false,
-            false,
-            false,
-            false,
-        );
+    let press = |r: &mut Rig, code: u32, shift: bool| {
+        let down = blinc_core::events::event_types::KEY_DOWN;
+        r.h.tree
+            .broadcast_key_event(down, code, shift, false, false, false);
         r.h.settle();
-        if r.h.has("fs-app-menu-entry-event.delete") {
-            return;
+        r.h.has("fs-app-menu-entry-event.delete")
+    };
+    let mut keyed = false;
+    for _ in 0..12 {
+        r.h.key(9); // the keyboard walks until it is on the grid
+        assert!(!press(&mut r, 121, false), "plain F10 opened a menu");
+        if press(&mut r, 93, false) {
+            keyed = true;
+            r.h.key(27); // Escape closes it
+            r.h.settle();
+            break;
         }
     }
-    panic!("the keyboard way to delete (WCAG 2.1.1): the Menu key opened nothing");
+    assert!(keyed, "the Menu key opened nothing");
+    assert!(press(&mut r, 121, true), "Shift+F10 opened nothing");
 }

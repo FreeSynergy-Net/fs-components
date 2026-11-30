@@ -12,6 +12,9 @@ use blinc_layout::div::Div;
 use blinc_layout::event_router::keyboard_focused_node;
 use fs_components_widgets::Key;
 
+/// DOM code of the `F10` key.
+const F10: u32 = 121;
+
 /// Make `div` a tab stop whose handler runs while `div` itself has the keyboard.
 pub fn bind_keys(div: Div, handler: Arc<dyn Fn(Key) -> bool + Send + Sync>) -> Div {
     let focused = Arc::new(AtomicBool::new(false));
@@ -31,7 +34,12 @@ pub fn bind_keys(div: Div, handler: Arc<dyn Fn(Key) -> bool + Send + Sync>) -> D
                 None => focused.load(Ordering::Relaxed),
             };
             if mine && !blinc_layout::widgets::text_input::has_focused_text_input() {
-                handler(Key::from_code(ctx.key_code));
+                let key = Key::from_code(ctx.key_code);
+                // the one rule of `fs_components_core::keys::is_menu`: F10 alone is no context menu, Shift+F10 is
+                if key == Key::Other(F10) && !ctx.shift {
+                    return;
+                }
+                handler(key);
             }
         })
 }

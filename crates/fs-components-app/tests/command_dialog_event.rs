@@ -1,6 +1,5 @@
 //! The dialog of a new event (the main function of the calendar): six fields in a window of 1300 x 760 are all in view without scrolling
-//! (title, the group "When" with start, end and all-day in ONE row, place, note), the keyboard reaches the note and it lies inside the
-//! window; a start is two inputs (date, time). Pictures light and dark: `FS_COMP_SHOTS=<dir>` keeps them.
+//! (title, the group "When" with start, end and all-day in ONE row, place, note) and the note lies inside the window; a start is two inputs (date, time). Pictures light and dark: `FS_COMP_SHOTS=<dir>` keeps them.
 //!
 //! Tests: layout and input like a window (the harness of the menus); pictures where there is a graphics adapter.
 //!
@@ -99,8 +98,8 @@ fn start_end_and_all_day_stand_in_one_row() {
 
 #[test]
 fn the_note_takes_text_and_lies_inside_the_window() {
-    // Tab in this harness walks the buttons and the switch only (a text input is focused by its own click), so the note is reached by a
-    // click; what the test proves is that it needs no scrolling to get there.
+    // PROVEN here: the note is in view with no scrolling and takes text. NOT proven: the keyboard way (Tab) to a text input. Tab reaches only
+    // buttons and the switch, probably also in a real window, because `fields/src/view/input.rs` sets no `tabindex` (card in BERICHT.md).
     let mut r = rig(event_ask(), StyleId::Admin, false, SIZE);
     r.type_into("ask-f-note-0-text", "Bring tape");
     inside(&r, "ask-f-note-0-text");

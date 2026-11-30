@@ -1,8 +1,8 @@
 //! The bars of an item: ONE `cal-item-<key>` however many pieces (weeks, days) it is drawn in, the further pieces `-1`, `-2`; a bar says
-//! the start time before the title; the menu of the chosen item opens from the keyboard too (Menu key, F10).
+//! the start time before the title; the menu of the chosen item opens from the keyboard too (Menu key, Shift+F10).
 //!
 //! Pattern: none (tests). Mutants: the month suffixes the id with its row again -> `an_item_over_the_week_border_has_one_id`; `key`
-//! ignores the Menu key -> `the_menu_key_and_f10_open_the_menu_of_the_chosen_item`.
+//! ignores the Menu key -> `the_menu_key_and_shift_f10_open_the_menu_of_the_chosen_item`.
 #![allow(clippy::pedantic)]
 
 #[path = "support/mod.rs"]
@@ -93,7 +93,7 @@ fn a_timed_bar_says_the_time_before_the_title_on_its_first_day_only() {
 }
 
 #[test]
-fn the_menu_key_and_f10_open_the_menu_of_the_chosen_item() {
+fn the_menu_key_and_shift_f10_open_the_menu_of_the_chosen_item() {
     let _g = serial();
     let (g, log) = grid(Mode::Month);
     assert!(
@@ -105,6 +105,9 @@ fn the_menu_key_and_f10_open_the_menu_of_the_chosen_item() {
     frame(&mut tree, W, H);
     assert!(g.key(Key::Other(93)));
     assert_eq!(last(&log), "menu-key poster");
-    assert!(g.key(Key::Other(121)));
+    assert!(
+        g.key(Key::Other(121)),
+        "121 reaches the grid only with Shift (see plain_f10 in calendar_k1)"
+    );
     assert_eq!(last(&log), "menu-key poster");
 }

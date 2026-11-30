@@ -189,7 +189,8 @@ impl CalendarGrid {
     }
 }
 
-/// The Menu key (code 93) and F10 (code 121; with Shift it is the same menu).
+/// The Menu key (code 93) and Shift+F10 (code 121: `view::keys::bind_keys` lets F10 through only with Shift; F10 alone is no context
+/// menu, as `fs_components_core::keys::is_menu` and the shell say).
 fn is_menu_key(key: Key) -> bool {
     matches!(key, Key::Other(93 | 121))
 }
