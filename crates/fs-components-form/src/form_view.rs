@@ -13,6 +13,7 @@ use fs_components_words::{DateNames, Locale};
 use crate::clock::{Clock, SystemClock};
 use crate::form_read::FormInput;
 use crate::form_write::FormWrite;
+use crate::overlays::{NoOverlays, Overlays};
 
 pub use crate::place_info::PlaceInfo;
 
@@ -42,6 +43,9 @@ pub struct DrawCtx {
     /// [`SystemClock`]; the host replaces it ([`DrawCtx::with_clock`]) with the clock of its data (sample data, `--sample-now`,
     /// pictures). The day is UTC (the zone is not part of the context yet).
     pub clock: Arc<dyn Clock>,
+    /// The menus, dialogs and toasts of the window. [`DrawCtx::new`] gives [`NoOverlays`] (nothing opens); the host replaces it
+    /// ([`DrawCtx::with_overlays`]).
+    pub overlays: Arc<dyn Overlays>,
 }
 
 impl DrawCtx {
@@ -64,6 +68,7 @@ impl DrawCtx {
             reread,
             dates: Arc::new(NeutralDateNames),
             clock: Arc::new(SystemClock),
+            overlays: Arc::new(NoOverlays),
         }
     }
 
@@ -78,6 +83,13 @@ impl DrawCtx {
     #[must_use]
     pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
         self.clock = clock;
+        self
+    }
+
+    /// The same context with the overlays of the window (Dependency Injection: the host passes them in).
+    #[must_use]
+    pub fn with_overlays(mut self, overlays: Arc<dyn Overlays>) -> Self {
+        self.overlays = overlays;
         self
     }
 
