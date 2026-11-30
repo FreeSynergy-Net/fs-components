@@ -41,13 +41,21 @@ impl PeopleWidget {
         Some(RowCommands::new(String::new(), key, events))
     }
 
+    /// A row did nothing: the reason shows as the notice of the detail area, never silent.
+    fn say_refusal(&self, reason: &fs_components_widgets::answer::Reason) {
+        locked(&self.state).notice = Some(reason.said().to_owned());
+        rebuild();
+    }
+
     /// A click or Enter on the row `key`: the program is told `activate`, and the row becomes the selection unless the program refused
     /// (a row that does nothing is not shown either).
     pub fn activate_row(&self, key: &str) -> RowOutcome {
         let told = self
             .row_commands(key)
             .map_or(RowOutcome::Nothing, |c| c.activate());
-        if !matches!(told, RowOutcome::Refused(_)) {
+        if let RowOutcome::Refused(reason) = &told {
+            self.say_refusal(reason);
+        } else {
             locked(&self.state).select(key);
             rebuild();
         }
@@ -61,7 +69,8 @@ impl PeopleWidget {
         if let MenuFor::Row(key) = what {
             let at = trigger.point();
             let told = self.row_commands(key).map(|c| c.menu_at((at.x, at.y)));
-            if matches!(told, Some(RowOutcome::Refused(_))) {
+            if let Some(RowOutcome::Refused(reason)) = &told {
+                self.say_refusal(reason);
                 return;
             }
         }

@@ -105,7 +105,7 @@ impl TaskLine {
             return true;
         }
         match event.key {
-            Key::Space if self.tick == Tick::Locked => {}
+            Key::Space if self.tick == Tick::Locked || self.disabled.is_some() => {}
             Key::Space => tell(events.tick.as_ref(), &self.key),
             Key::Enter => tell(events.open.as_ref(), &self.key),
             _ => return false,
@@ -212,7 +212,11 @@ impl TaskLine {
         }
         body = body.child(title);
         if let Some(reason) = &self.reason {
-            body = body.child(text(reason.clone()).class("fs-plan-line-reason"));
+            body = body.child(
+                div()
+                    .id(format!("{}-reason", self.key))
+                    .child(text(reason.clone()).class("fs-plan-line-reason")),
+            );
         } else if let Some(sub) = &self.sub {
             body = body.child(text(sub.clone()).class("fs-plan-line-sub"));
         }

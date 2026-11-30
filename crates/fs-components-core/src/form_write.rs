@@ -180,6 +180,14 @@ pub trait FormWrite: Send + Sync {
         Err(WriteRefused::unbound(gesture.trigger))
     }
 
+    /// The names of the lines of the context menu of `record` at this place: one per distinct action at the trigger `menu` (the name
+    /// of an action is its command). The component opens its menu with these lines and sends the chosen one back as
+    /// [`Gesture::menu_entry`]; it never sends `menu` without an entry when there are several (that is [`GESTURE_AMBIGUOUS`]). The
+    /// default is no line: the host has no menu for the record (the component's own menu, if any, stays).
+    fn menu_entries(&self, _record: Option<&str>) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The gesture happened for `record` with `args` (named as the `args` of the slot in the contract). The host finds the
     /// `[[action]]` (this place, this trigger) and runs its command or opens its form. No channel name, no detour.
     ///

@@ -1,4 +1,5 @@
-//! The two words of a row of the people list (`activate`, `menu`; block `contact-row`) from the real tree: click, Enter, right click,
+//! The two words of a row of the people list (`activate`, `menu`; block `contact-row`) from the real tree (click, Enter, right click) and the widget's own entry points (the keys of a menu):
+//! click, Enter, right click,
 //! Shift+F10 and the menu key tell the program; a row it refuses does nothing and says why.
 //!
 //! Mutants (each must turn a test red):
@@ -150,4 +151,72 @@ fn a_row_the_program_refuses_does_nothing_and_says_why() {
         "a refused row is not shown"
     );
     assert_eq!(*hooked.lock().unwrap(), 0, "no menu opened");
+}
+
+// ---- the real owner (`FireRow`) against a host like the gate of `fs-forms-run` ----------------------------------------------------
+
+use fs_components_core::form_write::{
+    FormWrite, Gesture, WriteArg, WriteDone, WriteRefused, trigger,
+};
+use fs_components_widgets::row_commands::FireRow;
+
+/// Two menu actions: `menu` without an entry is ambiguous; the record `locked` may fire nothing.
+struct Gate;
+
+impl FormWrite for Gate {
+    fn can(&self, _c: &str, _r: Option<&str>) -> bool {
+        true
+    }
+    fn send(&self, _c: &str, _r: Option<&str>, _a: &[WriteArg]) -> Result<WriteDone, WriteRefused> {
+        Ok(WriteDone::default())
+    }
+    fn may_fire(&self, g: Gesture<'_>, record: Option<&str>) -> Result<(), WriteRefused> {
+        if record == Some("bob") {
+            return Err(WriteRefused::new("locked"));
+        }
+        match (g.trigger, g.entry) {
+            (trigger::MENU, None) => Err(WriteRefused::ambiguous(trigger::MENU)),
+            _ => Ok(()),
+        }
+    }
+    fn fire(
+        &self,
+        g: Gesture<'_>,
+        r: Option<&str>,
+        _a: &[WriteArg],
+    ) -> Result<WriteDone, WriteRefused> {
+        self.may_fire(g, r).map(|()| WriteDone::default())
+    }
+}
+
+#[test]
+fn with_two_menu_actions_the_own_context_menu_is_not_blocked_and_a_locked_person_says_why() {
+    let hooked = Arc::new(Mutex::new(0u32));
+    let count = Arc::clone(&hooked);
+    let w = PeopleWidget::new(
+        Arc::new(Book::with(&["ada", "bob"])),
+        PeopleLabels::default(),
+    )
+    .on_context(Arc::new(move |_, _, _| *count.lock().unwrap() += 1))
+    .on_rows(Arc::new(FireRow::new(
+        Arc::new(Gate),
+        Arc::new(|c: &str| format!("said {c}")),
+    )));
+    let at = Trigger::Pointer {
+        at: Point { x: 1.0, y: 1.0 },
+        shift: false,
+    };
+    w.open_menu(&MenuFor::Row("ada".into()), at);
+    assert_eq!(
+        *hooked.lock().unwrap(),
+        1,
+        "gesture-ambiguous is no lock: the menu opens"
+    );
+    // a locked person: no menu, and the reason is the notice of the detail area
+    w.open_menu(&MenuFor::Row("bob".into()), at);
+    assert_eq!(*hooked.lock().unwrap(), 1);
+    assert_eq!(
+        w.with_state(|s| s.notice().map(str::to_owned)).as_deref(),
+        Some("said locked")
+    );
 }

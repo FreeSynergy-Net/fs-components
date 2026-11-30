@@ -3,38 +3,82 @@
 //! Pattern: Adapter (the owner side of [`RowEvents`] on `FormWrite::fire`/`may_fire`, as the board does for `drop`). The record is the
 //! key of the row, there are no arguments (the slots `activate` and `menu` of the contract have none). A gesture the place binds to no
 //! action (`gesture-unbound`) is no refusal here: the row simply has nothing to do there.
+//!
+//! `menu` never fires without an entry: the host answers that with `gesture-ambiguous` (several lines) or runs the one action at once
+//! (no menu). The row asks the port for the lines ([`FormWrite::menu_entries`]) and hands them, with the position, to the menu opener of
+//! the owner ([`FireRow::with_menu`]); the chosen line comes back through [`FireRow::choose`] as `Gesture::menu_entry`. Without
+//! lines or without an opener nothing happens (the component's own menu, if any, stays). A reason the row says is handed to
+//! [`FireRow::said_to`] (the owner draws it).
 
 use std::sync::Arc;
 
 use fs_components_core::form_write::trigger::{ACTIVATE, MENU};
-use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture, WriteRefused};
+use fs_components_core::form_write::{
+    FormWrite, GESTURE_AMBIGUOUS, GESTURE_UNBOUND, Gesture, WriteRefused,
+};
 
 use super::RowEvents;
 use crate::answer::Reason;
 
 type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
+/// Opens the menu of a row: the key, the position (window coordinates) and the lines to offer.
+pub type OpenMenu = Arc<dyn Fn(&str, (f32, f32), &[String]) + Send + Sync>;
+/// Shows why a row did nothing: the key and the reason.
+pub type SaidTo = Arc<dyn Fn(&str, &Reason) + Send + Sync>;
 
 /// Row events that fire gestures of `write`; `say` words a refusal (a code in, the sentence out).
 pub struct FireRow {
     write: Arc<dyn FormWrite>,
     say: Say,
+    open_menu: Option<OpenMenu>,
+    said: Option<SaidTo>,
 }
 
 impl FireRow {
     /// Events that fire through `write`.
     pub fn new(write: Arc<dyn FormWrite>, say: Say) -> Self {
-        Self { write, say }
+        Self {
+            write,
+            say,
+            open_menu: None,
+            said: None,
+        }
+    }
+
+    /// Who opens the menu of a row (with the lines the host offers).
+    #[must_use]
+    pub fn with_menu(mut self, open: OpenMenu) -> Self {
+        self.open_menu = Some(open);
+        self
+    }
+
+    /// Who shows the reason when a row does nothing.
+    #[must_use]
+    pub fn said_to(mut self, said: SaidTo) -> Self {
+        self.said = Some(said);
+        self
+    }
+
+    /// The line `entry` of the menu of `key` was chosen: every action of that name runs.
+    ///
+    /// # Errors
+    /// The host or the module refused: the reason in the reader's words.
+    pub fn choose(&self, key: &str, entry: &str) -> Result<(), Reason> {
+        self.result(
+            self.write
+                .fire(Gesture::menu_entry(entry), Some(key), &[])
+                .map(drop),
+        )
     }
 
     fn reason(&self, refused: &WriteRefused) -> Reason {
         Reason::new(refused.code.clone(), (self.say)(&refused.code))
     }
 
-    fn fire(&self, trigger: &str, key: &str) -> Result<(), Reason> {
-        match self.write.fire(Gesture::new(trigger), Some(key), &[]) {
-            Ok(_) => Ok(()),
-            Err(r) if r.code == GESTURE_UNBOUND => Ok(()),
-            Err(r) => Err(self.reason(&r)),
+    fn result(&self, r: Result<(), WriteRefused>) -> Result<(), Reason> {
+        match r {
+            Err(r) if r.code != GESTURE_UNBOUND => Err(self.reason(&r)),
+            _ => Ok(()),
         }
     }
 }
@@ -42,16 +86,31 @@ impl FireRow {
 impl RowEvents for FireRow {
     fn allowed(&self, trigger: &str, key: &str) -> Result<(), Reason> {
         match self.write.may_fire(Gesture::new(trigger), Some(key)) {
-            Err(r) if r.code != GESTURE_UNBOUND => Err(self.reason(&r)),
-            _ => Ok(()),
+            // several lines at the menu are the host's business (the entry decides), not a lock
+            Err(r) if trigger == MENU && r.code == GESTURE_AMBIGUOUS => Ok(()),
+            r => self.result(r),
         }
     }
 
     fn activate(&self, key: &str) -> Result<(), Reason> {
-        self.fire(ACTIVATE, key)
+        self.result(
+            self.write
+                .fire(Gesture::new(ACTIVATE), Some(key), &[])
+                .map(drop),
+        )
     }
 
-    fn menu(&self, key: &str, _at: (f32, f32)) -> Result<(), Reason> {
-        self.fire(MENU, key)
+    fn menu(&self, key: &str, at: (f32, f32)) -> Result<(), Reason> {
+        let entries = self.write.menu_entries(Some(key));
+        if let (false, Some(open)) = (entries.is_empty(), &self.open_menu) {
+            open(key, at, &entries);
+        }
+        Ok(())
+    }
+
+    fn refused(&self, key: &str, reason: &Reason) {
+        if let Some(said) = &self.said {
+            said(key, reason);
+        }
     }
 }

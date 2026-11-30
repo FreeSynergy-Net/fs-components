@@ -169,7 +169,7 @@ impl FormWrite for Host {
 }
 
 #[test]
-fn the_rows_words_become_the_gestures_activate_and_menu_of_the_record() {
+fn the_rows_activate_becomes_the_gesture_of_the_record() {
     let host = Arc::new(Host::default());
     let events = Arc::new(FireRow::new(
         host.clone(),
@@ -178,14 +178,15 @@ fn the_rows_words_become_the_gestures_activate_and_menu_of_the_record() {
     let r = RowCommands::new("r", "t-7", events.clone());
     assert_eq!(r.activate(), Outcome::Activated);
     assert_eq!(r.menu_at((1.0, 2.0)), Outcome::Menu);
-    assert_eq!(*host.0.lock().unwrap(), ["activate t-7", "menu t-7"]);
+    // `menu` fires nothing by itself (no entry): the lines and the opener are `row_gate.rs`
+    assert_eq!(*host.0.lock().unwrap(), ["activate t-7"]);
     // a record the host does not let fire: nothing is fired, the reason is the host's code in the reader's words
     let locked = RowCommands::new("r", "locked", events);
     assert_eq!(
         locked.activate(),
         Outcome::Refused(Reason::new("no-right", "said no-right"))
     );
-    assert_eq!(host.0.lock().unwrap().len(), 2);
+    assert_eq!(host.0.lock().unwrap().len(), 1);
 }
 
 #[test]

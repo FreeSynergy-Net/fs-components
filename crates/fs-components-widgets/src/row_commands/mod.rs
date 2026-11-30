@@ -15,7 +15,7 @@ mod fire;
 
 pub use commands::{RowCommands, below};
 pub use events::{NoRowEvents, RowEvents};
-pub use fire::FireRow;
+pub use fire::{FireRow, OpenMenu, SaidTo};
 
 pub use crate::card::Outcome;
 pub use crate::card::{ACTIVATE, MENU};

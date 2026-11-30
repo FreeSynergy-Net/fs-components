@@ -123,3 +123,26 @@ fn a_locked_line_does_nothing_and_says_why() {
     );
     assert_eq!(log.len(), 3, "{log:?}");
 }
+
+#[test]
+fn space_does_not_tick_a_locked_line() {
+    use fs_components_widgets::{Key, KeyEvent};
+    let log = Log::default();
+    let ticked = Arc::clone(&log);
+    let ev = Events {
+        tick: Some(Arc::new(move |k: &str| {
+            ticked.lock().unwrap().push(format!("tick {k}"));
+        })),
+        ..Events::default()
+    };
+    let mut line = TaskLine::new("t1", "Letter");
+    assert!(line.press(KeyEvent::new(Key::Space), &ev));
+    assert_eq!(seen(&log), ["tick t1"]);
+    line.disabled = Some(Reason::new("task-locked", "Not now."));
+    assert!(line.press(KeyEvent::new(Key::Space), &ev));
+    assert_eq!(
+        seen(&log),
+        ["tick t1"],
+        "a locked line is not ticked by the keyboard either"
+    );
+}

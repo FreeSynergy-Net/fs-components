@@ -38,6 +38,7 @@ impl FormView for View {
             ctx,
             rows,
             cursor: None,
+            refusal: None,
         }))))
     }
 }
@@ -53,6 +54,8 @@ struct Held {
     rows: Rows,
     /// The key of the line the keyboard cursor is on.
     cursor: Option<String>,
+    /// The line that did nothing and why (a locked line, a refusal of the host): drawn as the small reason line until the next change.
+    refusal: Option<(String, String)>,
 }
 
 #[derive(Clone)]
@@ -123,32 +126,33 @@ impl MountedRows {
         true
     }
 
-    /// The two words of the line `key`, as the cursor sends them.
-    fn commands(&self, key: &str) -> RowCommands {
+    /// The write port and the words of the host, as the two words of a row fire them; a reason is drawn at the line.
+    fn fire_row(&self) -> FireRow {
         let (write, say) = {
             let held = self.held();
             (held.ctx.write.clone(), held.ctx.say.clone())
         };
-        RowCommands::new(
-            format!("tasks-{key}-head"),
-            key,
-            Arc::new(FireRow::new(write, say)),
-        )
+        let me = self.clone();
+        FireRow::new(write, say).said_to(Arc::new(move |key, reason| {
+            me.held().refusal = Some((key.to_owned(), reason.said().to_owned()));
+            redraw();
+        }))
+    }
+
+    /// The two words of the line `key`, as the cursor sends them.
+    fn commands(&self, key: &str) -> RowCommands {
+        RowCommands::new(format!("tasks-{key}-head"), key, Arc::new(self.fire_row()))
     }
 
     fn events(&self) -> Events {
         let (a, b) = (self.clone(), self.clone());
         let tick: Say = Arc::new(move |k: &str| a.toggle(k));
         let open: Say = Arc::new(move |k: &str| b.open(k));
-        // the slots `activate` and `menu` of the block: gestures of the write port, the host finds the `[[action]]`
-        let (write, say) = {
-            let held = self.held();
-            (held.ctx.write.clone(), held.ctx.say.clone())
-        };
         Events {
             tick: Some(tick),
             open: Some(open),
-            row: Some(Arc::new(FireRow::new(write, say))),
+            // the slots `activate` and `menu` of the block: gestures of the write port, the host finds the `[[action]]`
+            row: Some(Arc::new(self.fire_row())),
             ..Events::default()
         }
     }
@@ -158,7 +162,10 @@ impl Mounted for MountedRows {
     fn build(&self, width: f32, height: f32) -> Div {
         let events = self.events();
         let mut sections = self.held().rows.sections.clone();
-        let cursor = self.held().cursor.clone();
+        let (cursor, refusal) = {
+            let held = self.held();
+            (held.cursor.clone(), held.refusal.clone())
+        };
         let mut page = div()
             .class("fs-plan-page")
             .flex_col()
@@ -166,6 +173,12 @@ impl Mounted for MountedRows {
             .flex_shrink_0();
         for section in &mut sections {
             for line in &mut section.lines {
+                if let Some((key, text)) = &refusal
+                    && *key == line.key
+                    && line.reason.is_none()
+                {
+                    line.reason = Some(text.clone());
+                }
                 if cursor.as_deref() == Some(line.key.as_str()) {
                     line.cursor = Cursor::On;
                 }
@@ -182,6 +195,7 @@ impl Mounted for MountedRows {
     fn refresh(&self, input: FormInput) {
         let mut held = self.held();
         held.rows = rows_of(&input, &held.ctx);
+        held.refusal = None;
         // a cursor on a row the module no longer has is gone
         if held
             .cursor
