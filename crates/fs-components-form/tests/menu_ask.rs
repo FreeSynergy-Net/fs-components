@@ -154,6 +154,6 @@ fn a_field_carries_its_bounds_and_the_value_objects_have_defaults() {
     };
     assert_eq!(note.kind, AskKind::Text);
     assert_eq!(note.max, Some(500.0));
-    assert!(CommandAsk::default().fields().is_empty());
+    assert_eq!(CommandAsk::default().fields().len(), 0);
     assert_eq!(MenuLine::default().asks, Asks::None);
 }
