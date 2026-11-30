@@ -146,3 +146,38 @@ fn a_question_in_one_window_leaves_the_question_of_another() {
     r.slot.close();
     assert!(!r.slot.is_open() && !other.is_open());
 }
+
+#[test]
+fn the_switch_of_a_yes_no_field_says_the_word_of_the_field_not_the_key_of_the_kind() {
+    // the host has no sentence for `label.flag.flag`: the dialog must not ask it (M7: the special case in `quiet` is gone -> red)
+    let asked: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
+    let seen = Arc::clone(&asked);
+    let r = rig(
+        edit(AskField::new("all-day", AskKind::Flag, "All day")),
+        StyleId::Admin,
+        false,
+        SIZE,
+    );
+    let env = AskEnv::new(Look::new(StyleId::Admin, false)).say(Arc::new(move |k: &str| {
+        seen.lock().unwrap().push(k.to_owned());
+        k.to_owned()
+    }));
+    let req = AskRequest {
+        origin: "x".to_owned(),
+        ask: edit(AskField::new("all-day", AskKind::Flag, "All day")),
+        on_submit: Arc::new(|_| Ok(())),
+        on_cancel: Arc::new(|| {}),
+    };
+    let focus: fs_components_widgets::focus::FocusTo = Arc::new(|_: &str| {});
+    let other = AskSlot::default();
+    open_ask(&req, &env, &focus, &other);
+    let mut r = r;
+    r.h.rebuild();
+    r.h.settle();
+    let keys = asked.lock().unwrap().clone();
+    assert!(
+        !keys.iter().any(|k| k == "label.flag.flag"),
+        "the key of the kind was asked of the host: {keys:?}"
+    );
+    other.close();
+}
