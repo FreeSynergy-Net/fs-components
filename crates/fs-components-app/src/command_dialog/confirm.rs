@@ -34,7 +34,12 @@ pub(super) fn confirm(ask: &CommandAsk, question: &ConfirmAsk, c: Confirm) -> Di
         let shown = Arc::clone(&message);
         let ctx = c.ctx.clone();
         let mut labels = Labels::default();
-        labels.ok.clone_from(&ctx.words.ok);
+        // a destructive question says what it does, not "OK"
+        labels.ok.clone_from(if danger {
+            &ctx.words.delete
+        } else {
+            &ctx.words.ok
+        });
         labels.cancel.clone_from(&ctx.words.cancel);
         let said = message
             .lock()

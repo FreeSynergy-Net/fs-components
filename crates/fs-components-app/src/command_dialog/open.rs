@@ -25,7 +25,8 @@ const WIDTH: f32 = 460.0;
 /// The question that is open now, if any.
 static OPEN: Mutex<Option<u64>> = Mutex::new(None);
 
-/// Close the open question, if there is one (without calling its `on_cancel`: the caller replaces it).
+/// Close the open question, if there is one. It was not answered: Blinc reports the close to the overlay, so its `on_cancel` runs (the
+/// caller is about to replace it with another question).
 pub fn close_ask() {
     let raw = OPEN.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(raw) = raw {

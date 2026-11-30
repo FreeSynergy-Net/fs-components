@@ -9,3 +9,4 @@ ask-choose = Person wählen
 ask-nobody = Niemand gewählt
 ask-locked = Gesperrt
 ask-ok = OK
+ask-delete = Löschen

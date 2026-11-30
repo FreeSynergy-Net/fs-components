@@ -14,7 +14,7 @@ use fs_components_form::ask::AskRefused;
 use fs_components_render::{Canvas, RenderError, draw_to_png};
 use fs_components_styles::StyleId;
 
-const SIZE: (u32, u32) = (700, 860);
+const SIZE: (u32, u32) = (700, 1100);
 
 fn dark() -> bool {
     std::env::var("FS_RENDER_SCHEME").is_ok_and(|v| v == "dark")
@@ -44,7 +44,7 @@ fn shoot(r: &Rig, scene: &str, style: StyleId) {
 }
 
 fn size() -> (f32, f32) {
-    (700.0, 860.0)
+    (700.0, 1100.0)
 }
 
 #[test]

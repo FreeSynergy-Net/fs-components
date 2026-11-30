@@ -15,6 +15,8 @@ pub struct Words {
     pub save: String,
     /// Button: take the answer of a plain question (a confirmation).
     pub ok: String,
+    /// Button: take the answer of a destructive question (the confirmation of a delete).
+    pub delete: String,
     /// Button: leave without writing.
     pub cancel: String,
     /// A required field is empty.
@@ -52,6 +54,7 @@ impl Localized for Words {
         Self {
             save: t.plain("ask-save"),
             ok: t.plain("ask-ok"),
+            delete: t.plain("ask-delete"),
             cancel: t.plain("ask-cancel"),
             required: t.plain("ask-required"),
             not_number: t.plain("ask-not-number"),

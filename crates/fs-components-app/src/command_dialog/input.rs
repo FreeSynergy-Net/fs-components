@@ -70,6 +70,8 @@ fn text_of(value: &WriteValue) -> String {
         WriteValue::Flag(f) => f.to_string(),
         WriteValue::Number(n) if n.fract() == 0.0 && n.abs() < 1e15 => format!("{n:.0}"),
         WriteValue::Number(n) => n.to_string(),
+        // `Clear` (and any value a later version adds) shows as an empty input
+        _ => String::new(),
     }
 }
 
