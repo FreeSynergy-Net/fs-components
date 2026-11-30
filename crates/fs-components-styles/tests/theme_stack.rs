@@ -197,3 +197,26 @@ fn a_folder_theme_reads_like_a_memory_one() {
         read(&full(), &["admin", "soft"]).style
     );
 }
+
+#[test]
+fn a_part_in_another_folder_is_told_not_dropped_in_silence() {
+    // The user puts only soft.light.css in their folder; the common part of soft is the system's.
+    let user = MemoryRegistry::new(Origin::User).with(
+        ThemeKind::Style,
+        "soft.light",
+        ":root { --background: #101010; }",
+    );
+    let layered = Layered {
+        system: registry(&[("soft", SOFT)]),
+        user,
+    };
+    let s = read(&layered, &["admin", "soft"]);
+    assert_eq!(
+        s.notes,
+        [StackNote::PartElsewhere {
+            theme: "soft".into(),
+            part: "light".into()
+        }]
+    );
+    assert_eq!(s.light[1], "", "the part is not used");
+}

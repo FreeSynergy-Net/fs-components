@@ -10,7 +10,7 @@
 
 [layers]
 fs-components-words = 0
-fs-components-styles = 0
+fs-components-styles = 5
 fs-components-commands = 0
 fs-components-catalog = 0
 fs-components-primitives = 0
