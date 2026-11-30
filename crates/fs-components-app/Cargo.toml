@@ -19,7 +19,7 @@ fs-components-render = { path = "../fs-components-render", version = "0.1.0" }
 fs-components-replay = { path = "../fs-components-replay", version = "0.1.0", features = ["headless"], optional = true }
 fs-components-widgets = { path = "../fs-components-widgets", version = "0.1.0" }
 fs-components-words = { path = "../fs-components-words", version = "0.1.0" }
-blinc_app.workspace = true
+blinc_app = { workspace = true, features = ["windowed"] }
 blinc_cn.workspace = true
 blinc_core.workspace = true
 blinc_layout.workspace = true

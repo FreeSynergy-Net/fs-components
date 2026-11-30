@@ -2,7 +2,7 @@
 //! [`said_or`]. The toolkit extensions (`BlincFormView`, `BlincMounted`) live in `fs-components-core`. Reading comes in as
 //! [`FormInput`], writing goes out through [`FormWrite`], texts through `say` (MF2 keys), the look only as a style and the scheme.
 //!
-//! Pattern: Parameter Object with Dependency Injection – `DrawCtx` carries the date names and the clock as fields, there is no global access.
+//! Pattern: Extension Interface (the roots `FormView` and `Mounted` are neutral, the toolkit extends them) + Parameter Object with Dependency Injection – `DrawCtx` carries the date names and the clock as fields, there is no global access.
 
 use std::sync::Arc;
 
