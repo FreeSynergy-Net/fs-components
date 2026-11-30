@@ -22,6 +22,7 @@ blinc_core = { workspace = true, optional = true }
 
 [dev-dependencies]
 blinc_core.workspace = true
+blinc_layout.workspace = true
 blinc_cn.workspace = true
 blinc_theme.workspace = true
 fs-components-kanban = { path = "../fs-components-kanban", version = "0.1.0" }

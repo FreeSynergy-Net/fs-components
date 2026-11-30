@@ -22,6 +22,15 @@ pub trait RowEvents: Send + Sync {
         Ok(())
     }
 
+    /// The same, told with the id of the row's element (where the focus goes back to when a question of the command is done). The
+    /// default is [`RowEvents::activate`].
+    ///
+    /// # Errors
+    /// The owner did not do it: the reason is said.
+    fn activate_from(&self, key: &str, _origin: &str) -> Result<(), Reason> {
+        self.activate(key)
+    }
+
     /// The context menu of the row `key` was asked for (right click, Shift+F10, the Menu key) at `at` (window coordinates).
     ///
     /// # Errors

@@ -94,6 +94,10 @@ impl FormWrite for Host {
         Ok(match gesture.entry {
             // a delete that can be taken back (`t2`) asks nothing
             Some("task.delete") if record == Some("t2") => None,
+            // activate (click, Enter) on `t1` edits: it asks first like the menu line does
+            None if gesture.trigger == "activate" && !gesture.answered && record == Some("t1") => {
+                Some(task_ask("Edit task", true))
+            }
             Some("task.edit") => Some(task_ask("Edit task", true)),
             Some("task.delete") if !gesture.answered => Some(delete_person()),
             _ => None,

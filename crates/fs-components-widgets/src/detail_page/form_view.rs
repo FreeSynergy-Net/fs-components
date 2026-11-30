@@ -8,13 +8,16 @@
 //!
 //! Pattern: Abstract Factory (`View`) + Adapter (`FormInput` in, [`Sheet`] out).
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::{FormInput, FormRow};
 use fs_components_core::form_view::prelude::*;
 
+use fs_components_core::keys::Key;
+
 use super::{Field, FieldKind, Section, Sheet, page};
+use crate::row_commands::{FireRow, Outcome, RowCommands};
 
 /// The widget this view is (`widget` of the block `detail-page`).
 pub const WIDGET: &str = "DetailPage";
@@ -104,24 +107,56 @@ struct MountedPage {
     ctx: DrawCtx,
 }
 
+impl MountedPage {
+    /// The two words of the record `key`, fired through the write port of the window.
+    fn commands(&self, key: &str) -> RowCommands {
+        RowCommands::new("detail-page", key, Arc::new(FireRow::in_window(&self.ctx)))
+    }
+}
+
 impl BlincMounted for MountedPage {
     fn build(&self, width: f32, _height: f32) -> Div {
         let input = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let out = div().class("fs-detail-frame").w(width).flex_col();
         // the first record is the page; a form of several records shows the first
         match input.rows.first() {
-            Some(row) => out.child(page(
-                &sheet(&input, row, &*self.ctx.say),
-                "detail-page",
-                "",
-                &|_, _| Vec::new(),
-            )),
+            Some(row) => {
+                let commands = self.commands(&row.key);
+                let body = page(
+                    &sheet(&input, row, &*self.ctx.say),
+                    "detail-page",
+                    "",
+                    &|_, _| Vec::new(),
+                );
+                // the slot `menu`: a right click on the page opens the lines the host offers for the record
+                out.child(body.id("detail-page").on_right_click(move |ctx| {
+                    let _ = commands.menu_at((ctx.mouse_x, ctx.mouse_y));
+                }))
+            }
             None => out,
         }
     }
 }
 
 impl Mounted for MountedPage {
+    fn key(&self, key: Key) -> bool {
+        // the Menu key opens the menu of the record at the page
+        let first = self
+            .held
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .rows
+            .first()
+            .map(|r| r.key.clone());
+        match (key, first) {
+            (Key::Other(93), Some(row)) => {
+                let commands = self.commands(&row);
+                !matches!(commands.menu_at(commands.anchor()), Outcome::Nothing)
+            }
+            _ => false,
+        }
+    }
+
     fn refresh(&self, input: FormInput) {
         *self.held.lock().unwrap_or_else(PoisonError::into_inner) = input;
     }

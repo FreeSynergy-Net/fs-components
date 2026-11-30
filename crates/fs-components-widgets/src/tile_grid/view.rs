@@ -10,6 +10,7 @@ use fs_components_lists::grid::{CellAt, CellView, Column, Grid, Row};
 
 use super::{Tile, tile};
 use crate::craft::tile_columns;
+use crate::row_commands::{RowEvents, Rows};
 
 /// The least width of a tile, in pixels: a row takes as many tiles as fit, the rest wraps.
 pub const MIN_WIDTH: f32 = 240.0;
@@ -35,6 +36,7 @@ pub struct TileGrid {
     tiles: Arc<Vec<Tile>>,
     id: String,
     least: f32,
+    rows: Option<Rows>,
 }
 
 impl TileGrid {
@@ -44,6 +46,7 @@ impl TileGrid {
             tiles: Arc::new(tiles),
             id: "tiles".to_owned(),
             least: MIN_WIDTH,
+            rows: None,
         }
     }
 
@@ -58,6 +61,13 @@ impl TileGrid {
     #[must_use]
     pub fn least(mut self, px: f32) -> Self {
         self.least = px.max(1.0);
+        self
+    }
+
+    /// The two words of a tile (`activate` = click, `menu` = right click, Menu key) go to `rows`; the tile is a record of the host.
+    #[must_use]
+    pub fn rows(mut self, rows: Arc<dyn RowEvents>) -> Self {
+        self.rows = Some(Rows(rows));
         self
     }
 
@@ -84,6 +94,7 @@ impl TileGrid {
                 tiles: Arc::clone(&self.tiles),
                 cols,
                 id: self.id.clone(),
+                rows: self.rows.clone(),
             }))
     }
 
@@ -114,6 +125,7 @@ struct TileCells {
     tiles: Arc<Vec<Tile>>,
     cols: usize,
     id: String,
+    rows: Option<Rows>,
 }
 
 impl CellView for TileCells {
@@ -124,6 +136,7 @@ impl CellView for TileCells {
         Some(tile::element(
             tile,
             &format!("{}-tile-{}", self.id, tile.key),
+            self.rows.as_ref(),
         ))
     }
 }

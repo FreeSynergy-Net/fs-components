@@ -13,10 +13,12 @@ mod commands;
 mod events;
 mod fire;
 mod flow;
+mod row_card;
 
 pub use commands::{RowCommands, below};
 pub use events::{NoRowEvents, RowEvents};
 pub use fire::{FireRow, OpenMenu, SaidTo};
+pub use row_card::{RowCard, Rows};
 
 pub use crate::card::Outcome;
 pub use crate::card::{ACTIVATE, MENU};

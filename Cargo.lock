@@ -1642,6 +1642,7 @@ version = "0.1.0"
 dependencies = [
  "blinc_cn",
  "blinc_core",
+ "blinc_layout",
  "blinc_recorder",
  "blinc_theme",
  "fs-components-fields",

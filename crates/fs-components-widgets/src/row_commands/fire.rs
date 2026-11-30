@@ -20,6 +20,7 @@ use fs_components_core::form_write::{
 use super::RowEvents;
 use super::flow::Flow;
 use crate::answer::Reason;
+use fs_components_core::form_view::DrawCtx;
 use fs_components_core::overlays::Overlays;
 
 type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
@@ -47,6 +48,11 @@ impl FireRow {
             said: None,
             overlays: None,
         }
+    }
+
+    /// Events that fire through the write port, the words and the overlays of the window `ctx` (what a record row of a form needs).
+    pub fn in_window(ctx: &DrawCtx) -> Self {
+        Self::new(ctx.write.clone(), ctx.say.clone()).with_overlays(ctx.overlays.clone())
     }
 
     /// Who opens the menu of a row (with the lines the host offers).
@@ -83,6 +89,15 @@ impl FireRow {
         )
     }
 
+    fn flow(&self) -> Option<Flow> {
+        self.overlays.as_ref().map(|overlays| Flow {
+            write: Arc::clone(&self.write),
+            say: Arc::clone(&self.say),
+            overlays: Arc::clone(overlays),
+            said: self.said.clone(),
+        })
+    }
+
     fn reason(&self, refused: &WriteRefused) -> Reason {
         Reason::new(refused.code.clone(), (self.say)(&refused.code))
     }
@@ -105,6 +120,14 @@ impl RowEvents for FireRow {
     }
 
     fn activate(&self, key: &str) -> Result<(), Reason> {
+        self.activate_from(key, "")
+    }
+
+    fn activate_from(&self, key: &str, origin: &str) -> Result<(), Reason> {
+        if let Some(flow) = self.flow() {
+            flow.run(key, origin, None, false);
+            return Ok(());
+        }
         self.result(
             self.write
                 .fire(Gesture::new(ACTIVATE), Some(key), &[])
@@ -114,13 +137,7 @@ impl RowEvents for FireRow {
 
     fn menu_from(&self, key: &str, origin: &str, at: (f32, f32)) -> Result<(), Reason> {
         let lines = self.write.menu_lines(Some(key));
-        if let (false, Some(overlays)) = (lines.is_empty(), &self.overlays) {
-            let flow = Flow {
-                write: Arc::clone(&self.write),
-                say: Arc::clone(&self.say),
-                overlays: Arc::clone(overlays),
-                said: self.said.clone(),
-            };
+        if let (false, Some(flow)) = (lines.is_empty(), self.flow()) {
             flow.open_menu(lines, key, origin, at);
             return Ok(());
         }

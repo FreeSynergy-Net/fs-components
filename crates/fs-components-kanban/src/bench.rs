@@ -27,6 +27,10 @@ use crate::state::{Action, BoardState};
 /// (`AppWidget::open_context_menu`) and sends the chosen id back through [`BoardBench::run`].
 pub type ContextHook = Arc<dyn Fn(&ContextTarget, (f32, f32), &[String]) + Send + Sync>;
 
+/// The menu of the host's own lines for a card: the key, the element id (where the focus goes back to) and the point; `true` = it
+/// opened (the host has lines for the card), so the board's own menu stays closed.
+pub type HostMenu = Arc<dyn Fn(&str, &str, (f32, f32)) -> bool + Send + Sync>;
+
 /// A board workbench. Cheap to clone; clones share the state.
 #[derive(Clone)]
 pub struct BoardBench {
@@ -43,6 +47,8 @@ pub struct BoardBench {
     pub(crate) filter: Arc<Mutex<FilterState>>,
     pub(crate) scroll: ScrollRef,
     pub(crate) hook: Option<ContextHook>,
+    /// The menu of the lines the host offers for a card (see [`BoardBench::host_menu`]).
+    pub(crate) host_menu: Option<HostMenu>,
     pub(crate) claimed: Arc<AtomicBool>,
     pub(crate) title: Option<String>,
     pub(crate) look: Look,
@@ -76,6 +82,7 @@ impl BoardBench {
             filter: Arc::default(),
             scroll: fs_components_primitives::scroll_ref(),
             hook: None,
+            host_menu: None,
             claimed: Arc::default(),
             title: None,
             look: Look::new(StyleId::Admin, false),
@@ -112,6 +119,14 @@ impl BoardBench {
     #[must_use]
     pub fn on_context(mut self, hook: ContextHook) -> Self {
         self.hook = Some(hook);
+        self
+    }
+
+    /// Who opens the menu of the lines the host offers for a card (`menu_lines` of the write port, through the window's overlays). A
+    /// card the host has no lines for keeps the board's own menu.
+    #[must_use]
+    pub fn host_menu(mut self, open: HostMenu) -> Self {
+        self.host_menu = Some(open);
         self
     }
 

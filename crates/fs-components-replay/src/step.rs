@@ -44,6 +44,10 @@ pub enum Named {
     Down,
     /// U+E017.
     Delete,
+    /// U+E03A (F10: Shift+F10 opens the context menu).
+    F10,
+    /// The context menu key (no code in the W3C table: a plan built in code names it; a body of actions cannot).
+    Menu,
     /// U+E008, a modifier.
     Shift,
     /// U+E009, a modifier.

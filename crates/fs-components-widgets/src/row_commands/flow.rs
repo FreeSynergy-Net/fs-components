@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use fs_components_core::ask::AskRefused;
 use fs_components_core::form_view::said_or;
+use fs_components_core::form_write::trigger::ACTIVATE;
 use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture, WriteRefused};
 use fs_components_core::menu::{Asks, MenuLine};
 use fs_components_core::overlays::{AskRequest, MenuRequest, Overlays};
@@ -21,6 +22,11 @@ use super::fire::SaidTo;
 use crate::answer::Reason;
 
 type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
+
+/// The gesture of a menu line, or `activate` without one.
+fn gesture_of(entry: Option<&str>) -> Gesture<'_> {
+    entry.map_or_else(|| Gesture::new(ACTIVATE), Gesture::menu_entry)
+}
 
 /// What the way needs; cheap to clone.
 #[derive(Clone)]
@@ -45,29 +51,35 @@ impl Flow {
             at,
             lines,
             on_choose: Arc::new(move |entry| {
-                flow.chosen(&row, &from, entry, undoable.iter().any(|u| u == entry));
+                flow.run(
+                    &row,
+                    &from,
+                    Some(entry),
+                    undoable.iter().any(|u| u == entry),
+                );
             }),
         });
     }
 
-    fn chosen(&self, key: &str, origin: &str, entry: &str, undoable: bool) {
-        let gesture = Gesture::menu_entry(entry);
+    /// Run the gesture of `entry` (`None` = the trigger `activate`) on `key`: ask first when the host says so, else fire at once.
+    pub(super) fn run(&self, key: &str, origin: &str, entry: Option<&str>, undoable: bool) {
+        let gesture = gesture_of(entry);
         match self.write.ask_of(gesture, Some(key)) {
             Err(refused) => self.say_reason(key, &refused),
             Ok(None) => match self.write.fire(gesture, Some(key), &[]) {
-                Ok(_) => self.after(entry, undoable),
+                Ok(_) => self.after(entry.unwrap_or(ACTIVATE), undoable),
                 Err(refused) => self.say_reason(key, &refused),
             },
             Ok(Some(ask)) => {
-                let (flow, row, name) = (self.clone(), key.to_owned(), entry.to_owned());
+                let (flow, row, name) = (self.clone(), key.to_owned(), entry.map(str::to_owned));
                 self.overlays.ask(AskRequest {
                     origin: origin.to_owned(),
                     ask,
                     on_submit: Arc::new(move |args| {
-                        let answered = Gesture::menu_entry(&name).answered();
+                        let answered = gesture_of(name.as_deref()).answered();
                         match flow.write.fire(answered, Some(&row), &args) {
                             Ok(_) => {
-                                flow.after(&name, undoable);
+                                flow.after(name.as_deref().unwrap_or(ACTIVATE), undoable);
                                 Ok(())
                             }
                             Err(refused) => Err(AskRefused {

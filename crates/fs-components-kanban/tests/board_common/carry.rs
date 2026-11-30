@@ -64,3 +64,19 @@ pub fn card_id(card: &str) -> String {
         None => format!("B-card-{card}"),
     }
 }
+
+impl Rig {
+    /// Press and release the right button on the centre of `id` (the context menu).
+    pub fn right_click(&mut self, id: &str) {
+        use blinc_layout::event_router::MouseButton::Right;
+        let (x, y) = self.centre(id);
+        self.move_to(x, y);
+        let ev = self.router.on_mouse_down(&self.tree, x, y, Right);
+        self.send(ev, x, y);
+        let ev = self.router.on_mouse_up(&self.tree, x, y, Right);
+        self.send(ev, x, y);
+        // the window remembers the last button globally
+        blinc_layout::event_handler::set_current_mouse_button(0);
+        self.frame();
+    }
+}

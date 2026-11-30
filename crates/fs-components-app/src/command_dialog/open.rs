@@ -20,32 +20,40 @@ use super::dialog::CommandDialog;
 use super::env::Env;
 
 /// The width of the dialog; the style's dialog width is a variable of the sheet, the overlay needs a number.
-const WIDTH: f32 = 460.0;
+const WIDTH: f32 = 620.0;
+/// The room that stays free at the sides of a window narrower than the dialog.
+const MARGIN: f32 = 32.0;
 
-/// The question that is open now, if any.
-static OPEN: Mutex<Option<u64>> = Mutex::new(None);
+/// The question that is open in one window, if any. Clones share it; every window (every `BlincOverlays`) has its own, so a question
+/// in one window never closes the question of another.
+#[derive(Clone, Debug, Default)]
+pub struct AskSlot(Arc<Mutex<Option<u64>>>);
 
-/// Close the open question, if there is one. It was not answered: Blinc reports the close to the overlay, so its `on_cancel` runs (the
-/// caller is about to replace it with another question).
-pub fn close_ask() {
-    let raw = OPEN.lock().unwrap_or_else(PoisonError::into_inner).take();
-    if let Some(raw) = raw {
-        OverlayHandle::from_raw(raw).close();
+impl AskSlot {
+    fn held(&self) -> std::sync::MutexGuard<'_, Option<u64>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
 
-/// Is a question open?
-pub fn ask_open() -> bool {
-    OPEN.lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .is_some()
+    /// Close the open question, if there is one. It was not answered: Blinc reports the close to the overlay, so its `on_cancel` runs
+    /// (the caller is about to replace it with another question).
+    pub fn close(&self) {
+        let raw = self.held().take();
+        if let Some(raw) = raw {
+            OverlayHandle::from_raw(raw).close();
+        }
+    }
+
+    /// Is a question open in this window?
+    pub fn is_open(&self) -> bool {
+        self.held().is_some()
+    }
 }
 
 /// Open the dialog of `req`: fields (and groups) from `req.ask.items`, a confirmation when it has no fields and a `confirm`. `focus`
 /// is what the host runs to give the keyboard to an element; it gets `req.origin` when the dialog is done. Call it on the interface
 /// thread. Returns the raw id of the overlay.
-pub fn open_ask(req: &AskRequest, env: &Env, focus: &FocusTo) -> u64 {
-    close_ask();
+pub fn open_ask(req: &AskRequest, env: &Env, focus: &FocusTo, slot: &AskSlot) -> u64 {
+    slot.close();
     let raw = overlay_stack()
         .lock()
         .map_or(0, |stack| stack.peek_next_handle_id());
@@ -53,12 +61,17 @@ pub fn open_ask(req: &AskRequest, env: &Env, focus: &FocusTo) -> u64 {
     let origin = req.origin.clone();
     // Done: close the overlay once and give the keyboard back; the second caller (Escape of the overlay after our own close) does nothing.
     let finish: Act = {
-        let (done, focus, origin) = (Arc::clone(&done), Arc::clone(focus), origin.clone());
+        let (done, focus, origin, slot) = (
+            Arc::clone(&done),
+            Arc::clone(focus),
+            origin.clone(),
+            slot.clone(),
+        );
         Arc::new(move || {
             if done.swap(true, Ordering::Relaxed) {
                 return;
             }
-            let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut open = slot.held();
             if *open == Some(raw) {
                 *open = None;
             }
@@ -106,6 +119,19 @@ pub fn open_ask(req: &AskRequest, env: &Env, focus: &FocusTo) -> u64 {
             Arc::new(move || dialog.build())
         }
     };
+    // a question with fields has its own slot (no `max-width` of the confirmation dialog): the compound fields need the room
+    let class = if req.ask.confirm.is_some() && req.ask.items.is_empty() {
+        "fs-dlg-slot"
+    } else {
+        "fs-ask-slot"
+    };
+    // the compound fields (an address has five parts) need the room; a window narrower than that gets the dialog at its own width
+    let width = overlay_stack()
+        .lock()
+        .map_or(WIDTH, |s| s.viewport().0)
+        .min(WIDTH + MARGIN)
+        - MARGIN;
+    let width = if width > MARGIN { width } else { WIDTH };
     let (on_escape, cancel) = (Arc::clone(&finish), Arc::clone(&req.on_cancel));
     let handle_done = Arc::clone(&done);
     OverlayBuilder::modal()
@@ -119,8 +145,8 @@ pub fn open_ask(req: &AskRequest, env: &Env, focus: &FocusTo) -> u64 {
                 on_escape();
             }
         })
-        .content(move || div().class("fs-dlg-slot").w(WIDTH).child(content()))
+        .content(move || div().class(class).w(width).child(content()))
         .show();
-    *OPEN.lock().unwrap_or_else(PoisonError::into_inner) = Some(raw);
+    *slot.held() = Some(raw);
     raw
 }

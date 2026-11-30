@@ -41,7 +41,7 @@ impl RowCommands {
     pub fn activate(&self) -> Outcome {
         self.send(
             ACTIVATE,
-            |events, key| events.activate(key),
+            |events, key| events.activate_from(key, &self.id),
             Outcome::Activated,
         )
     }

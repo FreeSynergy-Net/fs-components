@@ -176,7 +176,7 @@ fn a_refused_deletion_stays_open_and_says_why() {
 #[test]
 fn a_new_question_closes_the_old_one() {
     let mut r = rig(create_person(), StyleId::Admin, false, SIZE);
-    assert!(fs_components_app::ask_open());
+    assert!(r.slot.is_open());
     r.open(delete_person(), StyleId::Admin, false, None);
     assert!(
         r.h.has("ask-ok") && !r.h.has("ask-f-name-0"),

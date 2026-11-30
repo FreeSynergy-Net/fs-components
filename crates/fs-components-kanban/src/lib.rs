@@ -61,7 +61,7 @@ mod view_move;
 mod wip;
 
 pub use bands::NONE_KEY;
-pub use bench::{BoardBench, ContextHook};
+pub use bench::{BoardBench, ContextHook, HostMenu};
 pub use detail::{DetailContent, DetailFrame};
 #[cfg(feature = "form")]
 pub use form::{

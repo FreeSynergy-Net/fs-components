@@ -21,7 +21,7 @@ use fs_components_widgets::dropdown::place_at_point;
 use fs_components_widgets::states::Severity;
 use fs_components_widgets::toast::{Labels as ToastLabels, Toast, Toasts};
 
-use crate::command_dialog::{Env, open_ask};
+use crate::command_dialog::{AskSlot, Env, open_ask};
 
 use crate::context_size::{estimate_height, panel_width};
 use crate::menu::MenuEntry;
@@ -55,6 +55,8 @@ pub struct BlincOverlays {
     undo: Option<Arc<dyn Fn() + Send + Sync>>,
     toasts: Toasts,
     toast_raw: Arc<Mutex<Option<u64>>>,
+    /// The question of this window (one per window, not per process).
+    asked: AskSlot,
 }
 
 fn held(open: &Mutex<Open>) -> MutexGuard<'_, Open> {
@@ -73,6 +75,7 @@ impl BlincOverlays {
             undo: None,
             toasts: Toasts::new(&ToastLabels::default()),
             toast_raw: Arc::default(),
+            asked: AskSlot::default(),
         }
     }
 
@@ -212,7 +215,7 @@ impl Overlays for BlincOverlays {
         // The menu that opened the question is gone first (one overlay at a time).
         if let Some(env) = &self.env {
             self.close();
-            open_ask(&req, env, &self.focus);
+            open_ask(&req, env, &self.focus, &self.asked);
         }
     }
 

@@ -6,6 +6,7 @@
 //! of its tree to the context (`selector::query` reads it, e.g. the measured drop places of the card component), `Headless` does not,
 //! so this Adapter hands the registry of the tree as it is now over before every input and every frame.
 
+use std::cell::RefCell;
 use std::path::Path;
 
 use blinc_core::BlincContextState;
@@ -32,6 +33,8 @@ const fn code(key: Named) -> Option<u32> {
         Named::Right => 39,
         Named::Down => 40,
         Named::Delete => 127,
+        Named::F10 => 121,
+        Named::Menu => 93,
         Named::Shift | Named::Control | Named::Alt | Named::Meta => return None,
     })
 }
@@ -41,6 +44,8 @@ pub struct HeadlessDriver<'a> {
     ui: &'a mut Headless,
     pointer: (f32, f32),
     shift: bool,
+    /// The element whose centre `centre` last gave and that point: a right click needs the element, `Headless` takes no point.
+    aimed: RefCell<Option<(String, (f32, f32))>>,
 }
 
 impl<'a> HeadlessDriver<'a> {
@@ -50,11 +55,34 @@ impl<'a> HeadlessDriver<'a> {
             ui,
             pointer: (0.0, 0.0),
             shift: false,
+            aimed: RefCell::new(None),
         }
     }
 }
 
 impl HeadlessDriver<'_> {
+    /// A right click: `Headless` gives it as one press and release on the CENTRE of an element, so the pointer must stand on the centre
+    /// of the element the last `centre` named (a move with `origin` = that element). The click is made on the press; the release is
+    /// then nothing.
+    fn right_click(&mut self, down: bool) -> Result<(), ReplayError> {
+        if !down {
+            return Ok(());
+        }
+        let aimed = self.aimed.borrow().clone();
+        match aimed {
+            Some((id, (x, y)))
+                if (x - self.pointer.0).abs() < 0.5 && (y - self.pointer.1).abs() < 0.5 =>
+            {
+                self.ui.right_click(&format!("#{id}"));
+                Ok(())
+            }
+            _ => Err(ReplayError::new(
+                Code::Unsupported,
+                "right button: Headless clicks the centre of an element; move onto it with an element origin first",
+            )),
+        }
+    }
+
     /// The registry of the tree now (a rebuild makes a new tree) is the one `selector::query` reads, as in a window.
     fn share_registry(&self) {
         if BlincContextState::is_initialized() {
@@ -70,7 +98,7 @@ impl Driver for HeadlessDriver<'_> {
         Caps {
             key_up: false,
             modifiers: false,
-            extra_buttons: false,
+            extra_buttons: true,
             wheel: true,
         }
     }
@@ -88,7 +116,9 @@ impl Driver for HeadlessDriver<'_> {
             .and_then(|node| self.ui.tree().get_absolute_bounds(node))
             .is_some();
         if present {
-            Ok(self.ui.centre(&selector))
+            let at = self.ui.centre(&selector);
+            *self.aimed.borrow_mut() = Some((id.to_owned(), at));
+            Ok(at)
         } else {
             Err(ReplayError::new(
                 Code::ElementMissing,
@@ -105,13 +135,16 @@ impl Driver for HeadlessDriver<'_> {
     }
 
     fn button(&mut self, button: Button, down: bool) -> Result<(), ReplayError> {
+        self.share_registry();
+        if button == Button::Right {
+            return self.right_click(down);
+        }
         if button != Button::Left {
             return Err(ReplayError::new(
                 Code::Unsupported,
-                format!("{button:?} button: Headless presses the left button only"),
+                format!("{button:?} button: Headless presses the left and the right button only"),
             ));
         }
-        self.share_registry();
         if down {
             self.ui.mouse_down();
         } else {

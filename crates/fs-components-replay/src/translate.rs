@@ -236,6 +236,7 @@ fn key(value: &str) -> Result<Key, ReplayError> {
         '\u{E014}' => Named::Right,
         '\u{E015}' => Named::Down,
         '\u{E017}' => Named::Delete,
+        '\u{E03A}' => Named::F10,
         '\u{E03D}' => Named::Meta,
         '\u{E000}'..='\u{F8FF}' => {
             return Err(ReplayError::new(

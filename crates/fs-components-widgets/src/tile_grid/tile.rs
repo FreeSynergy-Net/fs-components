@@ -4,6 +4,7 @@
 //! the card's. A card without targets is only clickable.
 
 use std::fmt::Write;
+use std::sync::Arc;
 
 use blinc_layout::div::{Div, div};
 use blinc_layout::text;
@@ -11,6 +12,7 @@ use blinc_layout::text;
 use super::Tile;
 use crate::card::{Card, CardRef};
 use crate::person_face::PersonFace;
+use crate::row_commands::{RowCard, Rows};
 
 /// The diameter of the face in a tile, in pixels.
 pub const FACE: f32 = 48.0;
@@ -30,7 +32,7 @@ fn card_ref(key: &str) -> CardRef {
 }
 
 /// The element of `tile`; `id` is the id of the card.
-pub fn element(tile: &Tile, id: &str) -> Div {
+pub fn element(tile: &Tile, id: &str, rows: Option<&Rows>) -> Div {
     let head = div()
         .class("fs-card-header")
         .gap(8.0)
@@ -56,9 +58,11 @@ pub fn element(tile: &Tile, id: &str) -> Div {
                 .child(text(&tile.state).class("fs-tile-state")),
         );
     }
-    Card::new(id, card_ref(&tile.key))
-        .shared_lines()
-        .build(parts)
+    let mut card = Card::new(id, card_ref(&tile.key)).shared_lines();
+    if let Some(Rows(events)) = rows {
+        card = card.events(Arc::new(RowCard::new(id, &tile.key, Arc::clone(events))));
+    }
+    card.build(parts)
 }
 
 /// The facts: each under its label (once, even with several values), a fact without a value is not drawn.

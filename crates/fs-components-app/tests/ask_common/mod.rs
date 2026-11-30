@@ -12,9 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use blinc_layout::div::div;
-use fs_components_app::{
-    AppWidget, AskEnv, AskWords, Element, Screen, Surface, close_ask, open_ask,
-};
+use fs_components_app::{AppWidget, AskEnv, AskSlot, AskWords, Element, Screen, Surface, open_ask};
 use fs_components_fields::{Look, Say};
 use fs_components_form::ask::{AskRefused, CommandAsk};
 use fs_components_form::form_write::WriteArg;
@@ -50,6 +48,7 @@ pub struct Host {
 pub struct Rig {
     pub h: Harness,
     pub host: Arc<Host>,
+    pub slot: AskSlot,
 }
 
 pub fn say() -> Arc<dyn Say> {
@@ -95,7 +94,11 @@ pub fn rig_with(
     .unwrap();
     let h = Harness::new(app, size.0, size.1);
     let host = Arc::new(Host::default());
-    let mut r = Rig { h, host };
+    let mut r = Rig {
+        h,
+        host,
+        slot: AskSlot::default(),
+    };
     r.open(ask, style, dark, people);
     r
 }
@@ -133,7 +136,7 @@ impl Rig {
         }
         let focus: fs_components_widgets::focus::FocusTo =
             Arc::new(move |id: &str| focus_host.focused.lock().unwrap().push(id.to_owned()));
-        open_ask(&req, &env, &focus);
+        open_ask(&req, &env, &focus, &self.slot);
         self.h.rebuild();
         self.h.settle();
     }
@@ -177,6 +180,6 @@ impl Rig {
 
 impl Drop for Rig {
     fn drop(&mut self) {
-        close_ask();
+        self.slot.close();
     }
 }

@@ -47,8 +47,8 @@ mod window;
 
 pub use args::parse_size;
 pub use command_dialog::{
-    CommandDialog, Env as AskEnv, FieldGroups, OnSubmit, STYLES as ASK_STYLES, TEXTS as ASK_TEXTS,
-    Words as AskWords, ask_open, close_ask, open_ask,
+    AskSlot, CommandDialog, Env as AskEnv, FieldGroups, OnSubmit, STYLES as ASK_STYLES,
+    TEXTS as ASK_TEXTS, Words as AskWords, open_ask,
 };
 pub use context_trigger::context_trigger;
 pub use error::AppError;

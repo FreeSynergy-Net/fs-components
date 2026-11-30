@@ -55,7 +55,11 @@ sets = ["width", "min-width", "max-width", "opacity", "hidden"]
 defaults = {}
 
 [block.detail-page]
-accepts = []
+# Gestures as at `card` (see there): `menu` = right click or the Menu key on the page, one entry per `[[action]]` (edit, delete ...); the
+# record of the call is the one the page shows. `activate` is not bound by a click (the page is already open).
+accepts = [
+  { slot = "menu", kind = "command", repeat = 8 },
+]
 forms = ["single-record@^1.2.0"]
 naming = "own"
 reason = "One object opened on its own (a task, a person, an event); ARIA article is too generic to style by."
@@ -145,7 +149,12 @@ parts = ["root", "text", "confirm", "cancel"]
 states = ["default", "busy"]
 
 [block.tile-grid]
-accepts = []
+# Gestures as at `card` (see there): `activate` = click on a tile; `menu` = right click or Menu key on a tile, one entry per `[[action]]`; the
+# record of the call is the tile.
+accepts = [
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
 forms = ["tiles@^1.0.0"]
 naming = "own"
 reason = "Craft look: tiles that share their lines (ArtCraft measures); no standard name for a grid of tiles with shared borders."

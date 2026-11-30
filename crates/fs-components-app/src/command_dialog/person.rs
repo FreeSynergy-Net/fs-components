@@ -27,6 +27,7 @@ pub(super) struct PersonInput {
     picker: PersonPicker,
     live: Live,
     choose: String,
+    remove: String,
     nobody: String,
 }
 
@@ -62,6 +63,7 @@ impl PersonInput {
             picker,
             live: ctx.live,
             choose: ctx.words.choose.clone(),
+            remove: ctx.words.remove.clone(),
             nobody: ctx.words.nobody.clone(),
         }
     }
@@ -74,6 +76,19 @@ impl PersonInput {
             .as_ref()
             .map(|p| p.as_str().to_owned())
             .unwrap_or_default()
+    }
+
+    /// The button that takes the chosen person away (nobody is chosen then).
+    fn remove_button(&self) -> impl blinc_layout::ElementBuilder + 'static {
+        let (this, id) = (self.clone(), format!("{}-remove", self.id));
+        ButtonBuilder::with_key(id.clone(), self.remove.clone())
+            .variant(ButtonVariant::Outline)
+            .on_click(move |_| {
+                *this.chosen.lock().unwrap_or_else(PoisonError::into_inner) = None;
+                this.live.refresh_now();
+            })
+            .build_component()
+            .id(&id)
     }
 
     /// The name line, the button, and the picker while it is open.
@@ -99,7 +114,7 @@ impl PersonInput {
             })
             .build_component()
             .id(&id);
-        let row = div()
+        let mut row = div()
             .class("fs-ask-person")
             .child(
                 text(word)
@@ -107,6 +122,10 @@ impl PersonInput {
                     .id(format!("{}-name", self.id)),
             )
             .child(button);
+        // a chosen person can be taken away again: the value is then empty (a prefilled field becomes `WriteValue::Clear`)
+        if who.is_some() {
+            row = row.child(self.remove_button());
+        }
         let mut column = div().w_full().flex_col().gap_px(8.0).child(row);
         if self.open.load(Ordering::Relaxed) {
             column = column.child(self.picker.build());

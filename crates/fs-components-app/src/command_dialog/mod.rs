@@ -18,6 +18,6 @@ mod words;
 pub use dialog::{CommandDialog, OnSubmit};
 pub use env::Env;
 pub use groups::FieldGroups;
-pub use open::{ask_open, close_ask, open_ask};
+pub use open::{AskSlot, open_ask};
 pub use styles::STYLES;
 pub use words::{TEXTS, Words};

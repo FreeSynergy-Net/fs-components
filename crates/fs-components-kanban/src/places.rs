@@ -93,6 +93,17 @@ impl CardEvents for Events {
     }
 
     fn menu(&self, card: &CardRef, at: (f32, f32)) {
+        let key = key_of(card);
+        let origin = format!("{}-card-{key}", self.0.id);
+        if let Some(open) = &self.0.host_menu
+            && open(&key, &origin, at)
+        {
+            // the board's own handler of the same right click stands aside (see `ask_context`)
+            self.0
+                .claimed
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+            return;
+        }
         self.0
             .context(&crate::ContextTarget::Card(key_of(card)), at);
     }

@@ -4,6 +4,7 @@
 
 /// CSS of the groups and the fields of the command dialog: only theme variables.
 pub const STYLES: &str = r"
+.fs-ask-slot { display: flex; flex-direction: column; }
 .fs-ask-body { display: flex; flex-direction: column; width: 100%; gap: var(--space-3); }
 .fs-ask-group { display: flex; flex-direction: column; width: 100%; gap: var(--space-2); padding: var(--space-3); border-width: 1px; border-color: var(--border-secondary); border-radius: var(--radius-default); }
 .fs-ask-group-title { color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; }

@@ -8,7 +8,7 @@
 //!
 //! Pattern: Abstract Factory (`View`) + Adapter (`FormInput` in, [`Tile`]s out); the heads and the section are those of the detail page.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use blinc_layout::div::Div;
 use fs_components_core::form_read::FormInput;
@@ -19,6 +19,7 @@ use fs_components_lists::grid::Grid;
 use super::{Tile, TileGrid};
 use crate::detail_page::Field;
 use crate::detail_page::form_view::{heads, section};
+use crate::row_commands::FireRow;
 
 /// The widget this view is (`widget` of the block `tile-grid`).
 pub const WIDGET: &str = "TileGrid";
@@ -82,7 +83,7 @@ impl FormView for View {
 
 impl BlincFormView for View {
     fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
-        let grid = TileGrid::new(tiles(&input, &*ctx.say));
+        let grid = TileGrid::new(tiles(&input, &*ctx.say)).rows(Arc::new(FireRow::in_window(&ctx)));
         Box::new(MountedTiles(Mutex::new(Held {
             grid,
             ctx,
@@ -122,7 +123,8 @@ impl BlincMounted for MountedTiles {
 impl Mounted for MountedTiles {
     fn refresh(&self, input: FormInput) {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        held.grid = TileGrid::new(tiles(&input, &*held.ctx.say));
+        held.grid = TileGrid::new(tiles(&input, &*held.ctx.say))
+            .rows(Arc::new(FireRow::in_window(&held.ctx)));
         held.drawn = held.drawn.take().map(|(_, grid)| (None, grid));
     }
 

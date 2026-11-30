@@ -15,6 +15,7 @@ use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::{FormWrite, WriteArg};
 use fs_components_fields::{Look, Say};
 use fs_components_widgets::dialogs::{Labels, modal};
+use fs_components_widgets::row_commands::{FireRow, RowEvents};
 use fs_components_words::Localized;
 
 use super::ask::Ask;
@@ -68,12 +69,25 @@ fn assemble(input: FormInput, ctx: &DrawCtx) -> MountedBoard {
     });
     let events = Arc::new(Events(wiring.clone()));
     let board = BoardBench::new(source, words)
+        .host_menu(host_menu(ctx))
         .events(events)
         .detail(Arc::new(FormDetail::new(detail_source, detail_say)))
         .look(Look::new(ctx.look.0, ctx.look.1));
     // the wiring draws the board anew after an accepted call, so it holds the board (a clone shares the state)
     let _ = wiring.board.set(board.clone());
     MountedBoard { board, wiring }
+}
+
+/// The menu of the lines the host offers for a card: opens through the window's overlays, `false` when the host has no line for it.
+fn host_menu(ctx: &DrawCtx) -> crate::HostMenu {
+    let write = ctx.write.clone();
+    let rows = FireRow::in_window(ctx);
+    Arc::new(move |key, origin, at| {
+        if write.menu_lines(Some(key)).is_empty() {
+            return false;
+        }
+        rows.menu_from(key, origin, at).is_ok()
+    })
 }
 
 /// The board with its state; kept by the host over a rebuild.

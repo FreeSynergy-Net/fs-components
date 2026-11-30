@@ -18,12 +18,12 @@ pub struct Address;
 const SEGMENTS: [Segment; 5] = [
     Segment {
         key: "street",
-        weight: 6,
+        weight: 5,
         required: false,
     },
     Segment {
         key: "postcode",
-        weight: 2,
+        weight: 3,
         required: false,
     },
     Segment {
@@ -38,7 +38,7 @@ const SEGMENTS: [Segment; 5] = [
     },
     Segment {
         key: "country",
-        weight: 4,
+        weight: 3,
         required: false,
     },
 ];
