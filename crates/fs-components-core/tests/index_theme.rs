@@ -1,0 +1,75 @@
+//! The `index.theme` reader: parents, directories, groups, keys, broken files.
+//!
+//! Pattern: none (tests). Against the public API only.
+
+use fs_components_core::index_theme::IndexTheme;
+
+fn parse(text: &str) -> IndexTheme {
+    IndexTheme::parse(text).expect("valid")
+}
+
+#[test]
+fn inherits_is_a_list_with_spaces_and_empty_parts_dropped() {
+    let t = parse("[Icon Theme]\nName=A\nInherits = b ,c,, d\n");
+    assert_eq!(t.inherits(), ["b", "c", "d"]);
+    assert_eq!(parse("[Icon Theme]\nInherits=one\n").inherits(), ["one"]);
+}
+
+#[test]
+fn inherits_missing_or_empty_is_the_empty_list() {
+    assert!(parse("[Icon Theme]\nName=A\n").inherits().is_empty());
+    assert!(parse("[Icon Theme]\nInherits=\n").inherits().is_empty());
+    assert!(parse("[Other]\nInherits=x\n").inherits().is_empty());
+    assert!(parse("").inherits().is_empty());
+}
+
+#[test]
+fn a_sound_theme_has_the_same_head() {
+    let t = parse("[Sound Theme]\nName=S\nInherits=freedesktop\nDirectories=stereo\n");
+    assert_eq!(t.inherits(), ["freedesktop"]);
+    assert_eq!(t.directories(), ["stereo"]);
+}
+
+#[test]
+fn directories_and_their_groups() {
+    let t = parse(
+        "[Icon Theme]\nDirectories=16x16/apps, scalable/apps\n\n[16x16/apps]\nSize=16\nType=Fixed\n\n[scalable/apps]\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n",
+    );
+    assert_eq!(t.directories(), ["16x16/apps", "scalable/apps"]);
+    let g = t.group("scalable/apps").expect("group");
+    assert_eq!(g.number("MaxSize"), Some(512));
+    assert_eq!(g.value("Type"), Some("Scalable"));
+    assert_eq!(t.value("16x16/apps", "Size"), Some("16"));
+}
+
+#[test]
+fn unknown_groups_and_keys_are_none_not_errors() {
+    let t = parse("[Icon Theme]\nName=A\n");
+    assert!(t.group("nope").is_none());
+    assert_eq!(t.value("Icon Theme", "Nope"), None);
+    assert_eq!(t.value("nope", "Name"), None);
+    assert_eq!(t.group("Icon Theme").unwrap().number("Name"), None);
+    assert!(t.directories().is_empty());
+}
+
+#[test]
+fn the_freesynergy_prefix_keys_are_readable() {
+    let t = parse("[Sound Theme]\nx-freesynergy-saved=ding\nx-freesynergy-kind = soft \n");
+    let head = t.head().expect("head");
+    assert_eq!(head.value("x-freesynergy-saved"), Some("ding"));
+    assert_eq!(head.value("x-freesynergy-kind"), Some("soft"));
+}
+
+#[test]
+fn a_key_given_twice_gives_the_last_value() {
+    let t = parse("[Icon Theme]\nName=a\nName=b\n");
+    assert_eq!(t.value("Icon Theme", "Name"), Some("b"));
+}
+
+#[test]
+fn a_broken_file_is_an_error_not_a_panic() {
+    assert!(IndexTheme::parse("[Icon Theme\nName=A\n").is_err());
+    assert!(IndexTheme::parse("[Icon Theme]\nthis is not a pair\n").is_err());
+    let err = IndexTheme::parse("[").expect_err("broken");
+    assert!(!err.to_string().is_empty());
+}
