@@ -18,7 +18,7 @@ use super::labels::Labels;
 use super::partial::PartialNotice;
 use super::skeleton::Skeleton;
 
-pub use super::load_state::Load;
+pub use fs_components_form::load_state::Load;
 
 /// The surfaces for one place (a list, a grid): its empty surface, its retry and its placeholder.
 #[derive(Clone)]
@@ -95,7 +95,8 @@ impl Surface {
                 }
                 div().id(id).child(notice.render()).child(ready())
             }
-            Load::Ready => div().id(id).child(ready()),
+            // `Ready`, and any state a later version adds (the enum is `non_exhaustive` in its own crate): the content.
+            _ => div().id(id).child(ready()),
         }
     }
 }

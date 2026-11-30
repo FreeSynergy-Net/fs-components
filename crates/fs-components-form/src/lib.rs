@@ -1,0 +1,19 @@
+//! `fs-components-form`: the neutral form contract of the components, free of any toolkit (no `blinc*`, not even transitively).
+//!
+//! What a component is given (`FormInput`, `DrawCtx`, `PlaceInfo`, `Clock`), what it may send back (`FormWrite`) and the two
+//! small neutral enums it shares with its toolkit part (`Key`, `Load`). `fs-components-core` re-exports every module under its
+//! old path, so no caller changes. A second toolkit (an engine other than Blinc) builds on this crate alone.
+//!
+//! Pattern: Facade over a neutral contract – this file only declares modules; each module names its own pattern.
+
+#![deny(missing_docs)]
+#![warn(clippy::pedantic)]
+#![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
+
+pub mod clock;
+pub mod form_read;
+pub mod form_view;
+pub mod form_write;
+pub mod key;
+pub mod load_state;
+pub mod place_info;
