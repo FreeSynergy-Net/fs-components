@@ -29,14 +29,32 @@ impl ThemeIndex for TestIndex {
     fn dir_output_profile(&self, dir: &str) -> Option<String> { self.0.get(dir)?.get("OutputProfile").cloned() }
 }
 
-pub struct FsSource(pub PathBuf);
+/// Several base directories, first one wins (user directory before system directory), like a real adapter.
+pub struct FsSource(pub Vec<PathBuf>);
+
+impl FsSource {
+    pub fn one(root: &std::path::Path) -> Self { Self(vec![root.to_owned()]) }
+}
 
 impl ThemeSource for FsSource {
     fn index(&self, theme: &str) -> Option<Box<dyn ThemeIndex>> {
-        let t = std::fs::read_to_string(self.0.join(theme).join("index.theme")).ok()?;
+        let t = self.0.iter().find_map(|b| std::fs::read_to_string(b.join(theme).join("index.theme")).ok())?;
         Some(Box::new(TestIndex::parse(&t)))
     }
-    fn file_exists(&self, theme: &str, rel: &str) -> bool { self.0.join(theme).join(rel).is_file() }
+    fn locate(&self, theme: &str, rel: &str) -> Option<PathBuf> {
+        self.0.iter().map(|b| b.join(theme).join(rel)).find(|p| p.is_file())
+    }
+}
+
+/// One theme with `index` and the given files (relative to the theme directory, empty content).
+pub fn theme(root: &std::path::Path, name: &str, index: &str, files: &[&str]) {
+    let d = root.join(name);
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("index.theme"), index).unwrap();
+    for f in files {
+        std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+        std::fs::write(d.join(f), "").unwrap();
+    }
 }
 
 /// Mini sets with empty files, same cases as fs-sounds (fs-minimal, fs-arcade on top).
