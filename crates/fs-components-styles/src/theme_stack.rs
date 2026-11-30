@@ -13,7 +13,7 @@ use crate::style::Style;
 use crate::theme_builtin::builtin_registry;
 use crate::theme_css::{CssThemeError, style_of, unknown_in};
 use crate::theme_note::{Below, StackNote};
-use crate::theme_registry::{ThemeError, ThemeFile, ThemeKind, ThemeRegistry};
+use crate::theme_registry::{ThemeError, ThemeFile, ThemeKind, ThemeRef, ThemeRegistry};
 use crate::theme_tokens as tokens;
 
 /// The theme that lies below when nothing complete does. The anchor in an emergency, not a setting.
@@ -45,11 +45,11 @@ impl ThemeStack {
         Self::new(self.0.iter().chain(&top.0).cloned())
     }
 
-    /// Is `name` a name that stays in its folder and in a list: not empty, no `,`, no blank, no path, not hidden?
+    /// Is `name` a name that stays in its folder and in a list: not empty, no `,`, no `@` (it names the source: `soft@user`), no blank, no path, not hidden?
     pub fn is_valid_name(name: &str) -> bool {
         !name.is_empty()
             && !name.starts_with('.')
-            && !name.contains(['/', '\\', ','])
+            && !name.contains(['/', '\\', ',', '@'])
             && !name.contains(char::is_whitespace)
     }
 }
@@ -93,10 +93,13 @@ impl Layer {
 
 fn load_part(
     reg: &dyn ThemeRegistry,
-    name: &str,
+    key: &ThemeRef,
     suffix: &str,
 ) -> Result<Option<ThemeFile>, ThemeError> {
-    match reg.load(ThemeKind::Style, &format!("{name}{suffix}")) {
+    match reg.load_from(
+        ThemeKind::Style,
+        &key.with_name(format!("{}{suffix}", key.name)),
+    ) {
         Ok(f) => Ok(Some(f)),
         Err(ThemeError::NotFound(_)) => Ok(None),
         Err(e) => Err(e),
@@ -109,7 +112,9 @@ fn read_layer(
     name: &str,
     notes: &mut Vec<StackNote>,
 ) -> Result<Layer, StackNote> {
-    if !ThemeStack::is_valid_name(name) {
+    // `soft` or `soft@user`: the source is part of the key, the layer keeps the whole text as its name.
+    let key = ThemeRef::parse(name);
+    if !ThemeStack::is_valid_name(&key.name) {
         return Err(StackNote::BadName { name: name.into() });
     }
     let refused = |e: CssThemeError| StackNote::Refused {
@@ -119,7 +124,7 @@ fn read_layer(
     let mut texts = [String::new(), String::new(), String::new()];
     let mut origin = None;
     for (i, suffix) in ["", ".light", ".dark"].into_iter().enumerate() {
-        match load_part(reg, name, suffix) {
+        match load_part(reg, &key, suffix) {
             // All parts come from the layer of the common part: a part of another folder (a user file over a system file) is not taken.
             Ok(Some(f)) if i == 0 || origin == Some(f.origin) => {
                 origin = Some(f.origin);

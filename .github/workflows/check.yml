@@ -35,3 +35,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Kanban core without the forms adapter
         run: cargo check -p fs-components-kanban --no-default-features --locked
+
+  # The real theme repository (FreeSynergy-Net/fs-theme-base, public, no token) at a FIXED commit, read through the folder registry. The test is `#[ignore]`d in the
+  # standard test gate (no checkout there); here it runs with `--ignored` and FS_THEMES_DIR set, and without the variable it FAILS (never a silent pass).
+  # A new commit of the repository is taken over by changing the SHA below, with a review.
+  theme-base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: FreeSynergy-Net/fs-theme-base
+          ref: 0e52762ffa26405a1a709a2d87634e33e1a5cfd5
+          path: fs-theme-base
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: The sets of the repository read over admin
+        env:
+          FS_THEMES_DIR: ${{ github.workspace }}/fs-theme-base
+        run: cargo test -p fs-components-styles --test repo_base_sets --locked -- --ignored

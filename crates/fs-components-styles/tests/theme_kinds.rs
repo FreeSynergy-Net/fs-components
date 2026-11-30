@@ -31,7 +31,7 @@ fn empty(reg: &dyn ThemeRegistry) {
 #[test]
 fn the_kinds_have_one_folder_each() {
     let folders: Vec<&str> = ThemeKind::ALL.iter().map(|k| k.folder()).collect();
-    assert_eq!(folders, ["", "icons", "fonts", "motion", "sound"]);
+    assert_eq!(folders, ["styles", "icons", "fonts", "motion", "sound"]);
 }
 
 #[test]
@@ -70,4 +70,47 @@ fn a_resource_folder_with_an_index_is_listed_for_any_kind() {
     );
     assert_eq!(reg.names(ThemeKind::Motion), Vec::<String>::new());
     assert_eq!(reg.names(ThemeKind::Style), Vec::<String>::new());
+}
+
+#[test]
+fn motion_is_a_folder_per_set_with_a_css_file_and_a_theme_toml() {
+    let (sys, user) = (fresh("motion-sys"), fresh("motion-user"));
+    let d = sys.join("motion/calm");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("calm.css"), ":root { --fs-duration: 120ms; }").unwrap();
+    std::fs::write(d.join("theme.toml"), "id = \"calm\"").unwrap();
+    // an icon-style `index.theme` is not what a motion set is made of
+    let other = sys.join("motion/old");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(other.join("index.theme"), "x").unwrap();
+    let reg = registry_of(&sys, &user);
+    assert_eq!(reg.names(ThemeKind::Motion), ["calm"]);
+    assert!(
+        reg.load(ThemeKind::Motion, "calm")
+            .unwrap()
+            .text
+            .contains("120ms")
+    );
+    assert_eq!(
+        reg.index(ThemeKind::Motion, "calm").unwrap().text,
+        "id = \"calm\""
+    );
+}
+
+#[test]
+fn an_icon_set_keeps_its_index_theme_and_has_no_other_index() {
+    let (sys, user) = (fresh("icons-sys"), fresh("icons-user"));
+    let d = sys.join("icons/lines");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("index.theme"), "[Icon Theme]").unwrap();
+    let reg = registry_of(&sys, &user);
+    assert_eq!(reg.names(ThemeKind::IconSet), ["lines"]);
+    assert_eq!(
+        reg.load(ThemeKind::IconSet, "lines").unwrap().text,
+        "[Icon Theme]"
+    );
+    assert_eq!(
+        reg.index(ThemeKind::IconSet, "lines").unwrap().text,
+        "[Icon Theme]"
+    );
 }

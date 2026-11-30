@@ -8,9 +8,9 @@ use fs_components_styles::{
 };
 
 pub const SOFT: [&str; 3] = [
-    include_str!("../themes/soft.css"),
-    include_str!("../themes/soft.light.css"),
-    include_str!("../themes/soft.dark.css"),
+    include_str!("../themes/styles/soft/soft.css"),
+    include_str!("../themes/styles/soft/soft.light.css"),
+    include_str!("../themes/styles/soft/soft.dark.css"),
 ];
 pub const FROST: [&str; 3] = [
     include_str!("../themes_stack/frost.css"),
