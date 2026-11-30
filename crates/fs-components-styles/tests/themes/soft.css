@@ -1,0 +1,36 @@
+/* Soft (soft) – Theme-Reihe: GNOME-Reihe (libadwaita)
+ * angelehnt an: GNOME Software / libadwaita   (Register: /srv/FreeSynergy/.scratch/woche-11-23/themes/REIHEN.md)
+ * Herkunft der Zahlenwerte: https://github.com/GNOME/libadwaita   Lizenz der Quelle: LGPL-2.1 (libadwaita), GNOME Software GPL-2.0
+ * Beleg: woche-11-23/installer/DOSSIER-A-gnome-flatpak.md §3
+ * Status: ungeprueft – Haiku-Auszug, Rollenzuordnung eigene Setzung; nur Einzelwerte (Fakten), keine Dateien, Schriften, Logos, Marken.
+ * Art: OVERLAY auf ein Basis-Theme: Palette/Maße/Radien; Block-Einträge je Component fehlen (siehe ABDECKUNG.md)
+ * Laden: <id>.css (gemeinsam) + <id>.light.css ODER <id>.dark.css je Schema (Blinc ThemeBundle/`set_css`, :root-Variablen).
+ * Namen: Blinc-Tokens (--background, --surface, …) wo Blinc eines hat; eigene Tokens `--fs-*` (Namen VORGESCHLAGEN, THEME-CONTRACT-Tokens jenseits des Blinc-Satzes).
+ */
+
+/* Soft: Maße, Radien, Schrift (für beide Schemata) */
+:root {
+    --radius-default: 9px;   /* control */
+    --radius-lg: 12px;   /* card */
+    --radius-xl: 15px;   /* overlay */
+    --space-1: 3px;
+    --space-2: 6px;
+    --space-3: 12px;
+    --space-4: 18px;
+    --space-6: 24px;
+    --fs-height-control: 24px;
+    --fs-height-row: 50px;
+    --fs-height-head: 47px;
+    --fs-font-family: "Sans";   /* nur Name, keine Schriftdatei */
+}
+
+/* Gantt/Zeitleiste (Component `timeline`): ABGELEITET aus der Palette dieses Themes, NICHT aus dem Vorbild belegt (eigene Setzung, ungeprüft) */
+:root {
+    --fs-timeline-today: var(--accent);
+    --fs-timeline-bar: var(--accent);
+    --fs-timeline-bar-progress: color-mix(in srgb, var(--accent) 60%, var(--surface));
+    --fs-timeline-arrow: var(--text-secondary);
+    --fs-timeline-grid: var(--border);
+    --fs-timeline-weekend: color-mix(in srgb, var(--text-primary) 4%, var(--surface));
+    --fs-timeline-label: var(--text-primary);
+}

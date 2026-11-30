@@ -1,0 +1,21 @@
+/* Soft (soft) – Theme-Reihe: GNOME-Reihe (libadwaita)
+ * angelehnt an: GNOME Software / libadwaita   (Register: /srv/FreeSynergy/.scratch/woche-11-23/themes/REIHEN.md)
+ * Herkunft der Zahlenwerte: https://github.com/GNOME/libadwaita   Lizenz der Quelle: LGPL-2.1 (libadwaita), GNOME Software GPL-2.0
+ * Beleg: woche-11-23/installer/DOSSIER-A-gnome-flatpak.md §3
+ * Status: ungeprueft – Haiku-Auszug, Rollenzuordnung eigene Setzung; nur Einzelwerte (Fakten), keine Dateien, Schriften, Logos, Marken.
+ * Art: OVERLAY auf ein Basis-Theme: Palette/Maße/Radien; Block-Einträge je Component fehlen (siehe ABDECKUNG.md)
+ * Laden: <id>.css (gemeinsam) + <id>.light.css ODER <id>.dark.css je Schema (Blinc ThemeBundle/`set_css`, :root-Variablen).
+ * Namen: Blinc-Tokens (--background, --surface, …) wo Blinc eines hat; eigene Tokens `--fs-*` (Namen VORGESCHLAGEN, THEME-CONTRACT-Tokens jenseits des Blinc-Satzes).
+ */
+
+/* Soft – light: Farben */
+:root {
+    --background: #FAFAFB;   /* ground */
+    --surface: #FFFFFF;   /* panel */
+    --input-bg: #FFFFFF;   /* field */
+    /* accent_text = on_accent im Dossier (Text AUF dem Akzent) – als --text-link ungeeignet, nicht gesetzt */
+    --text-inverse: #FFFFFF;   /* on_accent */
+    --error: #E01B24;   /* error */
+    --success: #2EC27E;   /* success */
+}
+/* nicht belegt (fehlen absichtlich, Basis-Theme gilt): text, text_weak, border, accent, focus, hover, selected */

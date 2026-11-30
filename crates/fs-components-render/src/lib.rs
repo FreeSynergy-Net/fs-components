@@ -23,4 +23,6 @@ pub use offscreen::{Canvas, draw_to_png, picture_scheme};
 pub use promotion::{MotionPromotionOff, require_motion_promotion};
 pub use setup::{bundle, register_fonts};
 pub use style_follows::StyleFollows;
-pub use style_theme::{StyleTheme, chosen_style, set_style, style_bundle, use_style};
+pub use style_theme::{
+    StyleTheme, chosen_style, set_style, style_bundle, style_bundle_of, use_style,
+};

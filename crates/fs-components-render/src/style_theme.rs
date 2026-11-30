@@ -223,11 +223,17 @@ impl Theme for StyleTheme {
 /// The bundle of a style: its light and dark theme, the component library's sheet and `css`. A style that is dark by nature
 /// (Craft) has the same look in both appearances, so a system in light mode does not turn it light.
 pub fn style_bundle(id: StyleId, css: &str) -> ThemeBundle {
-    let s = style(id);
+    style_bundle_of(style(id), css)
+}
+
+/// The bundle of a style that is NOT one of the built-ins: one read from a theme file (`fs_components_styles::read_from`). It has the
+/// name of the style; its block tokens and colours are those of the built-in it was derived from (`Style::id`) until the file carries its own.
+pub fn style_bundle_of(s: &Style, css: &str) -> ThemeBundle {
+    let id = s.id;
     let always_dark = id == StyleId::Craft;
     let light = StyleTheme::new(s, always_dark);
     let dark = StyleTheme::new(s, true);
-    let mut bundle = ThemeBundle::new(format!("fs-{}", id.name()), light, dark);
+    let mut bundle = ThemeBundle::new(format!("fs-{}", s.name), light, dark);
     bundle
         .css_sources
         .push(blinc_cn::cn_styles::CN_STYLES.to_owned());

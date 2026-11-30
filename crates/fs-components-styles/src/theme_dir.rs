@@ -28,7 +28,8 @@ impl FolderRegistry {
         }
     }
 
-    fn dir(&self, kind: ThemeKind) -> PathBuf {
+    /// The folder of this kind: the CSS files of the styles lie in the root, the icon sets (freedesktop Icon Theme folders) in `icons/`.
+    pub fn dir(&self, kind: ThemeKind) -> PathBuf {
         match kind {
             ThemeKind::Style => self.root.clone(),
             ThemeKind::IconSet => self.root.join("icons"),
@@ -41,8 +42,28 @@ fn plain(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\'])
 }
 
+impl FolderRegistry {
+    /// An icon set is a folder with an `index.theme`.
+    fn icon_set_names(&self) -> Vec<String> {
+        let Ok(entries) = fs::read_dir(self.dir(ThemeKind::IconSet)) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(Result::ok)
+            .filter(|e| e.path().join("index.theme").is_file())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| plain(n))
+            .collect();
+        names.sort();
+        names
+    }
+}
+
 impl ThemeRegistry for FolderRegistry {
     fn names(&self, kind: ThemeKind) -> Vec<String> {
+        if kind == ThemeKind::IconSet {
+            return self.icon_set_names();
+        }
         let Ok(entries) = fs::read_dir(self.dir(kind)) else {
             return Vec::new();
         };
@@ -62,7 +83,11 @@ impl ThemeRegistry for FolderRegistry {
         if !plain(name) {
             return Err(ThemeError::NotFound(name.to_owned()));
         }
-        let path = self.dir(kind).join(format!("{name}.css"));
+        let path = match kind {
+            ThemeKind::Style => self.dir(kind).join(format!("{name}.css")),
+            // the text of an icon set is its `index.theme` (Icon Theme Specification)
+            ThemeKind::IconSet => self.dir(kind).join(name).join("index.theme"),
+        };
         match fs::read_to_string(&path) {
             Ok(text) => Ok(ThemeFile {
                 name: name.to_owned(),
@@ -80,6 +105,14 @@ impl ThemeRegistry for FolderRegistry {
 /// The user's folder: `<data dir>/freesynergy/themes` (`$XDG_DATA_HOME` on Linux), `None` where the system has no data dir.
 pub fn user_dir() -> Option<PathBuf> {
     dirs::data_dir().map(|d| d.join("freesynergy").join("themes"))
+}
+
+/// The folders icon sets are searched in: ours (the user's, then the system's `icons/`); the caller adds the ones of the Icon Theme
+/// Specification behind them.
+pub fn icon_base_dirs() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = user_dir().map(|d| d.join("icons")).into_iter().collect();
+    out.push(Path::new(SYSTEM_DIR).join("icons"));
+    out
 }
 
 /// The registry of this machine: the user's folder over [`SYSTEM_DIR`].
