@@ -19,6 +19,7 @@ fs-components-charts = 0
 fs-components-replay = 0
 fs-components = 90
 fs-components-mf2 = 10
+fs-components-form = 15
 fs-components-core = 20
 fs-components-overlays = 25
 fs-components-measures = 25
