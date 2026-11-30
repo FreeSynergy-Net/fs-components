@@ -34,6 +34,7 @@ impl<'a> SoundEvents<'a> {
     }
 
     /// The sound name of an event; an unknown fine event name falls back to its class (cut at the last `.`).
+    #[must_use]
     pub fn sound_name(&self, event: &str) -> Option<&str> {
         let mut cur = event;
         loop {
@@ -45,6 +46,7 @@ impl<'a> SoundEvents<'a> {
     }
 
     /// The file for an event, or `None` (unknown event, silenced, or no sound).
+    #[must_use]
     pub fn resolve(&self, event: &str) -> Option<PathBuf> {
         let name = self.sound_name(event)?;
         match self.lookup.find(name, &self.theme) {
@@ -54,6 +56,7 @@ impl<'a> SoundEvents<'a> {
     }
 
     /// Plays the event if enabled and a sound is found; returns whether something was started. A player error counts as not played.
+    #[must_use]
     pub fn play(&self, event: &str) -> bool {
         // NaN, negative, > 1 are clamped; NaN and <= 0 mean silence.
         let volume = self.volume.clamp(0.0, 1.0);
