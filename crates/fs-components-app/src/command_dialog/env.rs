@@ -33,6 +33,14 @@ impl Env {
         }
     }
 
+    /// The look (style, light or dark) the fields are drawn in: a window whose theme is known only after the dialog was made sets it
+    /// again at each opening ([`crate::BlincOverlays::with_style`]).
+    #[must_use]
+    pub fn look(mut self, look: Look) -> Self {
+        self.ctx.look = look;
+        self
+    }
+
     /// The sentences of the fields (`problem.*`, `hint.*`) and of the host's reasons (`reason.<code>`).
     #[must_use]
     pub fn say(mut self, say: Arc<dyn Say>) -> Self {

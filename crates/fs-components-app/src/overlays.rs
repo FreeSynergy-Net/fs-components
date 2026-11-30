@@ -38,6 +38,9 @@ const OUTSIDE_KEY: &str = "fs-app-overlay-menu-outside";
 /// The menu the lines report (none of the title bar's menus).
 const INDEX: usize = usize::MAX;
 
+/// The style of a dialog: the style and light or dark of the fields (the `Look` of `fs-components-fields`, the one every component takes).
+pub type OverlayStyle = fs_components_fields::Look;
+
 /// What the window keeps of the open overlay.
 #[derive(Default)]
 struct Open {
@@ -55,6 +58,8 @@ pub struct BlincOverlays {
     undo: Option<Arc<dyn Fn() + Send + Sync>>,
     toasts: Toasts,
     toast_raw: Arc<Mutex<Option<u64>>>,
+    /// Asked at each opening of a dialog for the style it is drawn in (`None` = the style of the dialogs' `Env`, fixed at the start).
+    style: Option<Arc<dyn Fn() -> OverlayStyle + Send + Sync>>,
     /// The question of this window (one per window, not per process).
     asked: AskSlot,
 }
@@ -75,6 +80,7 @@ impl BlincOverlays {
             undo: None,
             toasts: Toasts::new(&ToastLabels::default()),
             toast_raw: Arc::default(),
+            style: None,
             asked: AskSlot::default(),
         }
     }
@@ -90,6 +96,14 @@ impl BlincOverlays {
     #[must_use]
     pub fn with_dialogs(mut self, env: Env) -> Self {
         self.env = Some(env);
+        self
+    }
+
+    /// The style the dialogs are drawn in, asked at EACH opening (not once at the start): a window whose theme (light or dark) is only
+    /// known after the overlays were made, or that changes it, gets its dialogs in the style of that moment.
+    #[must_use]
+    pub fn with_style(mut self, style: Arc<dyn Fn() -> OverlayStyle + Send + Sync>) -> Self {
+        self.style = Some(style);
         self
     }
 
@@ -215,7 +229,11 @@ impl Overlays for BlincOverlays {
         // The menu that opened the question is gone first (one overlay at a time).
         if let Some(env) = &self.env {
             self.close();
-            open_ask(&req, env, &self.focus, &self.asked);
+            let env = self
+                .style
+                .as_ref()
+                .map_or_else(|| env.clone(), |style| env.clone().look(style()));
+            open_ask(&req, &env, &self.focus, &self.asked);
         }
     }
 

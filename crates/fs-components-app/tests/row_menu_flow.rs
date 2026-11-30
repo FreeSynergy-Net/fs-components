@@ -56,6 +56,11 @@ fn a_refusal_keeps_the_dialog_open() {
     r.h.click("ask-ok");
     r.h.settle();
     assert!(r.h.has("ask-ok"), "the dialog stays");
+    // `WriteRefused::at_field`: the reason stands at the field the host named (M8: `refused_at` ignores the parameter `field` -> red)
+    assert!(
+        r.h.has("ask-f-title-problem"),
+        "the reason is at the title field"
+    );
     assert!(r.logged().is_empty());
     *r.host.refuse.lock().unwrap() = false;
     r.h.click("ask-ok");

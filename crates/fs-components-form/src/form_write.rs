@@ -158,6 +158,15 @@ impl WriteRefused {
         }
     }
 
+    /// A refusal that belongs to one field of the question: `code` with the parameter `field` (the name the host gave the field). The
+    /// dialog stays open and says the reason at that field.
+    pub fn at_field(code: &str, field: &str) -> Self {
+        Self {
+            code: code.to_owned(),
+            params: vec![("field".to_owned(), field.to_owned())],
+        }
+    }
+
     /// `gesture-ambiguous` with the parameter `trigger`.
     pub fn ambiguous(trigger: &str) -> Self {
         Self {
@@ -268,5 +277,17 @@ impl FormWrite for NoWrite {
         _args: &[WriteArg],
     ) -> Result<WriteDone, WriteRefused> {
         Err(WriteRefused::new("unsupported"))
+    }
+}
+
+#[cfg(test)]
+mod at_field_tests {
+    use super::WriteRefused;
+
+    #[test]
+    fn a_refusal_at_a_field_carries_the_parameter_field() {
+        let r = WriteRefused::at_field("name-taken", "name");
+        assert_eq!(r.code, "name-taken");
+        assert_eq!(r.params, [("field".to_owned(), "name".to_owned())]);
     }
 }

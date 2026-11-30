@@ -110,9 +110,7 @@ impl FormWrite for Host {
         args: &[WriteArg],
     ) -> Result<WriteDone, WriteRefused> {
         if gesture.answered && *self.refuse.lock().unwrap() {
-            let mut refused = WriteRefused::new("name-taken");
-            refused.params.push(("field".to_owned(), "name".to_owned()));
-            return Err(refused);
+            return Err(WriteRefused::at_field("name-taken", "title"));
         }
         let names: Vec<String> = args.iter().map(|a| a.name.clone()).collect();
         self.log.lock().unwrap().push(format!(
