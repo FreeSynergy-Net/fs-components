@@ -6,7 +6,7 @@
 //! Mutants (each makes a test here red): `ValueInput::is_blank` answers false for a date (`a_prefilled_date_the_reader_emptied_is_sent_as_clear`);
 //! the "remove" button of a person does nothing (`a_chosen_person_can_be_taken_away_and_goes_as_clear`); the weights of the address segments
 //! or the width of the dialog go back to the old values (`the_parts_of_an_address_and_an_email_keep_their_room`); the open question is a
-//! global again (`a_question_in_one_window_leaves_the_question_of_another`).
+//! global again (`a_question_in_one_window_leaves_the_question_of_another`: the dialog of the first window must stay on the screen).
 #![allow(clippy::assert_is_empty)]
 
 #[path = "ask_common/mod.rs"]
@@ -117,7 +117,7 @@ fn the_parts_of_an_address_and_an_email_keep_their_room() {
 
 #[test]
 fn a_question_in_one_window_leaves_the_question_of_another() {
-    let r = rig(create_person_filled(), StyleId::Admin, false, SIZE);
+    let mut r = rig(create_person_filled(), StyleId::Admin, false, SIZE);
     assert!(r.slot.is_open());
     let other = AskSlot::default();
     let env = AskEnv::new(Look::new(StyleId::Admin, false)).words(AskWords::default());
@@ -129,6 +129,12 @@ fn a_question_in_one_window_leaves_the_question_of_another() {
     };
     let focus: fs_components_widgets::focus::FocusTo = Arc::new(|_: &str| {});
     open_ask(&req, &env, &focus, &other);
+    r.h.rebuild();
+    r.h.settle();
+    assert!(
+        r.h.has("ask-f-name-0"),
+        "the dialog of the first window is still OPEN (not only its slot)"
+    );
     assert!(other.is_open(), "the second window has its question");
     assert!(r.slot.is_open(), "the first window still has its own");
     other.close();
