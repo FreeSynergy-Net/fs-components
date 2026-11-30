@@ -6,8 +6,8 @@ use std::path::PathBuf;
 /// Result of a lookup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
-    /// A sound file; `rel` is relative to the theme directory, `theme` the theme it came from.
-    Found { theme: String, rel: String },
+    /// A sound file: `theme` is the theme it came from, `path` the full path as located by the [`ThemeSource`].
+    Found { theme: String, path: PathBuf },
     /// A `.disabled` file was hit first: the sound is switched off on purpose (silence), the search ends.
     Disabled,
     /// Nothing matched.
@@ -50,8 +50,11 @@ impl<'a> SoundLookup<'a> {
 
     /// Finds `name` in `theme` (and its parents); the order is that of the spec pseudocode: per theme, profile, directory, name (full, then cut at the last `-`), extension.
     pub fn find(&self, name: &str, theme: &str) -> Lookup {
+        if !safe(name) {
+            return Lookup::NotFound;
+        }
         let profiles = [self.profile.as_str(), "stereo", ""];
-        for t in self.chain(theme) {
+        for t in self.chain(theme).into_iter().filter(|t| safe(t)) {
             let Some(ix) = self.source.index(&t) else { continue };
             for profile in profiles {
                 for dir in ix.directories() {
@@ -61,8 +64,8 @@ impl<'a> SoundLookup<'a> {
                     for n in names(name) {
                         for ext in EXTENSIONS {
                             let rel = if dir == "." { format!("{n}.{ext}") } else { format!("{dir}/{n}.{ext}") };
-                            if self.source.file_exists(&t, &rel) {
-                                return if ext == "disabled" { Lookup::Disabled } else { Lookup::Found { theme: t, rel } };
+                            if let Some(path) = self.source.locate(&t, &rel) {
+                                return if ext == "disabled" { Lookup::Disabled } else { Lookup::Found { theme: t, path } };
                             }
                         }
                     }
@@ -86,11 +89,16 @@ fn names(name: &str) -> Vec<&str> {
     v
 }
 
+/// A name (sound or theme) is safe if it cannot leave its directory: not empty, no `/`, `\\`, `..`, no leading `.`.
+fn safe(n: &str) -> bool {
+    !n.is_empty() && !n.starts_with('.') && !n.contains(['/', '\\']) && !n.contains("..")
+}
+
 impl Lookup {
-    /// The path of the file under `base` (the theme directory is `base/<theme>`); `None` for `Disabled` and `NotFound`.
-    pub fn path_in(&self, base: &std::path::Path) -> Option<PathBuf> {
+    /// The path of the found file; `None` for `Disabled` and `NotFound`.
+    pub fn path(&self) -> Option<&std::path::Path> {
         match self {
-            Lookup::Found { theme, rel } => Some(base.join(theme).join(rel)),
+            Lookup::Found { path, .. } => Some(path),
             _ => None,
         }
     }

@@ -8,8 +8,6 @@ pub struct SoundEvents<'a> {
     table: HashMap<String, String>,
     lookup: SoundLookup<'a>,
     player: &'a dyn SoundPlayer,
-    /// Directory that holds the theme directories (`.../sounds`), to turn a lookup into a path.
-    base: PathBuf,
     theme: String,
     /// Switch (later fs.look.sound).
     pub enabled: bool,
@@ -18,9 +16,9 @@ pub struct SoundEvents<'a> {
 }
 
 impl<'a> SoundEvents<'a> {
-    /// `table`: event name -> sound name; `base`: the directory with the theme directories; `theme`: current theme.
-    pub fn new(table: HashMap<String, String>, source: &'a dyn ThemeSource, player: &'a dyn SoundPlayer, base: PathBuf, theme: &str) -> Self {
-        Self { table, lookup: SoundLookup::new(source, "stereo"), player, base, theme: theme.to_owned(), enabled: true, volume: 1.0 }
+    /// `table`: event name -> sound name; `theme`: current theme.
+    pub fn new(table: HashMap<String, String>, source: &'a dyn ThemeSource, player: &'a dyn SoundPlayer, theme: &str) -> Self {
+        Self { table, lookup: SoundLookup::new(source, "stereo"), player, theme: theme.to_owned(), enabled: true, volume: 1.0 }
     }
 
     /// The sound name of an event; an unknown fine event name falls back to its class (cut at the last `.`).
@@ -38,18 +36,20 @@ impl<'a> SoundEvents<'a> {
     pub fn resolve(&self, event: &str) -> Option<PathBuf> {
         let name = self.sound_name(event)?;
         match self.lookup.find(name, &self.theme) {
-            Lookup::Found { theme, rel } => Some(self.base.join(theme).join(rel)),
+            Lookup::Found { path, .. } => Some(path),
             _ => None,
         }
     }
 
     /// Plays the event if enabled and a sound is found; returns whether something was started. A player error counts as not played.
     pub fn play(&self, event: &str) -> bool {
-        if !self.enabled || self.volume <= 0.0 {
+        // NaN, negative, > 1 are clamped; NaN and <= 0 mean silence.
+        let volume = self.volume.clamp(0.0, 1.0);
+        if !self.enabled || volume.is_nan() || volume <= 0.0 {
             return false;
         }
         match self.resolve(event) {
-            Some(file) => self.player.play(&file, self.volume.clamp(0.0, 1.0)).is_ok(),
+            Some(file) => self.player.play(&file, volume).is_ok(),
             None => false,
         }
     }
