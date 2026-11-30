@@ -4,6 +4,7 @@
 //! asks [`painter_for`] once and has no branch on the variant after that. Bars with titles are `Bars`, a mark under the day is `Marks`.
 
 use blinc_layout::div::Div;
+use fs_components_fields::Look;
 
 use super::parts::at;
 use crate::Day;
@@ -67,6 +68,23 @@ impl Frame<'_> {
 
 /// The look of the cells of a month.
 pub trait CellPainter {
+    /// The height of the row of weekday names.
+    fn head_height(&self, look: &Look) -> f32 {
+        look.style.heights.row_dense
+    }
+    /// The least height of a week row.
+    fn min_row(&self, look: &Look) -> f32 {
+        look.style.heights.row
+    }
+    /// The height of the title above the weekday heads: the month name and the buttons of the small month; none for the full grid
+    /// (its toolbar stands above the month).
+    fn title_height(&self, _look: &Look) -> f32 {
+        0.0
+    }
+    /// The title of `state` in a box `width` wide and `title_height` high.
+    fn title(&self, _grid: &CalendarGrid, _state: &GridState, _width: f32) -> Option<Div> {
+        None
+    }
     /// The head of weekday column `col`, showing `name`, in the box `r`.
     fn head(&self, f: &Frame, r: Rect, name: String) -> Div;
     /// Cell `i` with its day number (and what the painter shows inside the cell).

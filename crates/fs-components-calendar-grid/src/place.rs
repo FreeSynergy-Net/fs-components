@@ -59,3 +59,15 @@ pub fn week_start_of(place: &PlaceInfo, dates: &dyn DateNames) -> u8 {
         .and_then(|w| WORDS.iter().position(|x| *x == w))
         .map_or_else(|| names::week_start(dates), |i| i as u8)
 }
+
+/// The name of the start-of-day choice in `PlaceInfo::options`: `HH:MM`.
+pub const DAY_START: &str = "view.day-start";
+
+/// Where the time axis of the week and the day opens when no item and no "now" is earlier: the `HH:MM` of the place, else the
+/// contract default `08:00` ([`crate::start::DAY_START_DEFAULT`]); a word that is no time of the day is the default too.
+pub fn day_start_of(place: &PlaceInfo) -> u16 {
+    place
+        .option(DAY_START)
+        .and_then(crate::start::parse_minute)
+        .unwrap_or(crate::start::DAY_START_DEFAULT)
+}

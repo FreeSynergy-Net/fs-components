@@ -17,9 +17,9 @@ use fs_components_core::keys::Key;
 use fs_components_fields::{Look, Say};
 
 use crate::colour_notice::{faint_count, lines as colour_lines, notice as colour_notice};
-use crate::place::{mode_of, variant_of, week_numbers_of, week_start_of};
+use crate::place::{day_start_of, mode_of, variant_of, week_numbers_of, week_start_of};
 use crate::write_events::WriteEvents;
-use crate::{CalendarGrid, GridItem, GridState, VecSource};
+use crate::{CalendarGrid, GridItem, GridState, Moment, VecSource};
 
 /// The widget this view is (`widget` of the block `calendar-grid`).
 pub const WIDGET: &str = "CalendarGrid";
@@ -58,7 +58,9 @@ impl View {
         state.week_numbers = week_numbers_of(&ctx.place);
         state.variant = variant_of(&ctx.place);
         state.week_start = week_start_of(&ctx.place, &*ctx.dates);
-        let grid = make(&read, &ctx, state);
+        state.day_start = day_start_of(&ctx.place);
+        state.now = Some(now_of(&ctx, today));
+        let grid = make(&read, &ctx, state, None);
         Box::new(MountedCalendar(Mutex::new(Held {
             ctx,
             grid,
@@ -89,18 +91,36 @@ fn item_of(entry: &BarEntry) -> GridItem {
 }
 
 /// The grid over `read` in `state` (a refresh passes the state of the reader, so mode, month and choice stay).
-fn make(read: &BarsRead, ctx: &DrawCtx, state: GridState) -> CalendarGrid {
+fn make(
+    read: &BarsRead,
+    ctx: &DrawCtx,
+    state: GridState,
+    old: Option<&CalendarGrid>,
+) -> CalendarGrid {
     let items: Vec<GridItem> = read.entries.iter().map(item_of).collect();
     let say = Arc::clone(&ctx.say);
     let say: Arc<dyn Say> = Arc::new(move |key: &str| say(key));
-    CalendarGrid::new(
+    let grid = CalendarGrid::new(
         state,
         Arc::new(VecSource(items)),
         say,
         Look::new(ctx.look.0, ctx.look.1),
     )
     .localised(&ctx.locale, Arc::clone(&ctx.dates))
-    .events(Arc::new(WriteEvents::new(ctx)))
+    .events(Arc::new(WriteEvents::new(ctx)));
+    match old {
+        Some(old) => grid.keep_scroll_of(old),
+        None => grid,
+    }
+}
+
+/// Now on the clock of the context (`today` is the day it opens on, the minute is the clock's: UTC, the context knows no zone yet).
+fn now_of(ctx: &DrawCtx, today: Day) -> Moment {
+    let minute = ctx.clock.now_unix().rem_euclid(86_400) / 60;
+    Moment {
+        day: today,
+        minute: u16::try_from(minute).unwrap_or(0),
+    }
 }
 
 /// The context, the grid and what could not be read.
@@ -148,7 +168,7 @@ impl Mounted for MountedCalendar {
     fn refresh(&self, input: FormInput) {
         let read = read_bars(&input);
         let mut held = self.held();
-        let grid = make(&read, &held.ctx, held.grid.snapshot());
+        let grid = make(&read, &held.ctx, held.grid.snapshot(), Some(&held.grid));
         held.grid = grid;
         held.invalid = read.invalid;
         held.unreadable = read.invalid_color.len();

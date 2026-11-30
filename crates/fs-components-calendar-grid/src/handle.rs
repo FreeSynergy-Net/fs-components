@@ -4,7 +4,10 @@
 //! state, tells the host through [`GridEvents`], and asks the live area to draw again (only the
 //! grid is built again, not the window). Every gesture, button and key goes through these methods.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use blinc_layout::selector::ScrollRef;
 
 use fs_components_fields::{Look, Say};
 use fs_components_mf2::NeutralDateNames;
@@ -28,6 +31,10 @@ pub struct CalendarGrid {
     pub(crate) dates: Arc<dyn DateNames>,
     pub(crate) look: Look,
     pub(crate) live: Live,
+    /// The scroll of the time axis: one for the life of the handle, bound again at each build, so the offset of the reader stays.
+    pub(crate) scroll: ScrollRef,
+    /// The axis still has to be put at its start (first build, another range or mode); a refresh does not.
+    pub(crate) start_due: Arc<AtomicBool>,
 }
 
 impl CalendarGrid {
@@ -47,6 +54,8 @@ impl CalendarGrid {
             dates: Arc::new(NeutralDateNames),
             look,
             live: Live::new(),
+            scroll: fs_components_primitives::scroll_ref(),
+            start_due: Arc::new(AtomicBool::new(true)),
         }
     }
 
@@ -65,6 +74,32 @@ impl CalendarGrid {
         self
     }
 
+    /// The scroll of the time axis of `old` (and whether it still has to find its start): a grid built again over fresh rows keeps where the
+    /// reader scrolled to.
+    #[must_use]
+    pub fn keep_scroll_of(mut self, old: &CalendarGrid) -> Self {
+        self.scroll = old.scroll.clone();
+        self.start_due = Arc::clone(&old.start_due);
+        self
+    }
+
+    /// The axis starts again at its first minute at the next build (another range or mode).
+    fn restart_axis(&self) {
+        self.start_due.store(true, Ordering::Relaxed);
+    }
+
+    /// How far the time axis is scrolled down, in pixels (0 = midnight at the top).
+    pub fn scroll_y(&self) -> f32 {
+        self.scroll.scroll_y()
+    }
+
+    /// Scroll the time axis to `y` pixels from midnight (a host that wants to show a time).
+    pub fn set_scroll_y(&self, y: f32) {
+        self.start_due.store(false, Ordering::Relaxed);
+        self.scroll
+            .set_scroll_offset(0.0, if y.is_finite() { y.max(0.0) } else { 0.0 });
+    }
+
     /// A copy of the state.
     pub fn snapshot(&self) -> GridState {
         self.lock().clone()
@@ -81,6 +116,7 @@ impl CalendarGrid {
             s.navigate(nav);
             s.anchor
         };
+        self.restart_axis();
         self.events.navigated(nav, anchor);
         self.live.refresh();
     }
@@ -88,6 +124,7 @@ impl CalendarGrid {
     /// Switch to month, week or day.
     pub fn set_mode(&self, mode: Mode) {
         self.lock().set_mode(mode);
+        self.restart_axis();
         self.live.refresh();
     }
 
@@ -133,6 +170,9 @@ impl CalendarGrid {
                 _ => Nav::Next,
             };
             self.events.navigated(nav, after.0);
+        }
+        if after.1 != before.1 {
+            self.restart_axis();
         }
         if outcome != KeyOutcome::Ignored {
             self.live.refresh();

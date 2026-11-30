@@ -103,15 +103,23 @@ fn indexes(tree: &blinc_layout::prelude::RenderTree, prefix: &str) -> Vec<usize>
 }
 
 #[test]
-fn the_small_month_marks_the_days_with_items_and_has_no_bars_and_no_toolbar() {
+fn the_small_month_marks_the_days_with_items_and_has_a_small_head_no_bars_and_no_toolbar() {
     let _g = serial();
     let tree = tree_of(mini(false), 300.0, 300.0);
     // Monday 2026-10-26 is cell 0: Nov 9..=11 are 14..=16, Nov 20 is 25.
     assert_eq!(indexes(&tree, "cal-mark"), vec![14, 15, 16, 25]);
     assert_eq!(indexes(&tree, "cal-cell").len(), 42);
     assert!(tree.query_by_id("cal-item-offsite-2").is_none());
-    assert!(tree.query_by_id("cal-toolbar").is_none());
-    assert!(tree.query_by_id("cal-prev").is_none());
+    assert!(
+        tree.query_by_id("cal-toolbar").is_none(),
+        "no bar of seven buttons"
+    );
+    assert!(
+        tree.query_by_id("cal-mini-title").is_some(),
+        "but a head: the month and two symbol buttons"
+    );
+    assert!(tree.query_by_id("cal-prev").is_some() && tree.query_by_id("cal-next").is_some());
+    assert!(tree.query_by_id("cal-today").is_none());
 }
 
 #[test]
@@ -177,4 +185,110 @@ fn the_small_month_is_drawn_with_its_marks_light_and_dark() {
         );
     }
     ui::set_dark(false);
+}
+
+/// Every element of the laid-out tree under `id` that reaches over the right edge `w` (or the left edge).
+fn outside(tree: &blinc_layout::prelude::RenderTree, id: &str, w: f32) -> Vec<String> {
+    fn walk(
+        tree: &blinc_layout::prelude::RenderTree,
+        node: blinc_layout::tree::LayoutNodeId,
+        w: f32,
+        out: &mut Vec<String>,
+    ) {
+        if let Some(b) = tree.get_absolute_bounds(node)
+            && (b.x < -0.5 || b.x + b.width > w + 0.5)
+        {
+            out.push(format!("{b:?}"));
+        }
+        for child in tree.layout().children(node) {
+            walk(tree, child, w, out);
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(node) = tree.query_by_id(id) {
+        walk(tree, node, w, &mut out);
+    }
+    out
+}
+
+#[test]
+fn the_small_month_in_200_by_220_has_its_head_marks_and_nothing_over_the_edge() {
+    let _g = serial();
+    let tree = tree_of(mini(false), 200.0, 220.0);
+    assert_eq!(indexes(&tree, "cal-mark"), vec![14, 15, 16, 25]);
+    assert!(
+        (0..42).all(|i| tree.query_by_id(&format!("cal-bar-{i}")).is_none()),
+        "no bars"
+    );
+    let titles: Vec<String> = texts_under(&tree, "cal-month");
+    assert!(
+        !titles.iter().any(|t| t == "Offsite" || t == "Call"),
+        "no item texts: {titles:?}"
+    );
+    for id in ["cal-mini-title", "cal-month"] {
+        assert!(
+            outside(&tree, id, 200.0).is_empty(),
+            "{id}: {:?}",
+            outside(&tree, id, 200.0)
+        );
+    }
+    let heads = texts_under(&tree, "cal-month");
+    assert!(
+        heads.iter().take(7).all(|h| h.chars().count() <= 2),
+        "weekday heads short: {heads:?}"
+    );
+    let name = texts_under(&tree, "cal-mini-title");
+    assert!(
+        name.iter().any(|t| t.contains("2026")),
+        "the month name: {name:?}"
+    );
+}
+
+#[test]
+fn the_buttons_of_the_small_head_page_the_month() {
+    let _g = serial();
+    let mounted = View.mount_on(&input(), ctx(mini(false), false), day(2026, 11, 10));
+    let mut tree = layout(mounted.build(200.0, 220.0), 200.0, 220.0);
+    let before = texts_under(&tree, "cal-mini-title");
+    let mut pointer = ui::Input::new();
+    pointer.click(&mut tree, "cal-next");
+    ui::frame(&mut tree, 200.0, 220.0);
+    let after = texts_under(&tree, "cal-mini-title");
+    assert_ne!(before, after, "the title moved on: {before:?} -> {after:?}");
+}
+
+#[test]
+fn the_full_grid_in_320_px_wraps_its_bar_and_nothing_reaches_over_the_edge() {
+    let _g = serial();
+    let (w, h) = (320.0, 520.0);
+    let tree = tree_of(PlaceInfo::default(), w, h);
+    assert!(
+        outside(&tree, "cal-toolbar", w).is_empty(),
+        "{:?}",
+        outside(&tree, "cal-toolbar", w)
+    );
+    let bar = tree
+        .get_absolute_bounds(tree.query_by_id("cal-toolbar").unwrap())
+        .unwrap();
+    let month = tree
+        .get_absolute_bounds(tree.query_by_id("cal-month").unwrap())
+        .unwrap();
+    assert!(
+        bar.height > 60.0,
+        "the bar has more than one line at 320 px: {bar:?}"
+    );
+    assert!(
+        month.y >= bar.y + bar.height - 0.5,
+        "the month starts below the bar: {month:?} / {bar:?}"
+    );
+    assert!(
+        month.y + month.height <= h + 0.5,
+        "and ends inside the window"
+    );
+    // in 900 px it stays one line, as before
+    let wide = tree_of(PlaceInfo::default(), 900.0, 640.0);
+    let b = wide
+        .get_absolute_bounds(wide.query_by_id("cal-toolbar").unwrap())
+        .unwrap();
+    assert!(b.height < 60.0, "one line: {b:?}");
 }

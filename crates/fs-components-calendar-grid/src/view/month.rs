@@ -16,17 +16,40 @@ use crate::state::GridState;
 /// The month grid filling `width` x `height`; with week numbers on, their column stands in front and the cells share the rest.
 pub fn month(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) -> Div {
     let state = grid.snapshot();
-    if !state.week_numbers {
-        return cells(grid, &state, items, width, height);
+    let painter = painter_for(&state);
+    match painter.title(grid, &state, width) {
+        Some(title) => {
+            let rest = (height - painter.title_height(&grid.look)).max(0.0);
+            div()
+                .flex_col()
+                .w(width)
+                .h(height)
+                .child(title)
+                .child(weeks(grid, &state, items, width, rest))
+        }
+        None => weeks(grid, &state, items, width, height),
     }
-    let s = grid.look.style;
-    let head = s.heights.row_dense;
-    let row_h = month_row_height(height, head, s.heights.row);
-    let col_w = week_numbers::column_width(grid, &state);
-    let numbers = week_numbers::column(grid, &state, col_w, head, row_h);
+}
+
+/// The head row, the six week rows and, when asked, the column of week numbers.
+fn weeks(
+    grid: &CalendarGrid,
+    state: &GridState,
+    items: &[GridItem],
+    width: f32,
+    height: f32,
+) -> Div {
+    if !state.week_numbers {
+        return cells(grid, state, items, width, height);
+    }
+    let painter = painter_for(state);
+    let head = painter.head_height(&grid.look);
+    let row_h = month_row_height(height, head, painter.min_row(&grid.look));
+    let col_w = week_numbers::column_width(grid, state);
+    let numbers = week_numbers::column(grid, state, col_w, head, row_h);
     div().flex_row().w(width).child(numbers).child(cells(
         grid,
-        &state,
+        state,
         items,
         (width - col_w).max(0.0),
         height,
@@ -40,10 +63,10 @@ fn cells(
     width: f32,
     height: f32,
 ) -> Div {
-    let s = grid.look.style;
     let days = state.days();
-    let head = s.heights.row_dense;
-    let ch = month_row_height(height, head, s.heights.row);
+    let painter = painter_for(state);
+    let head = painter.head_height(&grid.look);
+    let ch = month_row_height(height, head, painter.min_row(&grid.look));
     let f = Frame {
         grid,
         state,
@@ -53,7 +76,6 @@ fn cells(
         ch,
         head,
     };
-    let painter = painter_for(state);
     let mut root = div().relative().w(width).h(ch * 6.0 + head).id("cal-month");
     for col in 0..7 {
         let name = weekday_short(

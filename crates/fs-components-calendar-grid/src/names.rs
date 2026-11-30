@@ -42,7 +42,7 @@ pub fn day_title(dates: &dyn DateNames, day: Day, width: Width) -> String {
     dates.day_title(day.year(), day.month(), day.day(), width)
 }
 
-/// The title of the month of `day` (`November 2026`).
-pub fn month_title(dates: &dyn DateNames, day: Day) -> String {
-    dates.month_title(day.year(), day.month(), Width::Long)
+/// The title of the month of `day` in `width` (`November 2026`, `Nov 2026`).
+pub fn month_title(dates: &dyn DateNames, day: Day, width: Width) -> String {
+    dates.month_title(day.year(), day.month(), width)
 }

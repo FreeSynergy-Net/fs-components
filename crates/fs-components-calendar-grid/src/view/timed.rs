@@ -7,12 +7,16 @@
 //! cannot also select the slot under it.
 
 use blinc_layout::div::{Div, div};
+use std::sync::atomic::Ordering;
+
 use blinc_layout::widgets::scroll::scroll;
 
 use super::{body, head};
+use crate::axis::y_of;
 use crate::handle::CalendarGrid;
 use crate::model::GridItem;
 use crate::spans::{SpanBar, lanes_used, span_rows};
+use crate::start::first_minute;
 
 /// Width of the hour labels at the left, in pixels.
 pub const LABEL_W: f32 = 56.0;
@@ -55,6 +59,14 @@ pub fn timed(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) -
         bars,
     };
     let avail = (height - geo.head - geo.allday).max(geo.hour);
+    // The axis opens at its start once per range and mode; a build after a click (or fresh rows) keeps where the reader scrolled to.
+    if grid.start_due.swap(false, Ordering::Relaxed) {
+        grid.scroll
+            .set_scroll_offset(0.0, y_of(first_minute(&state, items), geo.hour));
+    } else {
+        // The new node starts at the top: put the offset the reader had (the ref keeps it) back on it.
+        grid.scroll.set_scroll_offset(0.0, grid.scroll.scroll_y());
+    }
     div()
         .flex_col()
         .w(width)
@@ -64,6 +76,8 @@ pub fn timed(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) -
         .child(head::allday(grid, &state, &days, items, &geo))
         .child(
             scroll()
+                .id("cal-scroll")
+                .bind(&grid.scroll)
                 .w(width)
                 .h(avail)
                 .content(body::body(grid, &state, &days, items, &geo)),

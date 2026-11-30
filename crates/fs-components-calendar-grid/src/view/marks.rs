@@ -3,12 +3,19 @@
 //! Pattern: Strategy (concrete) — the [`CellPainter`] of the variant `compact`; no bars and no titles, so the cells can be narrow.
 //! Part `mark` of the contract block `calendar-grid`.
 
+use blinc_cn::components::button::ButtonSize;
 use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
+use fs_components_words::Width;
 
 use super::painter::{CellPainter, Frame};
 use super::parts::{at, day_number, item_look};
+use super::toolbar::button_sized;
+use crate::handle::CalendarGrid;
 use crate::layout::Rect;
+use crate::model::Nav;
+use crate::names::month_title;
+use crate::state::GridState;
 
 /// Most dots under a day (one per item, in the colour of the item).
 const MAX_DOTS: usize = 3;
@@ -17,7 +24,50 @@ const MAX_DOTS: usize = 3;
 pub struct Marks;
 
 impl CellPainter for Marks {
+    fn title_height(&self, look: &Look) -> f32 {
+        (look.style.text.caption * 2.4).ceil()
+    }
+
+    fn head_height(&self, look: &Look) -> f32 {
+        (look.style.text.caption * 1.8).ceil()
+    }
+
+    /// Number, a dot and a little air: what a day of the small month needs, not a row of a list.
+    fn min_row(&self, look: &Look) -> f32 {
+        let (caption, xs) = (look.style.text.caption, look.style.spacing.xs);
+        (caption * 1.75 + xs * 1.5).ceil()
+    }
+
+    /// The month name between two symbol buttons that page back and forward (the ids and the handle calls are those of the toolbar).
+    fn title(&self, grid: &CalendarGrid, state: &GridState, width: f32) -> Option<Div> {
+        let (look, s, pal) = (grid.look, grid.look.style, grid.look.palette());
+        let page = |n: Nav, symbol: &str, id: &str| {
+            let g = grid.clone();
+            button_sized(symbol, ButtonSize::Small, id, move || g.navigate(n))
+        };
+        let name = month_title(&*grid.dates, state.anchor, Width::Medium);
+        Some(
+            div()
+                .id("cal-mini-title")
+                .flex_row()
+                .items_center()
+                .w(width)
+                .h(self.title_height(&look))
+                .child(page(Nav::Previous, "\u{2039}", "cal-prev"))
+                .child(
+                    div()
+                        .flex_grow_value(1.0)
+                        .flex_row()
+                        .justify_center()
+                        .child(look.text(name, s.text.body, pal.text)),
+                )
+                .child(page(Nav::Next, "\u{203a}", "cal-next")),
+        )
+    }
+
     fn head(&self, f: &Frame, r: Rect, name: String) -> Div {
+        // Two letters at most: a cell of the small month is about 28 px wide.
+        let name: String = name.chars().take(2).collect();
         let (look, s, pal) = (f.grid.look, f.grid.look.style, f.grid.look.palette());
         at(r)
             .flex_row()
@@ -33,7 +83,7 @@ impl CellPainter for Marks {
             .flex_col()
             .items_center()
             .gap_px(s.spacing.xs / 2.0)
-            .padding_y_px(s.spacing.xs)
+            .padding_y_px(s.spacing.xs / 2.0)
             .rounded(s.radii.control);
         if f.state.slot == Some(f.slot(i)) {
             cell = cell.bg(Look::color(pal.selected));

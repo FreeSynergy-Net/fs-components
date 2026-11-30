@@ -15,11 +15,7 @@ pub fn grid(g: &CalendarGrid, width: f32, height: f32) -> Div {
     let (first, last) = (days[0], days[days.len() - 1]);
     let items = g.source.items(first, last);
     let mini = state.is_mini();
-    let bar = if mini {
-        0.0
-    } else {
-        g.look.style.heights.control + g.look.style.spacing.s
-    };
+    let bar = if mini { 0.0 } else { toolbar::height(g, width) };
     let body_h = (height - bar).max(0.0);
     let body = match state.mode {
         Mode::Month => month::month(g, &items, width, body_h),

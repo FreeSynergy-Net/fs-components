@@ -43,6 +43,8 @@ pub struct GridState {
     pub week_numbers: bool,
     /// The look of the place (`compact` = the small calendar of a side bar).
     pub variant: Variant,
+    /// Minute of the day the time axis opens at when nothing is earlier (`view.day-start`, the start of the working day).
+    pub day_start: u16,
 }
 
 impl GridState {
@@ -59,6 +61,7 @@ impl GridState {
             item: None,
             week_numbers: false,
             variant: Variant::Full,
+            day_start: crate::start::DAY_START_DEFAULT,
         }
     }
 
