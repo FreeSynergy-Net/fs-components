@@ -5,8 +5,9 @@
 //! specification is the primary source; where this code does less, it says so below: only `svg` and `png` are looked
 //! for (no `xpm`), `.icon` files with embedded text are not read, and the cache `icon-theme.cache` is not used.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+use crate::index_theme::IndexTheme;
 
 /// How a directory of a theme holds sizes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,68 +111,38 @@ pub fn default_base_dirs() -> Vec<PathBuf> {
     out
 }
 
-/// The sections of an `index.theme`: section name to its keys.
-fn parse(text: &str) -> HashMap<String, HashMap<String, String>> {
-    let mut out: HashMap<String, HashMap<String, String>> = HashMap::new();
-    let mut at = String::new();
-    for line in text.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            at = name.to_string();
-        } else if let Some((k, v)) = line.split_once('=') {
-            out.entry(at.clone())
-                .or_default()
-                .insert(k.trim().to_string(), v.trim().to_string());
-        }
-    }
-    out
-}
-
 fn load(bases: &[PathBuf], name: &str) -> Option<Theme> {
     let text = bases
         .iter()
         .find_map(|b| std::fs::read_to_string(b.join(name).join("index.theme")).ok())?;
-    let sections = parse(&text);
-    let head = sections.get("Icon Theme")?;
-    let list = |k: &str| -> Vec<String> {
-        head.get(k)
-            .map(|v| {
-                v.split(',')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-    let number =
-        |s: &HashMap<String, String>, k: &str| s.get(k).and_then(|v| v.parse::<u32>().ok());
-    let dirs = list("Directories")
+    let index = IndexTheme::parse(&text).ok()?;
+    index.group("Icon Theme")?;
+    let dirs = index
+        .directories()
         .into_iter()
         .filter_map(|path| {
-            let s = sections.get(&path)?;
-            let size = number(s, "Size")?;
-            let kind = match s.get("Type").map(String::as_str) {
+            let s = index.group(path)?;
+            let size = s.number("Size")?;
+            let kind = match s.value("Type") {
                 Some("Fixed") => Kind::Fixed,
                 Some("Scalable") => Kind::Scalable,
                 _ => Kind::Threshold,
             };
             Some(Dir {
-                path,
+                path: path.to_string(),
                 size,
-                scale: number(s, "Scale").unwrap_or(1),
+                scale: s.number("Scale").unwrap_or(1),
                 kind,
-                min: number(s, "MinSize").unwrap_or(size),
-                max: number(s, "MaxSize").unwrap_or(size),
-                threshold: number(s, "Threshold").unwrap_or(2),
+                min: s.number("MinSize").unwrap_or(size),
+                max: s.number("MaxSize").unwrap_or(size),
+                threshold: s.number("Threshold").unwrap_or(2),
             })
         })
         .collect();
     Some(Theme {
         name: name.to_string(),
         dirs,
-        inherits: list("Inherits"),
+        inherits: index.inherits().into_iter().map(str::to_string).collect(),
     })
 }
 

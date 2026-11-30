@@ -23,6 +23,7 @@ pub mod icon_kind;
 pub mod icon_named;
 pub mod icon_set;
 pub mod icon_theme;
+pub mod index_theme;
 pub mod keys;
 pub mod landmark;
 pub mod live;
