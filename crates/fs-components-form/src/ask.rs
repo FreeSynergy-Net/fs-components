@@ -7,20 +7,16 @@
 use crate::form_write::{WriteRefused, WriteValue};
 
 /// The kind of a field; it mirrors the field kinds of `fs-components-fields` one to one (the mapping stands once, in the toolkit part).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[non_exhaustive]
 pub enum AskKind {
     /// One line of text.
+    #[default]
     Text,
     /// Several lines of text.
     Multiline,
-    /// A number, with optional bounds.
-    Number {
-        /// The least value.
-        min: Option<f64>,
-        /// The greatest value.
-        max: Option<f64>,
-    },
+    /// A number (the bounds are `AskField::min` and `max`).
+    Number,
     /// A whole number.
     Integer,
     /// Yes or no.
@@ -58,7 +54,7 @@ pub enum AskKind {
 }
 
 /// One field of the dialog.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct AskField {
     /// An opaque token of the host, the name of the parameter; it comes back unchanged as `WriteArg.name`.
     pub name: String,
@@ -76,6 +72,11 @@ pub struct AskField {
     pub values: Vec<WriteValue>,
     /// The default (JSON Schema `default`, FHIR `initial`).
     pub default: Vec<WriteValue>,
+    /// The least value (a number, a whole number) or the least length (text kinds); `None` = no bound. Same meaning as `min` of a
+    /// module parameter, so one place says it.
+    pub min: Option<f64>,
+    /// The greatest value or the greatest length; `None` = no bound.
+    pub max: Option<f64>,
     /// `Some` = drawn but not writable, the reason is said (JSON Schema `readOnly`).
     pub locked: Option<WriteRefused>,
 }
@@ -93,13 +94,15 @@ impl AskField {
             repeats: false,
             values: Vec::new(),
             default: Vec::new(),
+            min: None,
+            max: None,
             locked: None,
         }
     }
 }
 
 /// A titled group; it has no value and no requirement (FHIR que-8: no `initial` on a group).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct AskGroup {
     /// The title of the group.
     pub title: String,
@@ -130,7 +133,7 @@ impl AskItem {
 }
 
 /// The confirmation of a command without fields, or after them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConfirmAsk {
     /// The question, in the reader's words.
     pub message: String,
@@ -139,7 +142,7 @@ pub struct ConfirmAsk {
 }
 
 /// What one command asks first.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CommandAsk {
     /// The title of the dialog, e.g. "Edit task".
     pub title: String,

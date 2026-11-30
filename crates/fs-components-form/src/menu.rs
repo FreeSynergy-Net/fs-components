@@ -18,10 +18,12 @@ pub enum Asks {
     },
     /// A dialog with fields (the line is drawn with a closing "...").
     Fields,
+    /// Nothing is asked and the command can be taken back (the host has a `revert`): it runs at once and a toast offers "Undo".
+    Undoable,
 }
 
 /// One line of the menu.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MenuLine {
     /// The command name; it goes back as `Gesture::menu_entry(entry)`.
     pub entry: String,
