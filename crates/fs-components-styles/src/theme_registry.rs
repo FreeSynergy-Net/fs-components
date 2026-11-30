@@ -47,7 +47,7 @@ pub enum ThemeError {
 
 /// Something that lists theme names and loads one by name.
 pub trait ThemeRegistry {
-    /// All names of this kind, sorted, each once.
+    /// All names of this kind, sorted, each once. A style of two appearances is listed once (`soft`); its parts `soft.light` and `soft.dark` are loaded by those names.
     fn names(&self, kind: ThemeKind) -> Vec<String>;
 
     /// The theme with this name.
@@ -93,7 +93,10 @@ pub struct MemoryRegistry {
 impl MemoryRegistry {
     /// An empty registry whose themes report this origin.
     pub fn new(origin: Origin) -> Self {
-        Self { origin: Some(origin), items: BTreeMap::new() }
+        Self {
+            origin: Some(origin),
+            items: BTreeMap::new(),
+        }
     }
 
     /// Add a theme.
@@ -106,7 +109,11 @@ impl MemoryRegistry {
 
 impl ThemeRegistry for MemoryRegistry {
     fn names(&self, kind: ThemeKind) -> Vec<String> {
-        self.items.keys().filter(|(k, _)| *k == kind).map(|(_, n)| n.clone()).collect()
+        self.items
+            .keys()
+            .filter(|(k, n)| *k == kind && !n.ends_with(".light") && !n.ends_with(".dark"))
+            .map(|(_, n)| n.clone())
+            .collect()
     }
 
     fn load(&self, kind: ThemeKind, name: &str) -> Result<ThemeFile, ThemeError> {
@@ -148,8 +155,14 @@ mod tests {
     fn user_wins_over_system() {
         let r = layered();
         let soft = r.load(ThemeKind::Style, "soft").unwrap();
-        assert_eq!((soft.origin, soft.text.as_str()), (Origin::User, "user-soft"));
-        assert_eq!(r.load(ThemeKind::Style, "admin").unwrap().origin, Origin::System);
+        assert_eq!(
+            (soft.origin, soft.text.as_str()),
+            (Origin::User, "user-soft")
+        );
+        assert_eq!(
+            r.load(ThemeKind::Style, "admin").unwrap().origin,
+            Origin::System
+        );
     }
 
     #[test]

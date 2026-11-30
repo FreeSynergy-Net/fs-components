@@ -14,6 +14,7 @@ rust-version = "1.89"
 blinc_animation = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }
 blinc_app = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0", default-features = false }
 blinc_cn = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }
+blinc_css = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }
 blinc_core = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }
 blinc_layout = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }
 blinc_noto_emoji = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.2", version = "0.6.0" }

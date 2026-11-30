@@ -1,0 +1,24 @@
+/* admin – the theme of the admin series: SAP Fiori (Horizon) measures and colours, as values only.
+ * Values: OpenUI5 sap_horizon / sap_horizon_dark (Apache-2.0, commit 4eafc4e193e5bdf485d8168dc74fcf1ffb9fc4bc) and SAP/theming-base-content;
+ * no files, fonts, logos, icons or marks of SAP are taken. Font: "72" is not free; Inter, Noto Sans (OFL).
+ * Source of the Ridge values: .scratch/woche-11-23/themes/css/ridge*.css. Not in the source, kept from admin.rs: line height 20, head 44,
+ * the field grounds (light white), shadows (one layer: a style has one shadow), content tint 250.
+ * Names: Blinc tokens where Blinc has one, ours are --fs-*. Read by theme_css.rs; names listed in theme_tokens.rs. */
+
+/* admin – dark */
+:root {
+    --background: #12171c;   /* ground */
+    --surface: #1d232a;   /* panel */
+    --input-bg: #161c22;   /* field */
+    --text-primary: #f5f6f7;   /* text */
+    --text-secondary: #8396a8;   /* text_weak */
+    --border: #a9b4be;   /* border */
+    --accent: #0070f2;   /* accent */
+    --text-link: #4db1ff;   /* accent_text */
+    --text-inverse: #ffffff;   /* on_accent */
+    --border-focus: #9ad3ff;   /* focus */
+    --accent-subtle: #222b35;   /* hover */
+    --selection: #1d2d3e;   /* selected */
+    --error: #fa6161;   /* error */
+    --success: #97dd40;   /* success */
+}

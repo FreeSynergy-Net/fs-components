@@ -1,0 +1,39 @@
+/* admin – the theme of the admin series: SAP Fiori (Horizon) measures and colours, as values only.
+ * Values: OpenUI5 sap_horizon / sap_horizon_dark (Apache-2.0, commit 4eafc4e193e5bdf485d8168dc74fcf1ffb9fc4bc) and SAP/theming-base-content;
+ * no files, fonts, logos, icons or marks of SAP are taken. Font: "72" is not free; Inter, Noto Sans (OFL).
+ * Source of the Ridge values: .scratch/woche-11-23/themes/css/ridge*.css. Not in the source, kept from admin.rs: line height 20, head 44,
+ * the field grounds (light white), shadows (one layer: a style has one shadow), content tint 250.
+ * Names: Blinc tokens where Blinc has one, ours are --fs-*. Read by theme_css.rs; names listed in theme_tokens.rs. */
+
+/* Measures, type, corners, effects, icons: both appearances */
+:root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 16px;
+    --space-4: 32px;
+    --space-6: 48px;
+    --fs-height-control: 36px;
+    --fs-height-control-dense: 26px;
+    --fs-height-row: 44px;
+    --fs-height-row-dense: 32px;
+    --fs-height-head: 44px;
+    --text-xs: 12px;
+    --text-base: 14px;
+    --fs-line-body: 20px;
+    --text-xl: 16px;
+    --text-2xl: 24px;
+    --fs-label-weight: 400;
+    --radius-default: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 12px;   /* sheets and the like; the corner of a dialog (8) is in the block tokens */
+    --fs-font-family: "Inter", "Noto Sans", "DejaVu Sans";
+    --fs-icon-stroke: 1.2;
+    --fs-icon-cap: butt;
+    --fs-icon-join: miter;
+    --fs-icon-size: 20px;
+    --fs-focus-width: 2px;
+    --fs-focus-offset: 2px;
+    --shadow-sm: 0 0 2px 0 #0d1f3340;
+    --shadow-lg: 0 8px 32px 0 #0d1f3340;
+    --fs-provenance: partial;
+}

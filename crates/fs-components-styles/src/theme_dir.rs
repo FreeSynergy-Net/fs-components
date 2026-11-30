@@ -1,0 +1,99 @@
+//! The folders themes live in: the system folder and the user's data folder.
+//!
+//! Pattern: Adapter (a folder of `<name>.css` files behind [`ThemeRegistry`]); [`default_registry`] puts the user's folder over the
+//! system's with [`Layered`]. Styles are `<name>.css` (+ `.light.css`, `.dark.css`) in `<folder>/`, icon sets in `<folder>/icons/`.
+//! The names of a folder are the files without `.light` and `.dark`; those two parts are loaded by their full name (`soft.light`).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::theme_registry::{Layered, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry};
+
+/// The system folder.
+pub const SYSTEM_DIR: &str = "/usr/share/freesynergy/themes";
+
+/// A folder of theme files.
+#[derive(Debug, Clone)]
+pub struct FolderRegistry {
+    root: PathBuf,
+    origin: Origin,
+}
+
+impl FolderRegistry {
+    /// The folder `root`, whose themes report `origin`.
+    pub fn new(root: impl Into<PathBuf>, origin: Origin) -> Self {
+        Self {
+            root: root.into(),
+            origin,
+        }
+    }
+
+    fn dir(&self, kind: ThemeKind) -> PathBuf {
+        match kind {
+            ThemeKind::Style => self.root.clone(),
+            ThemeKind::IconSet => self.root.join("icons"),
+        }
+    }
+}
+
+/// Is `name` a name that stays in its folder (no path, no hidden file)?
+fn plain(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\'])
+}
+
+impl ThemeRegistry for FolderRegistry {
+    fn names(&self, kind: ThemeKind) -> Vec<String> {
+        let Ok(entries) = fs::read_dir(self.dir(kind)) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(Result::ok)
+            .filter(|e| e.path().is_file())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter_map(|f| f.strip_suffix(".css").map(str::to_owned))
+            .filter(|n| plain(n) && !n.ends_with(".light") && !n.ends_with(".dark"))
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    fn load(&self, kind: ThemeKind, name: &str) -> Result<ThemeFile, ThemeError> {
+        if !plain(name) {
+            return Err(ThemeError::NotFound(name.to_owned()));
+        }
+        let path = self.dir(kind).join(format!("{name}.css"));
+        match fs::read_to_string(&path) {
+            Ok(text) => Ok(ThemeFile {
+                name: name.to_owned(),
+                origin: self.origin,
+                text,
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Err(ThemeError::NotFound(name.to_owned()))
+            }
+            Err(e) => Err(ThemeError::Unreadable(format!("{}: {e}", path.display()))),
+        }
+    }
+}
+
+/// The user's folder: `<data dir>/freesynergy/themes` (`$XDG_DATA_HOME` on Linux), `None` where the system has no data dir.
+pub fn user_dir() -> Option<PathBuf> {
+    dirs::data_dir().map(|d| d.join("freesynergy").join("themes"))
+}
+
+/// The registry of this machine: the user's folder over [`SYSTEM_DIR`].
+pub fn default_registry() -> Layered<FolderRegistry, FolderRegistry> {
+    registry_of(Path::new(SYSTEM_DIR), user_dir().unwrap_or_default())
+}
+
+/// A system folder and a user folder as one registry (the user's wins).
+pub fn registry_of(
+    system: &Path,
+    user: impl Into<PathBuf>,
+) -> Layered<FolderRegistry, FolderRegistry> {
+    Layered {
+        system: FolderRegistry::new(system, Origin::System),
+        user: FolderRegistry::new(user, Origin::User),
+    }
+}

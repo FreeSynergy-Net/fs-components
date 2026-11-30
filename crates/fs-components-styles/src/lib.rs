@@ -2,7 +2,7 @@
 //!
 //! A [`Style`] is plain data: spacing, heights, type, radii, colours (light and dark), effects (glass,
 //! backdrop, shadow, focus ring) and an icon set. Four are built in: Admin (SAP Fiori measures),
-//! Simple, Apple, Windows. No Blinc here: views in `fs-components-fields` and others read a style
+//! Simple, Apple, Windows. No Blinc widgets here (only `blinc_css`, which reads theme files): views in `fs-components-fields` and others read a style
 //! and turn it into elements. [`Style::demands`] lists what a style asks of the GUI engine, so each
 //! request can be measured.
 //!
@@ -30,7 +30,11 @@ mod glyph_names;
 mod icons;
 pub mod style;
 pub mod styles;
+pub mod theme_builtin;
+pub mod theme_css;
+pub mod theme_dir;
 pub mod theme_registry;
+pub mod theme_tokens;
 pub mod tokens;
 
 pub use color::Rgba;
@@ -41,8 +45,13 @@ pub use glyph::Glyph;
 pub use glyph_names::IconContext;
 pub use icons::{Cap, IconSet, Join};
 pub use style::{Builtin, Demand, Provenance, Style, StyleCatalog, StyleId, style};
+pub use theme_builtin::builtin_registry;
+pub use theme_css::{CssThemeError, read_from, read_style, unknown_tokens};
+pub use theme_dir::{FolderRegistry, default_registry, registry_of, user_dir};
+pub use theme_registry::{
+    Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry,
+};
 pub use tokens::{Heights, Palette, Radii, Spacing, Type};
-pub use theme_registry::{Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry};
 
 #[cfg(test)]
 mod tests;
