@@ -27,7 +27,7 @@ pub struct Grid {
     pub(super) width: f32,
     pub(super) headless: bool,
     state: Arc<Mutex<State>>,
-    live: Live,
+    pub(super) live: Live,
     pub(super) view: Arc<dyn CellView>,
     on_activate: Option<OnActivate>,
     on_enter: Option<OnActivate>,
@@ -250,6 +250,7 @@ impl Grid {
     pub(super) fn click(&self, row: &str, col: &str) {
         let told = {
             let mut state = self.slot();
+            state.focused = true;
             let at = (0..state.cols().len()).find(|&i| state.col_key(i) == col);
             let node = state.find(row);
             node.zip(at)
@@ -289,7 +290,7 @@ impl Grid {
             root = root.attr("aria-label", name);
         }
         bind_keys(
-            root.child(self.live.region("rows", move || inner.rows())),
+            self.track_focus(root.child(self.live.region("rows", move || inner.rows()))),
             Arc::new(move |event: KeyEvent| {
                 first.as_ref().is_some_and(|f| f(&event)) || keys.press(event)
             }),

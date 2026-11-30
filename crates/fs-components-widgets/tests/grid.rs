@@ -199,8 +199,8 @@ fn a_click_moves_the_cursor_to_the_cell_and_activates_it_and_the_current_class_f
     let g = grid(&log);
     let mut tree = show(&g);
     assert!(
-        has(&tree, "gr-cell-r0-name", "fs-grid-cell-current"),
-        "the cursor starts on the first cell"
+        !has(&tree, "gr-cell-r0-name", "fs-grid-cell-current"),
+        "nobody uses the grid yet: no cell is marked"
     );
     assert!(!has(&tree, "gr-cell-r2-kind", "fs-grid-cell-current"));
     let mut input = Input::new();
@@ -212,4 +212,32 @@ fn a_click_moves_the_cursor_to_the_cell_and_activates_it_and_the_current_class_f
         !has(&tree, "gr-cell-r0-name", "fs-grid-cell-current"),
         "only one cell has the mark"
     );
+}
+
+/// Mutant: the mark is drawn whether the grid has the keyboard or not (the frame on the first cell of a grid nobody uses).
+#[test]
+fn the_cursor_cell_is_marked_only_while_the_grid_has_the_keyboard() {
+    let _g = serial();
+    let log = Log::default();
+    let g = grid(&log);
+    let mut tree = show(&g);
+    let mut input = Input::new();
+    for id in ["gr-cell-r0-name", "gr-cell-r0-size", "gr-cell-r2-kind"] {
+        assert!(!has(&tree, id, "fs-grid-cell-current"), "{id}: not focused");
+    }
+    input.focus_events(&mut tree, "gr", true);
+    frame(&mut tree, 600.0, 400.0);
+    assert!(has(&tree, "gr-cell-r0-name", "fs-grid-cell-current"));
+    assert!(!has(&tree, "gr-cell-r2-kind", "fs-grid-cell-current"));
+    input.key(&mut tree, 40); // Down
+    input.key(&mut tree, 40);
+    frame(&mut tree, 600.0, 400.0);
+    assert!(has(&tree, "gr-cell-r2-name", "fs-grid-cell-current"));
+    assert!(
+        !has(&tree, "gr-cell-r0-name", "fs-grid-cell-current"),
+        "exactly the cell of the cursor"
+    );
+    input.focus_events(&mut tree, "gr", false);
+    frame(&mut tree, 600.0, 400.0);
+    assert!(!has(&tree, "gr-cell-r2-name", "fs-grid-cell-current"));
 }

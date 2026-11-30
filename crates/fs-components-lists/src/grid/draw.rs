@@ -33,6 +33,7 @@ struct Snap {
     cursor: (usize, usize),
     tree: bool,
     inside: bool,
+    focused: bool,
 }
 
 impl Snap {
@@ -57,6 +58,7 @@ impl Snap {
             cursor: state.cursor(),
             tree: state.is_tree(),
             inside: state.inside(),
+            focused: state.focused(),
         }
     }
 }
@@ -129,7 +131,7 @@ impl Grid {
     fn cell(&self, snap: &Snap, row: &RowSnap, index: usize, c: usize) -> Div {
         let col = &snap.cols[c].key;
         let key = &row.key;
-        let current = snap.cursor == (index, c);
+        let current = snap.cursor == (index, c) && (snap.focused || snap.inside);
         let words = row.cells.get(c).cloned().unwrap_or_default();
         let mut cell = div()
             .id(self.cell_id(key, col))

@@ -133,6 +133,8 @@ pub struct Shown {
 }
 
 /// The columns, the rows and the cursor.
+// Four independent facts of the grid (tree, holds, inside, focused), not a state machine in disguise.
+#[allow(clippy::struct_excessive_bools)]
 pub struct State {
     pub(super) cols: Vec<Column>,
     pub(super) nodes: Vec<Node>,
@@ -144,6 +146,8 @@ pub struct State {
     pub(super) want: usize,
     pub(super) holds: bool,
     pub(super) inside: bool,
+    /// Whether the grid has the keyboard (or was clicked): only then the cursor cell is marked.
+    pub(super) focused: bool,
 }
 
 impl State {
@@ -159,6 +163,7 @@ impl State {
             want: 0,
             holds: false,
             inside: false,
+            focused: false,
         };
         s.roots = rows.iter().map(|r| s.add(r, None)).collect();
         s
@@ -196,6 +201,11 @@ impl State {
     /// Whether the cells hold elements.
     pub fn holds(&self) -> bool {
         self.holds
+    }
+
+    /// Whether the grid has the keyboard.
+    pub fn focused(&self) -> bool {
+        self.focused
     }
 
     /// Whether the keys are inside the cell under the cursor.

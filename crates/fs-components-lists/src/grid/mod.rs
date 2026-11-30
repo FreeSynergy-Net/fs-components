@@ -17,6 +17,7 @@
 mod cell;
 mod cursor;
 mod draw;
+mod focus;
 pub mod form_view;
 mod hold;
 mod model;
