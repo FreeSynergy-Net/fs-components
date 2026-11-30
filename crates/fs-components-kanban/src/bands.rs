@@ -2,7 +2,7 @@
 //!
 //! Pattern: Adapter (the state and the plan of the host in, `Lane`s out; the pure rule is `swimlanes::lanes_of`).
 //! Every lane the host named is drawn, empty or not; a lane that only the cards name (no head) is drawn too, at the end; cards that
-//! stand in no lane are drawn in a last lane "without lane". Nothing is hidden. The name is the text of the host (`LaneHead::label`).
+//! stand in no lane are drawn in a last lane "without lane" (always drawn, empty or not: it is where a card is taken out of its lane). Nothing is hidden. The name is the text of the host (`LaneHead::label`).
 
 use crate::bench::BoardBench;
 use crate::state::BoardState;
@@ -31,14 +31,13 @@ pub(crate) fn bands(
         .filter(|c| lanes.iter().all(|l| !l.cards.contains(&c.key)))
         .map(|c| c.key.clone())
         .collect();
-    if !loose.is_empty() {
-        lanes.push(Lane {
-            key: NONE_KEY.into(),
-            label: none_label.into(),
-            headed: false,
-            cards: loose,
-        });
-    }
+    // Always there (also empty): it is the place to take a card out of its lane, so a board whose cards all stand in lanes still has it.
+    lanes.push(Lane {
+        key: NONE_KEY.into(),
+        label: none_label.into(),
+        headed: false,
+        cards: loose,
+    });
     lanes
 }
 
