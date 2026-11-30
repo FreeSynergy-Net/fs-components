@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use common::{Input, attr, layout_with, serial};
 use fs_components_core::form_read::{FormInput, FormRow};
-use fs_components_core::form_view::{DrawCtx, FormView};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::{FormWrite, WriteArg, WriteDone, WriteRefused, WriteValue};
 use fs_components_core::keys::Key;
 use fs_components_core::states::Load;

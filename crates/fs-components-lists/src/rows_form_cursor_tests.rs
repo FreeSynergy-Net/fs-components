@@ -2,7 +2,7 @@
 //!
 //! Pattern: Test double – fixed rows stand in for the module; the contract is `Mounted::refresh` of fs-components-core.
 
-use fs_components_core::form_view::FormView;
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::keys::Key;
 
 use crate::grid::form_view::{View, keep_cursor};

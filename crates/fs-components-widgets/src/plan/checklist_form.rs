@@ -5,7 +5,7 @@
 //! host (`task.group.<name>`), the module's name for it is the fallback.
 
 use fs_components_core::form_read::{FormInput, FormRow};
-use fs_components_core::form_view::said_or;
+use fs_components_core::form_view::prelude::*;
 
 use super::chip::{Chip, Tone};
 use super::line::{TaskLine, Tick};

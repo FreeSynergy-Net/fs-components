@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use common::{background, draw, ink, serial, set_dark};
 use fs_components_core::form_read::{ChannelInfo, FieldInfo, FormInput, FormRow};
-use fs_components_core::form_view::{DrawCtx, FormView};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::NoWrite;
 use fs_components_core::states::Load;
 use fs_components_styles::StyleId;

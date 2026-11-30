@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::SourceError;
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::{FormInput, FormRow};
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 
 use fs_components_widgets::detail_page::form_view::{Head, heads, section};
 use fs_components_widgets::row_commands::FireRow;

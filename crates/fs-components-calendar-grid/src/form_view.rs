@@ -12,7 +12,7 @@ pub use crate::calendar_core::partial_notice;
 use crate::calendar_core::{BarEntry, BarsRead, Day, read_bars, today};
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::keys::Key;
 use fs_components_fields::{Look, Say};
 

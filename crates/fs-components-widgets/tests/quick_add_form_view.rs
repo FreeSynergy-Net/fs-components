@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use common::{Input, attr, background, draw, ink, layout_with, serial, set_dark};
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::{
     FormWrite, NoWrite, WriteArg, WriteDone, WriteRefused, WriteValue,
 };

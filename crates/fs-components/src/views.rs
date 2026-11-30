@@ -3,7 +3,7 @@
 //!
 //! Pattern: Registry by an explicit function (no `inventory`, no linker section: a crate nobody names is not linked anyway).
 
-use fs_components_core::form_view::FormView;
+use fs_components_core::form_view::prelude::*;
 
 /// Every component that draws a form, one view each, in no special order.
 #[must_use]
