@@ -36,7 +36,7 @@ fn edit_asks_first_with_the_values_of_the_record_and_fires_answered() {
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].starts_with("task.edit t1 answered=true"), "{log:?}");
     assert!(
-        log[0].contains("\"name\""),
+        log[0].contains("\"title\""),
         "the prefilled value is sent: {log:?}"
     );
     assert!(!r.h.has("ask-ok"), "the dialog is done");
