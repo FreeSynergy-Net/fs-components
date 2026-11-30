@@ -4,7 +4,8 @@
 //!
 //! Pattern: Integration tests over Blinc's tree, router and overlay stack as the window drives them (see `menu_common`).
 //!
-//! Mutants (each makes a test here red): a locked line runs (`a_locked_line_shows_its_reason_and_never_runs`); the reader is told
+//! Mutants (each makes a test here red; the words are in the unit tests of `src/overlays.rs`: no "..." at a line with fields, the reason
+//! as the code and not the said sentence): a locked line runs (`a_locked_line_shows_its_reason_and_never_runs`); the reader is told
 //! before the menu is closed (`a_chosen_line_closes_the_menu_and_reports_the_entry`); the focus is not given back
 //! (`the_focus_goes_back_to_the_opener_on_every_way_out`); `at` is ignored (`it_opens_at_the_point_of_the_request`); the old menu
 //! stays (`a_second_menu_replaces_the_first`).
@@ -74,7 +75,7 @@ fn it_opens_at_the_point_of_the_request() {
     );
     assert!(left + wide <= 800.0 && top + high <= 500.0);
     assert!(ov.is_open());
-    // The word with fields ends in "..." and says so; the plain line does not.
+    // Both lines are there (the words, with and without the closing "...", are checked in the unit tests of `overlays.rs`).
     assert!(r.h.has("fs-app-menu-entry-task.edit") && r.h.has("fs-app-menu-entry-task.done"));
 }
 
@@ -117,6 +118,11 @@ fn a_locked_line_shows_its_reason_and_never_runs() {
         r.h.attr("fs-app-menu-entry-task.delete", "aria-disabled")
             .as_deref(),
         Some("true")
+    );
+    // the reason is the tooltip of the line, reachable by the keyboard too (`aria-describedby` names the bubble)
+    assert!(
+        r.h.has("fs-app-menu-entry-task.delete-why-bubble"),
+        "the reason is there"
     );
 }
 
