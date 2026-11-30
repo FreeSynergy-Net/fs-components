@@ -11,6 +11,9 @@
 //!
 //! Pattern: Port (trait) with a Null object (`NoWrite`: nothing may be written).
 
+use crate::ask::CommandAsk;
+use crate::menu::MenuLine;
+
 /// One value of an argument. The kinds are those of the form channels (`text`, `number`, `flag`, `time`, `reference`).
 #[derive(Clone, Debug, PartialEq)]
 pub enum WriteValue {
@@ -95,6 +98,8 @@ pub struct Gesture<'a> {
     pub trigger: &'a str,
     /// The name of the entry of the context menu; only for the trigger `menu`, `None` for every other trigger.
     pub entry: Option<&'a str>,
+    /// The reader already answered the dialog of this command (confirmed, or filled the fields; the values come as args).
+    pub answered: bool,
 }
 
 impl<'a> Gesture<'a> {
@@ -104,6 +109,7 @@ impl<'a> Gesture<'a> {
         Self {
             trigger,
             entry: None,
+            answered: false,
         }
     }
 
@@ -113,7 +119,15 @@ impl<'a> Gesture<'a> {
         Self {
             trigger: trigger::MENU,
             entry: Some(entry),
+            answered: false,
         }
+    }
+
+    /// The same gesture after the reader answered the dialog of its command.
+    #[must_use]
+    pub const fn answered(mut self) -> Self {
+        self.answered = true;
+        self
     }
 }
 
@@ -186,6 +200,27 @@ pub trait FormWrite: Send + Sync {
     /// default is no line: the host has no menu for the record (the component's own menu, if any, stays).
     fn menu_entries(&self, _record: Option<&str>) -> Vec<String> {
         Vec::new()
+    }
+
+    /// The lines of the context menu of `record` with their words, locks and what each asks first. The default turns the names of
+    /// [`FormWrite::menu_entries`] into plain lines (word = name, not locked, asks nothing), so no adapter breaks.
+    fn menu_lines(&self, record: Option<&str>) -> Vec<MenuLine> {
+        self.menu_entries(record)
+            .into_iter()
+            .map(MenuLine::plain)
+            .collect()
+    }
+
+    /// What the gesture asks of the reader first; `Ok(None)` = it runs at once (the default, so nothing changes for old hosts).
+    ///
+    /// # Errors
+    /// The reason as a code, when the gesture may not be used now.
+    fn ask_of(
+        &self,
+        _gesture: Gesture<'_>,
+        _record: Option<&str>,
+    ) -> Result<Option<CommandAsk>, WriteRefused> {
+        Ok(None)
     }
 
     /// The gesture happened for `record` with `args` (named as the `args` of the slot in the contract). The host finds the
