@@ -181,6 +181,17 @@ impl Rig {
         self.h.rebuild();
         self.h.settle();
     }
+    /// Click into the part `id` and type `text`, one character per frame, as a keyboard does.
+    pub fn type_into(&mut self, id: &str, text: &str) {
+        self.h.click(id);
+        for ch in text.chars() {
+            self.h
+                .tree
+                .broadcast_text_input_event(ch, false, false, false, false);
+            self.h.frame();
+        }
+    }
+
     pub fn logged(&self) -> Vec<String> {
         self.log.lock().unwrap().clone()
     }

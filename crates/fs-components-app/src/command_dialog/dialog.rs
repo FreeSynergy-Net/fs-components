@@ -107,8 +107,11 @@ impl CommandDialog {
         if !self.groups.problems().is_empty() {
             return false;
         }
-        if let Some(handler) = &self.on_submit
-            && let Err(refused) = handler(self.groups.values())
+        let args = self.groups.values();
+        // An edit the reader did not change closes without writing (nothing to send, no call of the host).
+        let unchanged = args.is_empty() && self.groups.prefilled();
+        if let (false, Some(handler)) = (unchanged, &self.on_submit)
+            && let Err(refused) = handler(args)
         {
             self.groups.refuse(&refused);
             return false;

@@ -63,6 +63,7 @@ fn a_refusal_at_a_field_keeps_the_dialog_open() {
             field: Some("name".to_owned()),
             reason: "name-taken".to_owned(),
         });
+        r.type_into("ask-f-name-0", "!"); // a refusal needs something to send: an edit nobody changed sends nothing
         r.h.click("ask-ok");
         assert!(r.h.has("ask-f-name-problem"));
         shoot(&r, "refused", style);
