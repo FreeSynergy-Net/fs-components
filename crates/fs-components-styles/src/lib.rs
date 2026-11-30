@@ -30,6 +30,7 @@ mod glyph_names;
 mod icons;
 pub mod style;
 pub mod styles;
+pub mod theme_registry;
 pub mod tokens;
 
 pub use color::Rgba;
@@ -41,6 +42,7 @@ pub use glyph_names::IconContext;
 pub use icons::{Cap, IconSet, Join};
 pub use style::{Builtin, Demand, Provenance, Style, StyleCatalog, StyleId, style};
 pub use tokens::{Heights, Palette, Radii, Spacing, Type};
+pub use theme_registry::{Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry};
 
 #[cfg(test)]
 mod tests;
