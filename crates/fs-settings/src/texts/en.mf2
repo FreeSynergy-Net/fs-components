@@ -11,10 +11,12 @@ setting-label-fs-shell-refresh-ms = Check for changes every (ms)
 setting-about-fs-shell-refresh-ms = How often the program looks for changed settings while a window is open.
 setting-label-fs-shell-week-start = First day of the week
 setting-about-fs-shell-week-start = Auto follows the region of the language; or choose the day the week starts on (mon, tue, wed, thu, fri, sat, sun).
+setting-label-fs-time-zone = Time zone
+setting-about-fs-time-zone = Your time zone (for example Europe/Berlin). New appointments are created in it. Without a choice the zone of this computer is used.
 setting-label-fs-mcp-enabled = AI entry (local) open
 setting-about-fs-mcp-enabled = Opens the local entry through which an AI can connect to this computer. This is no right for an AI: who may take part is decided in the access settings. A program that runs as you on this computer is not stopped by this switch.
 setting-error-reason-missing = Locking or unlocking {$key} needs a reason.
-# the codes of SettingCode (32): one message per code, `setting-error-<code>`; the placeholders are its parameters
+# the codes of SettingCode (34): one message per code, `setting-error-<code>`; the placeholders are its parameters
 setting-error-key-invalid = The name {$key} is not a valid setting key.
 setting-error-program-invalid = The program name {$program} is not valid.
 setting-error-duplicate-key = The setting {$key} is declared twice.
@@ -24,6 +26,7 @@ setting-error-wrong-type = The value of {$key} in the layer {$layer} has the wro
 setting-error-out-of-range = The value of {$key} in the layer {$layer} is out of range.
 setting-error-unknown-choice = The value of {$key} in the layer {$layer} is not one of the choices.
 setting-error-bad-language = The value of {$key} in the layer {$layer} is not a valid language tag.
+setting-error-bad-zone = The value of {$key} in the layer {$layer} is not a known time zone name.
 setting-error-text-too-long = The text of {$key} in the layer {$layer} is too long.
 setting-error-locked = {$key} is locked by {$by}: {$reason}
 setting-error-lock-refused = The lock on {$key} holds nothing, because its value does not fit.

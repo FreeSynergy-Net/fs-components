@@ -60,7 +60,8 @@ fn k5_shell_declarations() {
             "fs.look.scheme",
             "fs.shell.frontend",
             "fs.shell.refresh-ms",
-            "fs.shell.week-start"
+            "fs.shell.week-start",
+            "fs.time.zone"
         ]
     );
     assert_eq!(

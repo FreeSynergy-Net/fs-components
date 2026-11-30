@@ -83,7 +83,7 @@ pub use profile_name::{ProfileCode, ProfileName, ProfileRef};
 pub use resolve::{Effective, Sources, resolve};
 pub use settings::{Change, OnChange, Settings};
 pub use standard::{
-    FRONTEND, LANGUAGE, REFRESH, SCHEME, STYLE, ShellSettings, WEEK_START, person_choice,
+    FRONTEND, LANGUAGE, REFRESH, SCHEME, STYLE, ShellSettings, WEEK_START, ZONE, person_choice,
 };
 pub use store::{
     Health, IndexFn, Instance, NoSystem, SettingsStore, Snapshot, Stamp, SystemSource,
