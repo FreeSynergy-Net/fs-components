@@ -35,7 +35,7 @@ fn overlays() -> BlincOverlays {
 fn lines() -> Vec<MenuLine> {
     let line = |entry: &str, label: &str| {
         let mut l = MenuLine::plain(entry.to_owned());
-        l.label = label.to_owned();
+        label.clone_into(&mut l.label);
         l
     };
     vec![
@@ -67,9 +67,12 @@ fn it_opens_at_the_point_of_the_request() {
     let (ov, chosen) = (overlays(), Arc::new(Mutex::new(Vec::new())));
     ov.open_menu(request((300.0, 200.0), &chosen));
     r.h.frame();
-    let (x, y, w, h) = r.h.bounds(PANEL);
-    assert!(near(x, 300.0) && near(y, 200.0), "panel at {x},{y}");
-    assert!(x + w <= 800.0 && y + h <= 500.0);
+    let (left, top, wide, high) = r.h.bounds(PANEL);
+    assert!(
+        near(left, 300.0) && near(top, 200.0),
+        "panel at {left},{top}"
+    );
+    assert!(left + wide <= 800.0 && top + high <= 500.0);
     assert!(ov.is_open());
     // The word with fields ends in "..." and says so; the plain line does not.
     assert!(r.h.has("fs-app-menu-entry-task.edit") && r.h.has("fs-app-menu-entry-task.done"));
@@ -81,10 +84,10 @@ fn near_the_edge_it_stays_inside_the_window() {
     let (ov, chosen) = (overlays(), Arc::new(Mutex::new(Vec::new())));
     ov.open_menu(request((790.0, 490.0), &chosen));
     r.h.frame();
-    let (x, y, w, h) = r.h.bounds(PANEL);
+    let (left, top, wide, high) = r.h.bounds(PANEL);
     assert!(
-        x >= 0.0 && y >= 0.0 && x + w <= 800.0 + 1.5 && y + h <= 500.0 + 1.5,
-        "{x},{y},{w},{h}"
+        left >= 0.0 && top >= 0.0 && left + wide <= 801.5 && top + high <= 501.5,
+        "{left},{top},{wide},{high}"
     );
 }
 
@@ -160,7 +163,7 @@ fn the_focus_goes_back_to_the_opener_on_every_way_out() {
         let given = Arc::new(Mutex::new(Vec::<String>::new()));
         let record = Arc::clone(&given);
         let ov = overlays().with_focus(Arc::new(move |id| {
-            record.lock().unwrap().push(id.to_owned())
+            record.lock().unwrap().push(id.to_owned());
         }));
         let chosen = Arc::new(Mutex::new(Vec::new()));
         ov.open_menu(request((200.0, 100.0), &chosen));

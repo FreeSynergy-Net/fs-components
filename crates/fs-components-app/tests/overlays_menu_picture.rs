@@ -33,7 +33,7 @@ fn scheme() -> &'static str {
 
 fn line(entry: &str, label: &str) -> MenuLine {
     let mut l = MenuLine::plain(entry.to_owned());
-    l.label = label.to_owned();
+    label.clone_into(&mut l.label);
     l
 }
 
