@@ -1351,6 +1351,7 @@ dependencies = [
  "fs-components-form",
  "fs-components-kanban",
  "fs-components-mf2",
+ "fs-components-primitives",
  "fs-components-render",
  "fs-components-replay",
  "fs-components-styles",
