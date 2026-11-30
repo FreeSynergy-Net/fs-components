@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   check:
-    uses: FreeSynergy-Net/fs-release/.github/workflows/check.yml@b71b39f61ffc812bb93e2dcf906ecf0bbb44bb2a
+    uses: FreeSynergy-Net/fs-release/.github/workflows/check.yml@c629b3090cee8905602cceb3df828ad3a15061fa
     with:
       # Software Vulkan (lavapipe) and the fonts the width tests measure with (input of the shared check workflow, fs-release v0.0.4)
       software-gpu: true
