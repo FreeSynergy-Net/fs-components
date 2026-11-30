@@ -9,9 +9,10 @@ use std::{
 
 /// The real test sets: `FS_SOUNDS_DIR`, else `fs-sounds` next to the clone directory (`<clones>/fs-sounds`); `None` if absent (CI).
 fn real_dir() -> Option<PathBuf> {
-    let p = std::env::var_os("FS_SOUNDS_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fs-sounds"));
+    let p = std::env::var_os("FS_SOUNDS_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fs-sounds"),
+        PathBuf::from,
+    );
     p.join("fs-arcade/index.theme").exists().then_some(p)
 }
 

@@ -52,6 +52,7 @@ impl<'a> SoundLookup<'a> {
     }
 
     /// Finds `name` in `theme` (and its parents); the order is that of the spec pseudocode: per theme, profile, directory, name (full, then cut at the last `-`), extension.
+    #[must_use]
     pub fn find(&self, name: &str, theme: &str) -> Lookup {
         if !safe(name) {
             return Lookup::NotFound;
@@ -109,6 +110,7 @@ fn safe(n: &str) -> bool {
 
 impl Lookup {
     /// The path of the found file; `None` for `Disabled` and `NotFound`.
+    #[must_use]
     pub fn path(&self) -> Option<&std::path::Path> {
         match self {
             Lookup::Found { path, .. } => Some(path),
