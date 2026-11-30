@@ -35,8 +35,9 @@ impl WriteEvents {
     }
 }
 
-/// The arguments of `quick-add` for a free `slot`: a day cell or the all-day row is one whole day (the end is the day after, as RFC 5545
-/// counts), a time slot an hour from the minute clicked.
+/// The arguments of `quick-add` for a free `slot`: a day cell or the all-day row is one whole day; `end` is that same day, the LAST day
+/// (inclusive), as the reader of `bars-in-time` takes a date `end` (`calendar_core::bars`: it adds the day itself), so what is written reads
+/// back as the day clicked. A time slot is an hour from the minute clicked.
 pub fn preset(slot: Slot) -> Vec<WriteArg> {
     let arg = |name: &str, value: WriteValue| WriteArg {
         name: name.to_owned(),
@@ -45,7 +46,7 @@ pub fn preset(slot: Slot) -> Vec<WriteArg> {
     match slot.minute {
         None => vec![
             arg("start", WriteValue::Time(slot.day.to_string())),
-            arg("end", WriteValue::Time(slot.day.add_days(1).to_string())),
+            arg("end", WriteValue::Time(slot.day.to_string())),
             arg("all-day", WriteValue::Flag(true)),
         ],
         Some(from) => {

@@ -41,6 +41,16 @@ fn refused_at(refused: WriteRefused) -> AskRefused {
     }
 }
 
+/// The names of the fields of `items`, groups opened.
+fn names(items: &[AskItem], out: &mut Vec<String>) {
+    for item in items {
+        match item {
+            AskItem::Group(group) => names(&group.items, out),
+            AskItem::Field(field) => out.push(field.name.clone()),
+        }
+    }
+}
+
 /// Start the fields of `items` that carry the name of an argument of `preset` with its value (a date field takes the day of a date and
 /// time).
 fn prefill(items: &mut [AskItem], preset: &[WriteArg]) {
@@ -139,11 +149,20 @@ impl Flow {
             }
             Ok(Some(mut ask)) => {
                 prefill(&mut ask.items, preset);
+                // an argument of the slot that no field of the question carries goes out with the answer (the day clicked is never lost)
+                let mut asked = Vec::new();
+                names(&ask.items, &mut asked);
+                let rest: Vec<WriteArg> = preset
+                    .iter()
+                    .filter(|a| !asked.contains(&a.name))
+                    .cloned()
+                    .collect();
                 let flow = self.clone();
                 self.overlays.ask(AskRequest {
                     origin: origin.to_owned(),
                     ask,
-                    on_submit: Arc::new(move |args| {
+                    on_submit: Arc::new(move |mut args| {
+                        args.extend(rest.iter().cloned());
                         flow.write
                             .fire(gesture.answered(), None, &args)
                             .map(drop)

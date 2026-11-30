@@ -33,7 +33,7 @@ use fs_components_words::Locale;
 
 type Log = Arc<Mutex<Vec<String>>>;
 
-struct Host(Log);
+struct Host(Log, bool);
 
 impl FormWrite for Host {
     fn can(&self, _c: &str, _r: Option<&str>) -> bool {
@@ -60,12 +60,16 @@ impl FormWrite for Host {
         Ok(
             (g.trigger == "quick-add" && !g.answered).then(|| CommandAsk {
                 title: "New event".to_owned(),
-                items: vec![
-                    field("label", AskKind::Text, "Title"),
-                    field("start", AskKind::Date, "Start"),
-                    field("end", AskKind::Date, "End"),
-                    field("all-day", AskKind::Flag, "All day"),
-                ],
+                items: if self.1 {
+                    vec![field("label", AskKind::Text, "Title")]
+                } else {
+                    vec![
+                        field("label", AskKind::Text, "Title"),
+                        field("start", AskKind::Date, "Start"),
+                        field("end", AskKind::Date, "End"),
+                        field("all-day", AskKind::Flag, "All day"),
+                    ]
+                },
                 confirm: None,
             }),
         )
@@ -76,7 +80,10 @@ impl FormWrite for Host {
         r: Option<&str>,
         a: &[WriteArg],
     ) -> Result<WriteDone, WriteRefused> {
-        let names: Vec<_> = a.iter().map(|x| x.name.as_str()).collect();
+        let names: Vec<String> = a
+            .iter()
+            .map(|x| format!("{}={:?}", x.name, x.value))
+            .collect();
         self.0.lock().unwrap().push(format!(
             "{} {} {} answered={} {names:?}",
             g.trigger,
@@ -122,6 +129,11 @@ struct Rig {
 }
 
 fn rig(style: StyleId, dark: bool) -> Rig {
+    rig_with(style, dark, false)
+}
+
+/// `title_only`: the host asks for the title alone (no field for the day).
+fn rig_with(style: StyleId, dark: bool, title_only: bool) -> Rig {
     let log = Log::default();
     let overlays = BlincOverlays::new(Arc::new(|k: &str| k.to_owned())).with_dialogs(
         AskEnv::new(Look::new(style, dark))
@@ -133,7 +145,7 @@ fn rig(style: StyleId, dark: bool) -> Rig {
         (style, dark),
         Arc::new(|k: &str| k.to_owned()),
         Locale::english(),
-        Arc::new(Host(Arc::clone(&log))),
+        Arc::new(Host(Arc::clone(&log), title_only)),
         Arc::new(input),
     )
     .with_overlays(Arc::new(overlays));
@@ -185,11 +197,38 @@ fn a_click_on_a_free_day_asks_with_the_day() {
     r.h.click("ask-ok");
     assert_eq!(
         *r.log.lock().unwrap(),
-        [r#"quick-add - - answered=true ["label", "start", "end", "all-day"]"#.to_owned()],
-        "the day clicked went out as start and end with the title"
+        [sent_by_quick_add()],
+        "the day clicked went out as start and end (the SAME day: the last day, as the reader takes it) with the title"
     );
 }
 
+/// What the host must hear after "Dentist" was typed on Friday 13 November.
+fn sent_by_quick_add() -> String {
+    format!(
+        "quick-add - - answered=true {:?}",
+        [
+            "label=Text(\"Dentist\")",
+            "start=Time(\"2026-11-13\")",
+            "end=Time(\"2026-11-13\")",
+            "all-day=Flag(true)"
+        ]
+    )
+}
+
+#[test]
+fn the_day_clicked_goes_out_even_when_the_host_asks_for_the_title_alone() {
+    let mut r = rig_with(StyleId::Admin, false, true);
+    r.h.click("cal-cell-18");
+    r.h.settle();
+    r.h.click("ask-f-label-0");
+    for ch in "Dentist".chars() {
+        r.h.tree
+            .broadcast_text_input_event(ch, false, false, false, false);
+        r.h.frame();
+    }
+    r.h.click("ask-ok");
+    assert_eq!(*r.log.lock().unwrap(), [sent_by_quick_add()]);
+}
 #[test]
 fn a_click_on_an_item_activates_it_and_a_right_click_opens_the_menu_of_the_host() {
     let mut r = rig(StyleId::Admin, false);

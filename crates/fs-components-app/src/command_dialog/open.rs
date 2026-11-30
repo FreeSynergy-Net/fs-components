@@ -20,7 +20,7 @@ use super::dialog::CommandDialog;
 use super::env::Env;
 
 /// The width of the dialog; the style's dialog width is a variable of the sheet, the overlay needs a number.
-const WIDTH: f32 = 620.0;
+const WIDTH: f32 = 700.0;
 /// The room that stays free at the sides of a window narrower than the dialog.
 const MARGIN: f32 = 32.0;
 

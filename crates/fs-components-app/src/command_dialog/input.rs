@@ -87,7 +87,7 @@ impl ValueInput {
     ) -> Self {
         let text = initial.map(text_of).unwrap_or_default();
         let field = |kind: Kind, parse: Parse| {
-            let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say))
+            let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say, label))
                 .value(&text)
                 .name(id);
             (Body::Field(input), parse)
@@ -218,11 +218,14 @@ impl ValueInput {
 
 /// The `Say` of a field input: the caption `field.<type>` is left empty, the dialog draws the word of the field itself (once, also when
 /// the field repeats).
-fn quiet(base: &Arc<dyn Say>) -> Arc<dyn Say> {
-    let base = Arc::clone(base);
+fn quiet(base: &Arc<dyn Say>, label: &str) -> Arc<dyn Say> {
+    let (base, label) = (Arc::clone(base), label.to_owned());
     Arc::new(move |key: &str| {
         if key.starts_with("field.") {
             String::new()
+        } else if key == "label.flag.flag" {
+            // the switch of a yes/no field says the word of the field (the host has no sentence for the key of the kind)
+            label.clone()
         } else {
             base.say(key)
         }

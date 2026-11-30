@@ -104,14 +104,19 @@ fn the_parts_of_an_address_and_an_email_keep_their_room() {
         ],
         confirm: None,
     };
-    let r = rig(ask, StyleId::Admin, false, SIZE);
-    for part in ["postcode", "region", "country", "locality"] {
-        let (_, _, w, _) = r.h.bounds(&format!("ask-f-address-0-{part}"));
-        assert!(w >= 70.0, "{part} is {w} px wide: its word does not fit");
-    }
-    for part in ["local", "domain"] {
-        let (_, _, w, _) = r.h.bounds(&format!("ask-f-email-0-{part}"));
-        assert!(w >= 120.0, "{part} is {w} px wide: an address does not fit");
+    for style in [StyleId::Admin, StyleId::Simple] {
+        let r = rig(ask.clone(), style, false, SIZE);
+        for part in ["street", "postcode", "region", "country", "locality"] {
+            let (_, _, w, _) = r.h.bounds(&format!("ask-f-address-0-{part}"));
+            assert!(
+                w >= 85.0,
+                "{style:?} {part} is {w} px wide: its word does not fit"
+            );
+        }
+        for part in ["local", "domain"] {
+            let (_, _, w, _) = r.h.bounds(&format!("ask-f-email-0-{part}"));
+            assert!(w >= 120.0, "{part} is {w} px wide: an address does not fit");
+        }
     }
 }
 
