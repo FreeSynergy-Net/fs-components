@@ -1,19 +1,49 @@
 //! Themes found by name in folders: the interface only (reader and folders follow).
 //!
-//! Pattern: Registry + Adapter — [`ThemeRegistry`] is the registry (list names, load by name); a folder reader and the
+//! Pattern: Registry + Adapter, generic over the kind of resource ([`ThemeKind`]; no copy per kind) — [`ThemeRegistry`] is the registry (list names, load by name); a folder reader and the
 //! test fake are adapters behind it, [`Layered`] puts a user source over a system source. Why: a theme is only CSS text
 //! (no icons, no font), found by its name in the system folder (`/usr/share/freesynergy/themes/`) and the user's data
 //! folder; the user's file wins. The text becomes a `Style` in a later step (Blinc's CSS parser, no parser of ours).
 
 use std::collections::BTreeMap;
 
-/// What a name stands for: a style (CSS) or an icon set.
+/// What a name stands for: one registry interface for every kind of resource (no copy per kind). Only `Style` and `IconSet` are
+/// built; `Font`, `Motion` and `Sound` are known to the interface and are empty until something is installed.
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ThemeKind {
     /// A style: tokens and effects as CSS variables.
     Style,
     /// An icon set, chosen by its name like a style.
     IconSet,
+    /// A font (not a part of a style).
+    Font,
+    /// Animations (motion).
+    Motion,
+    /// Sounds.
+    Sound,
+}
+
+impl ThemeKind {
+    /// All kinds.
+    pub const ALL: [ThemeKind; 5] = [
+        Self::Style,
+        Self::IconSet,
+        Self::Font,
+        Self::Motion,
+        Self::Sound,
+    ];
+
+    /// The folder of this kind below a theme folder; the one place of this mapping (`""`: the root, where the style files lie).
+    pub const fn folder(self) -> &'static str {
+        match self {
+            Self::Style => "",
+            Self::IconSet => "icons",
+            Self::Font => "fonts",
+            Self::Motion => "motion",
+            Self::Sound => "sound",
+        }
+    }
 }
 
 /// Which folder a theme came from.
@@ -51,7 +81,7 @@ pub(crate) fn is_part(name: &str) -> bool {
         .is_some_and(|(_, end)| end == "light" || end == "dark")
 }
 
-/// Pattern: Registry + Adapter – something that lists theme names and loads one by name; folders, memory and layers are the adapters.
+/// Pattern: Registry + Adapter, one interface over the kind of resource (style, icon set, font, motion, sound) – something that lists theme names and loads one by name; folders, memory and layers are the adapters.
 pub trait ThemeRegistry {
     /// All names of this kind, sorted, each once. A style of two appearances is listed once (`soft`); its parts `soft.light` and `soft.dark` are loaded by those names.
     fn names(&self, kind: ThemeKind) -> Vec<String>;

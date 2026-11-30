@@ -30,12 +30,9 @@ impl FolderRegistry {
         }
     }
 
-    /// The folder of this kind: the CSS files of the styles lie in the root, the icon sets (freedesktop Icon Theme folders) in `icons/`.
+    /// The folder of this kind below the root (`ThemeKind::folder`: the styles' CSS files in the root, the others in `icons/`, `fonts/`, `motion/`, `sound/`).
     pub fn dir(&self, kind: ThemeKind) -> PathBuf {
-        match kind {
-            ThemeKind::Style => self.root.clone(),
-            ThemeKind::IconSet => self.root.join("icons"),
-        }
+        self.root.join(kind.folder())
     }
 }
 
@@ -45,9 +42,10 @@ fn plain(name: &str) -> bool {
 }
 
 impl FolderRegistry {
-    /// An icon set is a folder with an `index.theme`.
-    fn icon_set_names(&self) -> Vec<String> {
-        let Ok(entries) = fs::read_dir(self.dir(ThemeKind::IconSet)) else {
+    /// Every kind but the style is a folder per resource with an `index.theme` (for icon sets that of the Icon Theme Specification;
+    /// the content format of font, motion and sound is not fixed yet, the registry only gives the text).
+    fn folder_names(&self, kind: ThemeKind) -> Vec<String> {
+        let Ok(entries) = fs::read_dir(self.dir(kind)) else {
             return Vec::new();
         };
         let mut names: Vec<String> = entries
@@ -63,8 +61,8 @@ impl FolderRegistry {
 
 impl ThemeRegistry for FolderRegistry {
     fn names(&self, kind: ThemeKind) -> Vec<String> {
-        if kind == ThemeKind::IconSet {
-            return self.icon_set_names();
+        if kind != ThemeKind::Style {
+            return self.folder_names(kind);
         }
         let Ok(entries) = fs::read_dir(self.dir(kind)) else {
             return Vec::new();
@@ -87,8 +85,7 @@ impl ThemeRegistry for FolderRegistry {
         }
         let path = match kind {
             ThemeKind::Style => self.dir(kind).join(format!("{name}.css")),
-            // the text of an icon set is its `index.theme` (Icon Theme Specification)
-            ThemeKind::IconSet => self.dir(kind).join(name).join("index.theme"),
+            _ => self.dir(kind).join(name).join("index.theme"),
         };
         match fs::read_to_string(&path) {
             Ok(text) => Ok(ThemeFile {
