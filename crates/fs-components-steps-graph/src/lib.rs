@@ -12,8 +12,12 @@
 #![warn(clippy::pedantic)]
 #![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
 
+pub mod graph;
 pub mod model;
 pub mod source;
+pub mod theme;
+pub mod view;
 
 pub use model::{Position, StepEdge, StepKind, StepNode, StepState};
 pub use source::{NoEvents, StepsEvents, StepsSource, VecSource};
+pub use view::StepsGraph;

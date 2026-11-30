@@ -390,3 +390,15 @@ summary_de = "Quelltext (Markdown, TOML, Code) mit Zeilennummern, Farben je Spra
 parts = ["root", "gutter", "line-number", "fold", "text", "active-line", "selection", "caret", "guide", "diagnostic", "find", "minimap", "minimap-slider", "bar", "preview", "language"]
 states = ["default", "focus", "readonly", "editing", "busy", "invalid", "disabled"]
 variants = ["plain", "split"]
+
+[block.steps-graph]
+accepts = []
+forms = ["steps-graph@^1.0.0"]
+naming = "own"
+reason = "Steps as nodes and edges with a state per step; a thin adapter on the node editor; no standard name."
+scope = "block"
+widget = "StepsGraph"
+summary = "Steps of a flow as a graph: nodes with a state badge, edges that tell where the flow stands."
+summary_de = "Schritte eines Ablaufs als Graph: Knoten mit Zustandsmarke, Kanten, die den Stand des Ablaufs zeigen."
+parts = ["root"]
+states = ["default", "waiting", "running", "done", "failed", "cancelled"]
