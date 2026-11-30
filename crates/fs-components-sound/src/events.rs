@@ -17,8 +17,20 @@ pub struct SoundEvents<'a> {
 
 impl<'a> SoundEvents<'a> {
     /// `table`: event name -> sound name; `theme`: current theme.
-    pub fn new(table: HashMap<String, String>, source: &'a dyn ThemeSource, player: &'a dyn SoundPlayer, theme: &str) -> Self {
-        Self { table, lookup: SoundLookup::new(source, "stereo"), player, theme: theme.to_owned(), enabled: true, volume: 1.0 }
+    pub fn new(
+        table: HashMap<String, String>,
+        source: &'a dyn ThemeSource,
+        player: &'a dyn SoundPlayer,
+        theme: &str,
+    ) -> Self {
+        Self {
+            table,
+            lookup: SoundLookup::new(source, "stereo"),
+            player,
+            theme: theme.to_owned(),
+            enabled: true,
+            volume: 1.0,
+        }
     }
 
     /// The sound name of an event; an unknown fine event name falls back to its class (cut at the last `.`).
