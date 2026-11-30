@@ -4,7 +4,6 @@
 //! what is shown for each.
 
 /// The state of something that is fetched.
-#[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Load {
     /// On its way.

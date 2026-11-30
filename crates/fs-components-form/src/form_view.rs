@@ -94,7 +94,7 @@ pub fn said_or(said: String, key: &str, name: &str) -> String {
     if said == key { name.to_owned() } else { said }
 }
 
-/// Pattern: Abstract Factory (neutral part) – a component that draws a form; the toolkit part (`BlincFormView` in
+/// Pattern: Extension Interface (root) – a component that draws a form, named by its widget; the toolkit part (`BlincFormView` in
 /// `fs-components-core`) makes the handle.
 pub trait FormView: Send + Sync {
     /// The widget this view is: the key `widget` of its block in the contract (a test holds both lists equal).
