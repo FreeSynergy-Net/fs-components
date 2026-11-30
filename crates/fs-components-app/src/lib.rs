@@ -27,6 +27,7 @@ mod menu_view;
 #[cfg(test)]
 mod menu_view_tests;
 mod new_file;
+mod overlays;
 #[cfg(feature = "play")]
 mod play;
 mod quit;
@@ -58,6 +59,7 @@ pub use menu_model::{ModelTexts, key_names, shell_words};
 /// The command model the menus can be built from (`Command`, `Arrangement`, `resolve`, shortcuts, conflicts).
 pub use fs_components_commands as commands;
 pub use new_file::{write_new_file, write_new_private_file};
+pub use overlays::{BlincOverlays, PANEL_ID as OVERLAY_MENU_PANEL_ID};
 pub use shell::{Shell, Status};
 pub use standard::{FrontendItem, StandardCallbacks, StandardMenus};
 pub use styles::{MIN_WINDOW, min_surface};

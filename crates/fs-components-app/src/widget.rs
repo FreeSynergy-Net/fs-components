@@ -94,7 +94,11 @@ impl AppWidget {
     /// The style sheet of the shell and all its surfaces; a sheet used by several comes once.
     pub fn styles(&self) -> String {
         let surfaces = self.with_shell(Shell::surfaces);
-        let mut sheets: Vec<String> = vec![STYLES.to_owned()];
+        // The look of a locked line of a menu (`fs-disabled`) is part of the shell: without it a locked line is drawn like the others.
+        let mut sheets: Vec<String> = vec![
+            STYLES.to_owned(),
+            fs_components_widgets::disabled::STYLES.to_owned(),
+        ];
         for surface in surfaces {
             let sheet = surface.styles();
             if !sheet.is_empty() && !sheets.contains(&sheet) {

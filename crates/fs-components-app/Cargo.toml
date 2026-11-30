@@ -13,6 +13,7 @@ test-access = ["fs-components-widgets/test-access"]
 play = ["dep:fs-components-replay", "dep:blinc_recorder"]
 
 [dependencies]
+fs-components-form = { path = "../fs-components-form", version = "0.1.0" }
 fs-components-commands = { path = "../fs-components-commands", version = "0.1.0" }
 fs-components-mf2 = { path = "../fs-components-mf2", version = "0.1.0" }
 fs-components-render = { path = "../fs-components-render", version = "0.1.0" }

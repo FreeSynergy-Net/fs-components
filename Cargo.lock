@@ -1348,6 +1348,7 @@ dependencies = [
  "blinc_theme",
  "fs-components-commands",
  "fs-components-fields",
+ "fs-components-form",
  "fs-components-kanban",
  "fs-components-mf2",
  "fs-components-render",
