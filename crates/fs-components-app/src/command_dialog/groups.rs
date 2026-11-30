@@ -47,6 +47,11 @@ impl FieldGroups {
         entries(&self.nodes).iter().flat_map(|e| e.args()).collect()
     }
 
+    /// Does any field come with values (the dialog edits a record)?
+    pub fn prefilled(&self) -> bool {
+        entries(&self.nodes).iter().any(|e| e.prefilled())
+    }
+
     /// What stops a submit: `(name of the field, sentence)`; the problems are drawn from now on.
     pub fn problems(&self) -> Vec<(String, String)> {
         self.checked.store(true, Ordering::Relaxed);

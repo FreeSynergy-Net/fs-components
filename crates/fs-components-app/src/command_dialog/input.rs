@@ -64,7 +64,7 @@ fn count(text: &str) -> f64 {
 }
 
 /// The text of a value as an input takes it.
-fn text_of(value: &WriteValue) -> String {
+pub(super) fn text_of(value: &WriteValue) -> String {
     match value {
         WriteValue::Text(t) | WriteValue::Time(t) => t.clone(),
         WriteValue::Flag(f) => f.to_string(),

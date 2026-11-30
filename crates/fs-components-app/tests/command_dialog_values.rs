@@ -44,14 +44,13 @@ fn a_locked_field_is_drawn_with_its_reason_and_never_written() {
         !r.h.has("ask-f-account-0-local") && !r.h.has("ask-f-account-0"),
         "no input to type into"
     );
+    r.type_into("ask-f-name-0", "!");
     r.h.click("ask-ok");
+    let sent = args(&r.submitted(), 0);
     assert_eq!(
-        args(&r.submitted(), 0),
-        vec![
-            ("name".to_owned(), text("Ada Lovelace")),
-            ("kind".to_owned(), text("work"))
-        ],
-        "prefilled values go back, the locked one does not"
+        sent.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        ["name"],
+        "only the changed field goes; the locked one never does"
     );
 }
 
@@ -96,18 +95,23 @@ fn removing_a_value_takes_that_input_away() {
 }
 
 #[test]
-fn prefilled_values_are_sent_unchanged_without_typing() {
+fn an_edit_nobody_changed_closes_without_writing() {
+    // decided: nothing changed = nothing to send, so the dialog closes and the host is not called
     let mut r = rig(create_person_filled(), StyleId::Admin, false, SIZE);
     r.h.click("ask-ok");
-    assert_eq!(
-        args(&r.submitted(), 0),
-        vec![
-            ("name".to_owned(), text("Ada Lovelace")),
-            ("email".to_owned(), text("ada@example.org")),
-            ("email".to_owned(), text("ada.lovelace@analytical.example")),
-            ("phone".to_owned(), text("+441632960123")),
-        ]
-    );
+    r.h.settle();
+    assert!(r.submitted().is_empty(), "no call of the host");
+    assert!(!r.h.has("ask-ok"), "the dialog is closed");
+}
+
+#[test]
+fn only_the_changed_field_of_an_edit_is_sent() {
+    let mut r = rig(create_person_filled(), StyleId::Admin, false, SIZE);
+    r.type_into("ask-f-name-0", "!");
+    r.h.click("ask-ok");
+    let sent = args(&r.submitted(), 0);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(sent[0].0, "name");
 }
 
 #[test]

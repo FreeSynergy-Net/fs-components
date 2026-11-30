@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fs_components_form::ask::{AskField, AskItem, AskKind, AskRefused};
-use fs_components_form::form_write::WriteArg;
+use fs_components_form::form_write::{WriteArg, WriteValue};
 
-use super::input::{Ctx, ValueInput};
+use super::input::{Ctx, ValueInput, text_of};
 
 /// One field: its description and the inputs of its values (one, or several when it repeats).
 pub(super) struct Entry {
@@ -103,19 +103,39 @@ impl Entry {
         }
     }
 
-    /// The arguments of this field: one per value that is given. A locked field is not written.
+    /// The arguments of this field: one per value that is given. A locked field is not written. A field that came with values (an edit)
+    /// is written only when it was changed (the contract of an update: only changed fields go); a prefilled field the reader emptied is
+    /// sent as one empty text, which says "clear it". A field without values at the start (a new record) sends what is given.
     pub fn args(&self) -> Vec<WriteArg> {
         if self.field.locked.is_some() {
             return Vec::new();
         }
-        lock(&self.inputs)
+        let now: Vec<WriteValue> = lock(&self.inputs)
             .iter()
             .filter_map(ValueInput::value)
+            .collect();
+        let forms = |values: &[WriteValue]| values.iter().map(text_of).collect::<Vec<_>>();
+        let started = &self.field.values;
+        if !started.is_empty() && forms(started) == forms(&now) {
+            return Vec::new();
+        }
+        let values = if now.is_empty() && !started.is_empty() {
+            vec![WriteValue::Text(String::new())]
+        } else {
+            now
+        };
+        values
+            .into_iter()
             .map(|value| WriteArg {
                 name: self.field.name.clone(),
                 value,
             })
             .collect()
+    }
+
+    /// Did the field come with values (the dialog edits a record)?
+    pub fn prefilled(&self) -> bool {
+        !self.field.values.is_empty()
     }
 
     /// The sentence that stops a submit, if any: required and empty, or a value the input cannot take.

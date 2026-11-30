@@ -30,6 +30,7 @@ fn edit_asks_first_with_the_values_of_the_record_and_fires_answered() {
         r.logged().is_empty(),
         "nothing runs before the reader answers"
     );
+    r.type_into("ask-f-title-0", "!"); // only a changed field is sent
     r.h.click("ask-ok");
     r.h.settle();
     let log = r.logged();
@@ -48,6 +49,7 @@ fn a_refusal_keeps_the_dialog_open() {
     r.open_menu();
     r.h.click("fs-app-menu-entry-task.edit");
     r.h.settle();
+    r.type_into("ask-f-title-0", "!");
     *r.host.refuse.lock().unwrap() = true;
     r.h.click("ask-ok");
     r.h.settle();
