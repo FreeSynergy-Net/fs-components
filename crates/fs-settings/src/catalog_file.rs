@@ -242,10 +242,10 @@ fn read_schema(s: &SchemaRaw, from_source: bool) -> Result<(Kind, Value), Schema
             && s.max_length.is_some() == len
     };
     let (kind, default) = match s.ty.as_str() {
-        "boolean" if only(false, false, false, false) => {
+        "boolean" if !from_source && only(false, false, false, false) => {
             (Kind::Flag, s.default.as_bool().map(Value::Flag))
         }
-        "integer" if only(false, false, true, false) => {
+        "integer" if !from_source && only(false, false, true, false) => {
             let (Some(min), Some(max)) = (s.minimum, s.maximum) else {
                 return Err(Schema);
             };
@@ -263,13 +263,22 @@ fn read_schema(s: &SchemaRaw, from_source: bool) -> Result<(Kind, Value), Schema
         "string" if from_source && only(false, false, false, false) => {
             let d = s.default.as_str().map(|t| Value::Choice(t.to_owned()));
             let first = s.default.as_str().map(|t| vec![t.to_owned()]);
-            (Kind::Choice { keys: first.unwrap_or_default() }, d)
+            (
+                Kind::Choice {
+                    keys: first.unwrap_or_default(),
+                },
+                d,
+            )
         }
-        "string" if only(false, true, false, false) && s.format.as_deref() == Some("bcp47") => {
+        "string"
+            if !from_source
+                && only(false, true, false, false)
+                && s.format.as_deref() == Some("bcp47") =>
+        {
             let d = s.default.as_str().and_then(|t| Language::parse(t).ok());
             (Kind::Language, d.map(Value::Language))
         }
-        "string" if only(false, false, false, true) => {
+        "string" if !from_source && only(false, false, false, true) => {
             let max_chars = s.max_length.ok_or(Schema)?;
             let d = s.default.as_str().map(|t| Value::Text(t.to_owned()));
             (Kind::Text { max_chars }, d)

@@ -55,7 +55,10 @@ fn keys_of(f: &CatalogFile, key: &str) -> Vec<String> {
 /// The default first, then the names, the default not twice; the default stays the default.
 #[test]
 fn fill_gives_the_default_first_and_the_names() {
-    let f = CatalogFile::parse(FILE, "look.toml").unwrap().fill(&Names).unwrap();
+    let f = CatalogFile::parse(FILE, "look.toml")
+        .unwrap()
+        .fill(&Names)
+        .unwrap();
     assert_eq!(keys_of(&f, "fs.look.theme"), ["admin", "soft", "dark"]);
     let list = f.declarations().unwrap();
     assert_eq!(list[0].default, Value::Choice("admin".into()));
@@ -66,7 +69,10 @@ fn fill_gives_the_default_first_and_the_names() {
 /// An empty list is not an error: the entry keeps only its default.
 #[test]
 fn an_empty_list_leaves_only_the_default() {
-    let f = CatalogFile::parse(FILE, "look.toml").unwrap().fill(&Names).unwrap();
+    let f = CatalogFile::parse(FILE, "look.toml")
+        .unwrap()
+        .fill(&Names)
+        .unwrap();
     assert_eq!(keys_of(&f, "fs.look.font"), ["default"]);
 }
 
@@ -79,7 +85,11 @@ fn ga_unknown_art_or_source_is_refused() {
             .fill(&Names)
             .unwrap_err();
         assert_eq!(
-            (name(&e), text(&e, "cause").as_deref(), text(&e, "key").as_deref()),
+            (
+                name(&e),
+                text(&e, "cause").as_deref(),
+                text(&e, "key").as_deref()
+            ),
             ("catalog-invalid", Some("enum-from"), Some("fs.look.theme")),
             "{from}"
         );
@@ -92,10 +102,22 @@ fn ga_declarations_without_fill_is_refused() {
     let f = CatalogFile::parse(FILE, "look.toml").unwrap();
     let e = f.declarations().unwrap_err();
     assert_eq!(
-        (name(&e), text(&e, "cause").as_deref(), text(&e, "key").as_deref()),
+        (
+            name(&e),
+            text(&e, "cause").as_deref(),
+            text(&e, "key").as_deref()
+        ),
         ("catalog-invalid", Some("enum-from"), Some("fs.look.font"))
     );
-    assert_eq!(name(&CatalogFile::gather(&[&f]).unwrap_err()), "catalog-invalid");
+    let g = CatalogFile::gather(&[&f]).unwrap_err();
+    assert_eq!(
+        (
+            name(&g),
+            text(&g, "cause").as_deref(),
+            text(&g, "key").as_deref()
+        ),
+        ("catalog-invalid", Some("enum-from"), Some("fs.look.font"))
+    );
     assert!(CatalogFile::gather(&[&f.fill(&Names).unwrap()]).is_ok());
 }
 
@@ -114,8 +136,67 @@ fn enum_with_enum_from_and_malformed_source() {
     ] {
         let e = CatalogFile::parse(&t, "look.toml").unwrap_err();
         assert_eq!(
-            (name(&e), text(&e, "cause").as_deref(), text(&e, "key").as_deref()),
+            (
+                name(&e),
+                text(&e, "cause").as_deref(),
+                text(&e, "key").as_deref()
+            ),
             ("catalog-invalid", Some(cause), Some("fs.look.theme"))
         );
     }
+}
+
+/// `enum-from` belongs to the choice kind only: a flag, a whole number, a text with a length and a language with an
+/// `enum-from` are `catalog-invalid` (`cause` = `schema`, with the key) at parse time, never silently skipped by `fill`.
+#[test]
+fn enum_from_on_any_other_kind_is_refused_at_parse() {
+    for (schema, label) in [
+        (r#"{ type = "boolean", default = false }"#, "flag"),
+        (
+            r#"{ type = "integer", minimum = 0, maximum = 9, default = 1 }"#,
+            "whole",
+        ),
+        (
+            r#"{ type = "string", maxLength = 20, default = "admin" }"#,
+            "text",
+        ),
+        (
+            r#"{ type = "string", format = "bcp47", default = "en" }"#,
+            "bcp47",
+        ),
+    ] {
+        let t = FILE.replacen(r#"{ type = "string", default = "admin" }"#, schema, 1);
+        let e = CatalogFile::parse(&t, "look.toml").unwrap_err();
+        assert_eq!(
+            (
+                name(&e),
+                text(&e, "cause").as_deref(),
+                text(&e, "key").as_deref()
+            ),
+            ("catalog-invalid", Some("schema"), Some("fs.look.theme")),
+            "{label}"
+        );
+    }
+}
+
+/// A name the source gives twice, or the default again, is in the list once; the default stays first.
+#[test]
+fn a_source_with_double_names_gives_each_once() {
+    struct Twice;
+    impl ChoiceSource for Twice {
+        fn choices(&self, _: &str) -> Option<Vec<String>> {
+            Some(vec![
+                "a".into(),
+                "x".into(),
+                "x".into(),
+                "admin".into(),
+                "a".into(),
+            ])
+        }
+    }
+    let f = CatalogFile::parse(FILE, "look.toml")
+        .unwrap()
+        .fill(&Twice)
+        .unwrap();
+    assert_eq!(keys_of(&f, "fs.look.theme"), ["admin", "a", "x"]);
 }

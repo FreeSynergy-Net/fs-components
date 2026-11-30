@@ -8,7 +8,7 @@ use crate::catalog_file::CatalogFile;
 use crate::codes::{SettingCode, keys};
 use crate::value::{Kind, Value};
 
-/// Pattern: Strategy – die Namen einer Quelle zur Laufzeit.
+/// Pattern: Strategy – the names of a source, handed in at run time.
 ///
 /// The file only names the source (`resource:theme`, the text of `enum-from`); the program that knows the source hands
 /// its names in. One adapter serves every entry of its sources, the reader has no case per source.
@@ -20,7 +20,7 @@ pub trait ChoiceSource {
 }
 
 impl CatalogFile {
-    /// Gives every entry with `enum-from` its list: the default first, then the names of `source` (the default not twice).
+    /// Gives every entry with `enum-from` its list: the default first, then the names of `source` (no name twice, the default first; a name the source gives twice is kept once).
     /// The list stands from now on; a later change of the source is not read (the caller fills again from a new parse).
     ///
     /// # Errors
@@ -32,7 +32,11 @@ impl CatalogFile {
                 && let Value::Choice(first) = &d.default
             {
                 let mut all = vec![first.clone()];
-                all.extend(names.into_iter().filter(|n| n != first));
+                for n in names {
+                    if !all.contains(&n) {
+                        all.push(n);
+                    }
+                }
                 d.kind = Kind::Choice { keys: all };
             }
         }
@@ -41,7 +45,10 @@ impl CatalogFile {
 
     /// `catalog-invalid` (`enum-from`) while an entry waits for its list: never silently "the default only".
     pub(crate) fn check_filled(&self) -> Result<(), Coded<SettingCode>> {
-        self.open.keys().next().map_or(Ok(()), |k| Err(self.unfilled(k)))
+        self.open
+            .keys()
+            .next()
+            .map_or(Ok(()), |k| Err(self.unfilled(k)))
     }
 
     fn unfilled(&self, key: &crate::names::SettingKey) -> Coded<SettingCode> {
@@ -51,4 +58,3 @@ impl CatalogFile {
             .with_text(keys::KEY, key.as_str())
     }
 }
-

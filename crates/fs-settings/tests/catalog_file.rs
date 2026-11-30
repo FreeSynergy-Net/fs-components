@@ -124,10 +124,7 @@ fn schema_outside_the_closed_list() {
             r#"type = "number", minimum = 0, "#,
         ),
         with("minimum = 0, ", ""),
-        with(
-            r#"type = "boolean""#,
-            r#"type = "boolean", maxLength = 3"#,
-        ),
+        with(r#"type = "boolean""#, r#"type = "boolean", maxLength = 3"#),
         with(r#"format = "bcp47""#, r#"format = "email""#),
     ] {
         assert_eq!(
