@@ -58,8 +58,8 @@ fn nineteen_blocks_name_their_form_and_the_rest_none() {
     assert_eq!(forms_of(&c, "detail-page"), ["single-record@^1.2.0"]);
     let named = c.iter().filter(|b| !b.forms.is_empty()).count();
     assert_eq!(
-        named, 20,
-        "only these blocks name a form (SQ-2, timeline, A2, the two blocks of the views, the code editor, the tablist, the calendar block, the task row and the quick add)"
+        named, 21,
+        "only these blocks name a form (SQ-2, timeline, A2, the two blocks of the views, the code editor, the tablist, the calendar block, the task row, the quick add and the steps graph)"
     );
 }
 
