@@ -38,7 +38,10 @@ pub struct Group<'a> {
 }
 
 impl IndexTheme {
-    /// Reads the text. A broken file is an error, never a panic.
+    /// Reads the text.
+    ///
+    /// # Errors
+    /// [`IndexError`] if the text is not valid Desktop Entry syntax; a broken file never panics.
     pub fn parse(text: &str) -> Result<Self, IndexError> {
         Entry::parse(text)
             .map(|entry| Self { entry })
