@@ -17,10 +17,19 @@ fn inherits_is_a_list_with_spaces_and_empty_parts_dropped() {
 
 #[test]
 fn inherits_missing_or_empty_is_the_empty_list() {
-    assert!(parse("[Icon Theme]\nName=A\n").inherits().is_empty());
-    assert!(parse("[Icon Theme]\nInherits=\n").inherits().is_empty());
-    assert!(parse("[Other]\nInherits=x\n").inherits().is_empty());
-    assert!(parse("").inherits().is_empty());
+    assert_eq!(
+        parse("[Icon Theme]\nName=A\n").inherits(),
+        Vec::<&str>::new()
+    );
+    assert_eq!(
+        parse("[Icon Theme]\nInherits=\n").inherits(),
+        Vec::<&str>::new()
+    );
+    assert_eq!(
+        parse("[Other]\nInherits=x\n").inherits(),
+        Vec::<&str>::new()
+    );
+    assert_eq!(parse("").inherits(), Vec::<&str>::new());
 }
 
 #[test]
@@ -49,7 +58,7 @@ fn unknown_groups_and_keys_are_none_not_errors() {
     assert_eq!(t.value("Icon Theme", "Nope"), None);
     assert_eq!(t.value("nope", "Name"), None);
     assert_eq!(t.group("Icon Theme").unwrap().number("Name"), None);
-    assert!(t.directories().is_empty());
+    assert_eq!(t.directories(), Vec::<&str>::new());
 }
 
 #[test]
@@ -71,5 +80,5 @@ fn a_broken_file_is_an_error_not_a_panic() {
     assert!(IndexTheme::parse("[Icon Theme\nName=A\n").is_err());
     assert!(IndexTheme::parse("[Icon Theme]\nthis is not a pair\n").is_err());
     let err = IndexTheme::parse("[").expect_err("broken");
-    assert!(!err.to_string().is_empty());
+    assert_ne!(err.to_string(), "");
 }
