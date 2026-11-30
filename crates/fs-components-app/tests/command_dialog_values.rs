@@ -114,14 +114,11 @@ fn prefilled_values_are_sent_unchanged_without_typing() {
 fn a_number_that_is_no_number_is_refused_at_its_field() {
     let ask = CommandAsk {
         title: "Number".to_owned(),
-        items: vec![AskItem::Field(AskField::new(
-            "size",
-            AskKind::Number {
-                min: Some(0.0),
-                max: Some(10.0),
-            },
-            "Size",
-        ))],
+        items: vec![AskItem::Field(AskField {
+            min: Some(0.0),
+            max: Some(10.0),
+            ..AskField::new("size", AskKind::Number, "Size")
+        })],
         confirm: None,
     };
     let mut r = rig(ask, StyleId::Admin, false, SIZE);
@@ -237,4 +234,63 @@ fn escape_that_reaches_only_the_overlay_leaves_once_too() {
     assert_eq!(r.cancelled(), 1);
     assert!(!r.h.has("ask"));
     assert_eq!(r.focused(), vec!["row-1".to_owned()]);
+}
+
+/// One bounded field of `kind` in a dialog of its own.
+fn bounded(kind: AskKind, min: Option<f64>, max: Option<f64>) -> CommandAsk {
+    CommandAsk {
+        title: "Bounds".to_owned(),
+        items: vec![AskItem::Field(AskField {
+            min,
+            max,
+            ..AskField::new("f", kind, "F")
+        })],
+        confirm: None,
+    }
+}
+
+#[test]
+fn a_whole_number_keeps_to_the_bounds_of_its_field() {
+    // priority 0..9 of a module parameter: an `Integer` with bounds
+    let mut r = rig(
+        bounded(AskKind::Integer, Some(0.0), Some(9.0)),
+        StyleId::Admin,
+        false,
+        SIZE,
+    );
+    r.type_into("ask-f-f-0-number", "12");
+    r.h.click("ask-ok");
+    assert!(
+        r.submitted().is_empty() && r.h.has("ask-f-f-problem"),
+        "12 is over 9"
+    );
+}
+
+#[test]
+fn a_whole_number_inside_the_bounds_is_sent() {
+    let mut r = rig(
+        bounded(AskKind::Integer, Some(0.0), Some(9.0)),
+        StyleId::Admin,
+        false,
+        SIZE,
+    );
+    r.type_into("ask-f-f-0-number", "5");
+    r.h.click("ask-ok");
+    assert_eq!(r.submitted().len(), 1, "5 is inside 0..9");
+}
+
+#[test]
+fn a_text_keeps_to_its_length_bounds() {
+    let mut r = rig(
+        bounded(AskKind::Text, Some(2.0), Some(4.0)),
+        StyleId::Admin,
+        false,
+        SIZE,
+    );
+    r.type_into("ask-f-f-0", "abcdef");
+    r.h.click("ask-ok");
+    assert!(
+        r.submitted().is_empty() && r.h.has("ask-f-f-problem"),
+        "six characters are over 4"
+    );
 }

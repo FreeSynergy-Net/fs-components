@@ -34,7 +34,7 @@ pub(super) struct Ctx {
 enum Parse {
     Text,
     Time,
-    Number { min: Option<f64>, max: Option<f64> },
+    Number,
     Whole,
     Flag,
 }
@@ -52,7 +52,15 @@ enum Body {
 pub(super) struct ValueInput {
     body: Body,
     parse: Parse,
+    /// The least and the greatest value (a number, a whole number) or length (text), from the field.
+    bounds: (Option<f64>, Option<f64>),
     id: String,
+}
+
+/// The length of `text` in characters, as a number (the bounds of a text are lengths).
+#[allow(clippy::cast_precision_loss)] // a text is far shorter than 2^52 characters
+fn count(text: &str) -> f64 {
+    text.chars().count() as f64
 }
 
 /// The text of a value as an input takes it.
@@ -69,6 +77,7 @@ impl ValueInput {
     /// An input for `kind` with the id prefix `id`, starting with `initial`.
     pub fn new(
         kind: &AskKind,
+        bounds: (Option<f64>, Option<f64>),
         label: &str,
         id: &str,
         initial: Option<&WriteValue>,
@@ -89,10 +98,7 @@ impl ValueInput {
         let (body, parse) = match kind {
             AskKind::Text => plain(Parse::Text),
             AskKind::Time => plain(Parse::Time),
-            AskKind::Number { min, max } => plain(Parse::Number {
-                min: *min,
-                max: *max,
-            }),
+            AskKind::Number => plain(Parse::Number),
             AskKind::Multiline => field(Kind::Multiline, Parse::Text),
             AskKind::Integer => field(Kind::Integer, Parse::Whole),
             AskKind::Flag => field(Kind::Flag, Parse::Flag),
@@ -125,6 +131,7 @@ impl ValueInput {
         Self {
             body,
             parse,
+            bounds,
             id: id.to_owned(),
         }
     }
@@ -147,20 +154,38 @@ impl ValueInput {
     /// What is wrong with the text now, as a sentence of the reader's words.
     pub fn problem(&self, ctx: &Ctx) -> Option<String> {
         let say = |p: fs_components_fields::Problem| ctx.say.say(p.key());
+        let bound = |n: f64| {
+            self.out_of_range(n)
+                .then(|| say(fs_components_fields::Problem::OutOfRange))
+        };
         match (&self.body, self.parse) {
+            // a whole number and a text have their bounds too: the value, or the length of the text
+            (Body::Field(f), Parse::Whole) => f
+                .problem()
+                .map(say)
+                .or_else(|| self.text().trim().parse::<f64>().ok().and_then(bound)),
+            (Body::Field(f), Parse::Text) => f.problem().map(say).or_else(|| {
+                (!self.is_blank())
+                    .then(|| bound(count(self.text().trim())))
+                    .flatten()
+            }),
             (Body::Field(f), _) => f.problem().map(say),
             (Body::Choice(c), _) => c.problem().map(say),
-            (Body::Plain(_), Parse::Number { min, max }) if !self.is_blank() => {
+            (Body::Plain(_), Parse::Number) if !self.is_blank() => {
                 match self.text().trim().parse::<f64>() {
                     Err(_) => Some(ctx.words.not_number.clone()),
-                    Ok(n) if min.is_some_and(|m| n < m) || max.is_some_and(|m| n > m) => {
-                        Some(say(fs_components_fields::Problem::OutOfRange))
-                    }
-                    Ok(_) => None,
+                    Ok(n) => self
+                        .out_of_range(n)
+                        .then(|| say(fs_components_fields::Problem::OutOfRange)),
                 }
             }
+            (Body::Plain(_), Parse::Text) if !self.is_blank() => bound(count(self.text().trim())),
             _ => None,
         }
+    }
+
+    fn out_of_range(&self, n: f64) -> bool {
+        self.bounds.0.is_some_and(|m| n < m) || self.bounds.1.is_some_and(|m| n > m)
     }
 
     /// The value for the argument; `None` when blank or not readable.
@@ -174,7 +199,7 @@ impl ValueInput {
             Parse::Text => WriteValue::Text(text.to_owned()),
             Parse::Time => WriteValue::Time(text.to_owned()),
             Parse::Flag => WriteValue::Flag(text == "true"),
-            Parse::Number { .. } | Parse::Whole => WriteValue::Number(text.parse().ok()?),
+            Parse::Number | Parse::Whole => WriteValue::Number(text.parse().ok()?),
         })
     }
 
