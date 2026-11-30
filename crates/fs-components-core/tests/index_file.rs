@@ -82,3 +82,47 @@ fn a_broken_file_is_an_error_not_a_panic() {
     let err = IndexTheme::parse("[").expect_err("broken");
     assert_ne!(err.to_string(), "");
 }
+
+#[test]
+fn an_empty_group_is_an_error_of_the_parser() {
+    // The specification allows it; the parser does not (upstream card). The behaviour is pinned here.
+    assert!(IndexTheme::parse("[Icon Theme]\n").is_err());
+    assert!(IndexTheme::parse("[Icon Theme]\nName=A\n\n[Empty]\n").is_err());
+}
+
+#[test]
+fn a_line_without_equals_in_a_group_sticks_to_the_next_key() {
+    // Known fault of the parser (upstream card): no error, and the next key is lost.
+    let t = parse("[Icon Theme]\nName=A\ngarbage\nInherits=x\n");
+    assert_eq!(t.value("Icon Theme", "Name"), Some("A"));
+    assert_eq!(t.value("Icon Theme", "Inherits"), None);
+}
+
+#[test]
+fn a_localized_key_does_not_mix_into_the_plain_key() {
+    let t = parse("[Icon Theme]\nName=A\nName[de]=B\n");
+    assert_eq!(t.value("Icon Theme", "Name"), Some("A"));
+    assert_eq!(t.value("Icon Theme", "Name[de]"), Some("B"));
+}
+
+#[test]
+fn crlf_lines_are_read() {
+    let t = parse("[Icon Theme]\r\nName=A\r\nInherits=b, c\r\n");
+    assert_eq!(t.value("Icon Theme", "Name"), Some("A"));
+    assert_eq!(t.inherits(), ["b", "c"]);
+}
+
+#[test]
+fn a_group_given_twice_is_one_group_and_the_last_value_wins() {
+    let t = parse("[Icon Theme]\nName=a\nInherits=x\n\n[Icon Theme]\nName=b\n");
+    assert_eq!(t.value("Icon Theme", "Name"), Some("b"));
+    assert_eq!(t.inherits(), ["x"]);
+}
+
+#[test]
+fn the_error_message_is_one_short_line() {
+    let rest = "x".repeat(5000);
+    let err = IndexTheme::parse(&format!("[Icon Theme\n{rest}")).expect_err("broken");
+    assert!(!err.detail.contains('\n'));
+    assert!(err.detail.chars().count() <= 80);
+}
