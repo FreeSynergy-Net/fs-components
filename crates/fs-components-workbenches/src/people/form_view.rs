@@ -36,8 +36,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let widget = widget_of(&input, &ctx);
         Box::new(MountedPeople(Mutex::new((input, widget)), ctx))
     }
@@ -54,7 +56,7 @@ fn widget_of(input: &FormInput, ctx: &DrawCtx) -> PeopleWidget {
 
 struct MountedPeople(Mutex<(FormInput, PeopleWidget)>, DrawCtx);
 
-impl Mounted for MountedPeople {
+impl BlincMounted for MountedPeople {
     fn build(&self, width: f32, height: f32) -> Div {
         let widget = self
             .0
@@ -65,7 +67,9 @@ impl Mounted for MountedPeople {
         let height = height.max(MIN_H);
         div().w(width).h(height).child(widget.build(width, height))
     }
+}
 
+impl Mounted for MountedPeople {
     fn refresh(&self, input: FormInput) {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if held.0.rows != input.rows || held.0.channels != input.channels {

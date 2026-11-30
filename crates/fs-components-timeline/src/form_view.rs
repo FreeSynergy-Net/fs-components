@@ -34,8 +34,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let day = today(&ctx);
         self.mount_on(&input, ctx, day)
     }
@@ -44,7 +46,7 @@ impl FormView for View {
 impl View {
     /// [`FormView::mount`] with the day of the today line; `mount` takes `ctx.clock` (UTC; the context knows no zone yet).
     #[must_use]
-    pub fn mount_on(&self, input: &FormInput, ctx: DrawCtx, today: Day) -> Box<dyn Mounted> {
+    pub fn mount_on(&self, input: &FormInput, ctx: DrawCtx, today: Day) -> Box<dyn BlincMounted> {
         let read = read_bars(input);
         let source = Arc::new(Latest::new(
             read.entries.iter().map(BarRecord::from_entry).collect(),
@@ -112,7 +114,7 @@ struct MountedTimeline {
     timeline: Timeline,
 }
 
-impl Mounted for MountedTimeline {
+impl BlincMounted for MountedTimeline {
     fn build(&self, width: f32, height: f32) -> Div {
         let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let mut root = div().w(width).h(height).flex_col();
@@ -125,7 +127,9 @@ impl Mounted for MountedTimeline {
         }
         root.child(self.timeline.build(width, body))
     }
+}
 
+impl Mounted for MountedTimeline {
     fn refresh(&self, input: FormInput) {
         let read = read_bars(&input);
         self.source

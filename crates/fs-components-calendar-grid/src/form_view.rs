@@ -37,8 +37,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let day = today(&ctx);
         self.mount_on(&input, ctx, day)
     }
@@ -48,7 +50,7 @@ impl View {
     /// [`FormView::mount`] with the day the month opens on (and marks as today); `mount` takes the clock (UTC: the context knows no
     /// clock and no zone yet, `DrawCtx` C2-V1).
     #[must_use]
-    pub fn mount_on(&self, input: &FormInput, ctx: DrawCtx, today: Day) -> Box<dyn Mounted> {
+    pub fn mount_on(&self, input: &FormInput, ctx: DrawCtx, today: Day) -> Box<dyn BlincMounted> {
         let read = read_bars(input);
         let mut state = GridState::new(mode_of(&ctx.place), today);
         state.today = Some(today);
@@ -117,7 +119,7 @@ impl MountedCalendar {
     }
 }
 
-impl Mounted for MountedCalendar {
+impl BlincMounted for MountedCalendar {
     fn build(&self, width: f32, height: f32) -> Div {
         let held = self.held();
         let mut root = div().w(width).h(height).flex_col();
@@ -138,7 +140,9 @@ impl Mounted for MountedCalendar {
         }
         root.child(held.grid.build(width, grid_height))
     }
+}
 
+impl Mounted for MountedCalendar {
     fn refresh(&self, input: FormInput) {
         let read = read_bars(&input);
         let mut held = self.held();

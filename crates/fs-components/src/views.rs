@@ -5,9 +5,9 @@
 
 use fs_components_core::form_view::prelude::*;
 
-/// Every component that draws a form, one view each, in no special order.
+/// Every component that draws a form (Blinc family), one view each, in no special order.
 #[must_use]
-pub fn views() -> Vec<Box<dyn FormView>> {
+pub fn views() -> Vec<Box<dyn BlincFormView>> {
     vec![
         Box::new(fs_components_kanban::View),
         Box::new(fs_components_workbenches::people::View),
