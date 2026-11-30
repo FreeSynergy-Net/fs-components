@@ -1,0 +1,171 @@
+# The event names of fs-components (ADR 0074 contract family; sound and motion sets key on them).
+# Pattern: Registry / Data Contract - the event names as data, the one source of truth; the players (sound, motion) are Strategies,
+# the lookup is a Chain of Responsibility (fine name -> class -> none).
+#
+# Name: `class` or `class.fine` (lower case [a-z0-9_.-]; the class has no `-`, so the CSS token `.` -> `-` is unambiguous).
+# Fallback (`fallback = "class"`, NAME axis): an unknown fine name falls back to its class, cut at the last `.` (`change.foo` -> `change`).
+# Same rule as freedesktop Sound Theme Spec, sound_lookup: "truncated at the last -". The THEME axis (set -> parent set) is separate.
+# `sound`: a freedesktop name (`standard = true`) or `x-freesynergy-<name with . as ->` (`standard = false`: no standard name exists).
+# `source-hint`: optional, where a sample may come from (uisfx names). `reported-by`: components that report it today (ER-1); empty = none.
+[contract]
+name = "events"
+version = "0.1.0"
+status = "draft"
+fallback = "class"
+classes = ["appear", "disappear", "change", "move", "attention", "done", "error"]
+
+[event."appear"]
+class = "appear"
+meaning = "Window or dialog appears."
+sound = "window-new"
+standard = true
+source-hint = "open"
+reported-by = []
+
+[event."appear.element"]
+class = "appear"
+meaning = "Card, row or toast appears."
+sound = "x-freesynergy-appear-element"
+standard = false
+reported-by = ["fs-notification (Shown)"]
+
+[event."disappear"]
+class = "disappear"
+meaning = "Window or dialog closes."
+sound = "window-close"
+standard = true
+source-hint = "close"
+reported-by = ["popover (close)", "dialogs (ok, cancel)"]
+
+[event."disappear.element"]
+class = "disappear"
+meaning = "Element goes away without being deleted."
+sound = "x-freesynergy-disappear-element"
+standard = false
+reported-by = ["banner (dismiss)", "fs-notification (Closed)"]
+
+[event."change"]
+class = "change"
+meaning = "A state changes (general)."
+sound = "x-freesynergy-change"
+standard = false
+reported-by = ["tabs (on_select)"]
+
+[event."change.select"]
+class = "change"
+meaning = "Something is selected."
+sound = "item-selected"
+standard = true
+source-hint = "select"
+reported-by = ["list (on_select)", "tree (on_pick, on_select)", "listbox (on_change)", "grid (on_activate)"]
+
+[event."change.toggle-on"]
+class = "change"
+meaning = "A switch turns on."
+sound = "button-toggle-on"
+standard = true
+source-hint = "toggle-on"
+reported-by = ["fields switch, segmented (on_change)"]
+
+[event."change.toggle-off"]
+class = "change"
+meaning = "A switch turns off."
+sound = "button-toggle-off"
+standard = true
+source-hint = "toggle-off"
+reported-by = ["fields switch, segmented (on_change)"]
+
+[event."change.expand"]
+class = "change"
+meaning = "Something is expanded."
+sound = "expander-toggle-on"
+standard = true
+source-hint = "expand"
+reported-by = ["disclosure, accordion (on_toggle)"]
+
+[event."change.collapse"]
+class = "change"
+meaning = "Something is collapsed."
+sound = "expander-toggle-off"
+standard = true
+source-hint = "collapse"
+reported-by = ["disclosure, accordion (on_toggle)"]
+
+[event."move"]
+class = "move"
+meaning = "An object is moved."
+sound = "x-freesynergy-move"
+standard = false
+source-hint = "reorder"
+reported-by = ["kanban (Move)", "sortable list (on_outcome)", "feed (on_move)"]
+
+[event."move.drop"]
+class = "move"
+meaning = "A drop is accepted."
+sound = "drag-accept"
+standard = true
+source-hint = "drop"
+reported-by = ["kanban (Move)", "sortable list (on_outcome)"]
+
+[event."attention"]
+class = "attention"
+meaning = "Something needs attention."
+sound = "window-attention-active"
+standard = true
+source-hint = "notification"
+reported-by = []
+
+[event."attention.question"]
+class = "attention"
+meaning = "A question is asked back."
+sound = "dialog-question"
+standard = true
+reported-by = []
+
+[event."attention.warning"]
+class = "attention"
+meaning = "A warning (Severity::Warn)."
+sound = "dialog-warning"
+standard = true
+source-hint = "warning"
+reported-by = ["toast, alert, banner (Warn)"]
+
+[event."attention.message"]
+class = "attention"
+meaning = "A new message arrived."
+sound = "message-new-instant"
+standard = true
+source-hint = "receive"
+reported-by = ["fs-notification (Shown)"]
+
+[event."done"]
+class = "done"
+meaning = "Something succeeded (Severity::Ok)."
+sound = "x-freesynergy-done"
+standard = false
+source-hint = "success"
+reported-by = []
+
+[event."done.saved"]
+class = "done"
+meaning = "Something was saved."
+sound = "x-freesynergy-done-saved"
+standard = false
+source-hint = "checkpoint"
+reported-by = ["column table (on_save)"]
+
+[event."error"]
+class = "error"
+meaning = "An error (Severity::Error)."
+sound = "dialog-error"
+standard = true
+source-hint = "error"
+reported-by = ["core alert (failed)", "load (retry)", "toast (Error)"]
+
+[event."error.blocked"]
+class = "error"
+meaning = "Not allowed or locked."
+sound = "x-freesynergy-error-blocked"
+standard = false
+source-hint = "blocked"
+reported-by = ["row commands (Refused)", "confirm (busy)"]
