@@ -58,7 +58,7 @@ fn input() -> FormInput {
     }
 }
 
-fn mount(allowed: Vec<&'static str>) -> (Box<dyn Mounted>, Arc<Host>) {
+fn mount(allowed: Vec<&'static str>) -> (Box<dyn BlincMounted>, Arc<Host>) {
     let host = Arc::new(Host {
         allowed,
         sent: Mutex::new(Vec::new()),
