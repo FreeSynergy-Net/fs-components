@@ -11,6 +11,7 @@ mod alert;
 mod empty;
 mod labels;
 mod load;
+mod load_state;
 mod partial;
 mod severity;
 mod skeleton;

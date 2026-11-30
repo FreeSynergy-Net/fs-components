@@ -18,26 +18,7 @@ use super::labels::Labels;
 use super::partial::PartialNotice;
 use super::skeleton::Skeleton;
 
-/// The state of something that is fetched.
-#[non_exhaustive]
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Load {
-    /// On its way.
-    Loading,
-    /// Fetched, and there is nothing.
-    Empty,
-    /// Could not be fetched; the reason in the person's words.
-    Failed(String),
-    /// Some of it arrived; `missing` names what did not, out of `total`.
-    Partial {
-        /// The names of what could not be shown.
-        missing: Vec<String>,
-        /// How many there should have been.
-        total: usize,
-    },
-    /// All of it is there.
-    Ready,
-}
+pub use super::load_state::Load;
 
 /// The surfaces for one place (a list, a grid): its empty surface, its retry and its placeholder.
 #[derive(Clone)]
