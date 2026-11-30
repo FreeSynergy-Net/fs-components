@@ -8,7 +8,7 @@
 //! Pattern: Value objects (also the lane heads: `Heads`, `HeadRow`, and `FieldValue`) (rows by channel, the channels' own information,
 //! the state of the load); `FormRow::from_values` is the one Adapter from the wire values to a row.
 
-use crate::states::Load;
+use crate::load_state::Load;
 
 /// One value of a record with the path of the field it belongs to (RFC 9553 / RFC 6350: a field may repeat, `emails` has one entry
 /// per address).

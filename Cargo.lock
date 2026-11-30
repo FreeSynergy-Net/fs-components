@@ -1418,6 +1418,7 @@ dependencies = [
  "blinc_core",
  "blinc_layout",
  "blinc_theme",
+ "fs-components-form",
  "fs-components-mf2",
  "fs-components-styles",
  "fs-components-words",
@@ -1471,6 +1472,15 @@ dependencies = [
  "fs-components-widgets",
  "fs-components-words",
  "tokio",
+]
+
+[[package]]
+name = "fs-components-form"
+version = "0.1.0"
+dependencies = [
+ "fs-components-mf2",
+ "fs-components-styles",
+ "fs-components-words",
 ]
 
 [[package]]

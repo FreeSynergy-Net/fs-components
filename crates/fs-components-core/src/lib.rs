@@ -11,25 +11,20 @@
 #![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
 
 pub mod answer;
-pub mod clock;
 pub mod drafts;
 pub mod fit;
 pub mod flow;
 pub mod focus;
-pub mod form_read;
 pub mod form_view;
-pub mod form_write;
 pub mod icon;
 pub mod icon_export;
 pub mod icon_kind;
 pub mod icon_named;
 pub mod icon_theme;
-pub mod key;
 pub mod keys;
 pub mod landmark;
 pub mod live;
 pub mod picture;
-pub mod place_info;
 pub mod roving;
 pub mod softwrap;
 pub mod source_error;
@@ -38,3 +33,6 @@ pub mod text;
 
 /// What a widget returns to be placed in a layout: the one place a Blinc type is visible.
 pub use blinc_layout::prelude::ElementBuilder as Element;
+
+// The neutral part of the form contract lives in `fs-components-form` (no toolkit); every module keeps its old path here.
+pub use fs_components_form::{clock, form_read, form_write, key, place_info};
