@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 
 use super::Table;
 use crate::rows_form::{column_width, columns_and_cells};

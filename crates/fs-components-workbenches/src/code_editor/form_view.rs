@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use blinc_layout::div::Div;
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 
 use super::draw;
 use super::wiring::Wiring;

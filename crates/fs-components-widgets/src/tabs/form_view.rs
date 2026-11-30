@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::FormWrite;
 use fs_components_core::keys::Key;
 

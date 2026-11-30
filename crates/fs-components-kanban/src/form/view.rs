@@ -11,7 +11,7 @@ use std::sync::{Arc, OnceLock};
 
 use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::FormInput;
-use fs_components_core::form_view::{DrawCtx, FormView, Mounted};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::{FormWrite, WriteArg};
 use fs_components_fields::{Look, Say};
 use fs_components_widgets::dialogs::{Labels, modal};
