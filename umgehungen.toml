@@ -1,0 +1,111 @@
+# Register of the workarounds of foreign bugs in this wrapper repo, one file per foreign library (CLAUDE.md section 10;
+# fs-release workflows/upstream-update.yaml, step umgehungen-abgleichen, cd57978e). Read as TOML at every small upstream step.
+# Created by the step blinc-33 (30.11.2026) from BERICHT-blinc-plus-194 (probe against upstream d47854e6) and checked
+# against our code and the Blinc log of d47854e6. What was not checked says so in `grund`; "none" in `upstream_issue` means
+# no issue is known to us, not that none was filed.
+
+[bibliothek]
+name = "blinc"
+upstream = "https://github.com/project-blinc/Blinc"
+pin = "fs-blinc-3.3 (upstream d47854e69a55a0ebba7663dae29012a3511d28be)"
+
+[[umgehung]]
+id = "motion-promotion"
+ort = "crates/fs-components-app/src/window.rs: enable_motion_promotion (deprecated no-op); the refusal in launch and in the reader launch is removed"
+grund = "With Blinc fs-blinc-3.2 the motion promotion was off by default and page text was drawn above dialogs and menus."
+upstream_issue = "none (git-bug 2f96b1fff... in the Blinc clone, as named in the probe report)"
+upstream_commit = "d8a6e294, 1bdb94fa (both 2026-11-22, in the log of d47854e6)"
+weg_sobald = "remove the deprecated function enable_motion_promotion when fs-forms and fs-starter no longer call it (next breaking release)"
+eingetragen = "2026-11-22"
+status = "entfernt"
+# Removed 2026-11-30 in branch unreviewed/blinc-33; test overlay_board_picture::without_the_promotion_... now expects 0 differing pixels.
+
+[[umgehung]]
+id = "field-data-scope"
+ort = "crates/fs-components-primitives/src/field_data.rs (FieldData), guarded by tests/one_way.rs"
+grund = "Signals of long-lived field data are owned by the build scope (Blinc defect ec776dcf), so the data dies at the next build."
+upstream_issue = "none (defect id ec776dcf as named in our code)"
+upstream_commit = ""
+weg_sobald = "remove when Blinc keeps the field data detached from the build; no commit of the 194 between fs-blinc-3.2 and d47854e6 names ec776dcf or this scope (the case matrix in tests/field_data.rs was not run against the new Blinc by itself: only the quick profile, all green)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "overlay-outside-press"
+ort = "crates/fs-components-app/src/context_menu.rs:10 and src/menu_overlay.rs:7"
+grund = "Blinc does not close an overlay or dropdown on a press outside of it, so the shell asks for it itself."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove when Blinc closes an overlay on a press outside (no such commit in the log between fs-blinc-3.2 and d47854e6; searched by message only)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "svg-stroke"
+ort = "crates/fs-components-fields/tests/blinc_limits.rs:88 (test is #[ignore])"
+grund = "Svg::stroke() does not colour the line, Svg::color() does (git-bug 7100dfad91158316ffce34a1298deae1b59d42b843437751b5ff51bf07311731 in the Blinc clone)."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove the #[ignore] when Svg::stroke() colours the line (no fixing commit found by message; not run against d47854e6)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "text-italic"
+ort = "crates/fs-components-widgets/src/text_view/emphasis.rs:3 and flow.rs:93"
+grund = "Blinc's plain `text` does not draw italic; emphasis uses a rich text with an italic span."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove when Blinc's plain text draws italic (no commit found by message; not checked in code)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "text-ellipsis"
+ort = "crates/fs-components-lists/src/list_view/cell.rs:3 and crates/fs-components-workbenches/src/view/wiki/rows.rs:30 (fit_cell)"
+grund = "Blinc has no ellipsis of its own; we measure and cut the text."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove when Blinc draws an ellipsis for cut text (no commit found by message; not checked in code)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "input-tracking"
+ort = "crates/fs-components-app/src/styles.rs:86-88"
+grund = "Blinc measures text without the letter spacing the cn style sheet gives inputs, so the cursor drifts; we set no tracking in text fields."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove when Blinc measures what it draws (no commit found by message; not checked in code; upstream 5c7cff00 only adds CSS letter-spacing)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "table-auto-width"
+ort = "crates/fs-components-widgets/src/text_view/table.rs:4"
+grund = "Blinc has no table layout with automatic column widths; a column's share follows the longest text."
+upstream_issue = "none"
+upstream_commit = ""
+weg_sobald = "remove when Blinc lays out tables with automatic column widths (the cn rich text editor got tables, 0f053081 and f7f8164c, but the probe found no auto-width layout for `text`; not checked in code)"
+eingetragen = "2026-11-30"
+status = "offen"
+
+[[umgehung]]
+id = "key-events-numpad"
+ort = "crates/fs-components-app/src/key_events.rs:6"
+grund = "Blinc had no KEY_DOWN (ticket 5aa38f7); the module bridges key events and maps the numpad digits."
+upstream_issue = "none (ticket 5aa38f7)"
+upstream_commit = "fixed in cd3e196e (fs-blinc-3.2), #83 and #84, as the comment in our code says; not re-checked"
+weg_sobald = "remove the bridge and shorten the comment after checking that key_events.rs still needs the mapping with d47854e6"
+eingetragen = "2026-11-30"
+status = "behoben-upstream"
+
+[[umgehung]]
+id = "a11y-desktop-bridge"
+ort = "crates/fs-components-widgets/src/person_picker/view.rs:6, crates/fs-components-overlays/src/toast/mod.rs:9, crates/fs-components-core/src/landmark.rs:7"
+grund = "Our code says Blinc has no bridge to screen readers on the desktop and no region roles (project-blinc/Blinc#79); we only set the attributes."
+upstream_issue = "https://github.com/project-blinc/Blinc/issues/79"
+upstream_commit = "9f359c92 (2026-11-19, register element semantics and add desktop delivery; its message refers to #79); accesskit is in the lock since fs-blinc-3.3"
+weg_sobald = "remove the comments and connect the bridge when the host delivers the attributes to accesskit (card K4); whether the region roles of landmark.rs exist now was not checked"
+eingetragen = "2026-11-30"
+status = "behoben-upstream"

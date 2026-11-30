@@ -27,8 +27,8 @@ pub struct Canvas {
     pub css: String,
     /// Also the default look of Blinc's own widgets (checkbox, button ...), which a window installs before its first frame.
     pub window_styles: bool,
-    /// Blinc's motion promotion; on unless [`Canvas::without_motion_promotion`]. A window needs it on (see
-    /// [`require_motion_promotion`]); off, the picture shows what a window without it shows (page text above a dialog).
+    /// Blinc's motion promotion; on unless [`Canvas::without_motion_promotion`]. A window runs with Blinc's default, which is OFF
+    /// (a window opens it only through `BLINC_MOTION_PROMOTION`), so [`Canvas::without_motion_promotion`] draws what a window shows.
     pub motion_promotion: bool,
 }
 
@@ -44,8 +44,8 @@ impl Canvas {
         }
     }
 
-    /// The same canvas drawn WITHOUT the motion promotion, as a window is drawn that did not switch it on.
-    /// Only a test of that defect wants this.
+    /// The same canvas drawn WITHOUT the motion promotion, as a window is drawn with Blinc's default (off).
+    /// Since Blinc d8a6e294 and 1bdb94fa nothing of the page shows through a dialog in either case.
     #[must_use]
     pub fn without_motion_promotion(mut self) -> Self {
         self.motion_promotion = false;
@@ -95,7 +95,7 @@ where
     let (w, h) = (width as f32, height as f32);
     let mut app = BlincApp::with_config(BlincConfig {
         sample_count: 1,
-        // a window runs with the motion promotion on (`launch` insists on it): so does a picture, unless the canvas says not
+        // the picture has the motion promotion on unless the canvas says not (a window runs with Blinc's default, off)
         motion_promotion: canvas.motion_promotion,
         ..Default::default()
     })
