@@ -130,15 +130,21 @@ impl MountedRows {
 
     /// The write port and the words of the host, as the two words of a row fire them; a reason is drawn at the line.
     fn fire_row(&self) -> FireRow {
-        let (write, say) = {
+        let (write, say, overlays) = {
             let held = self.held();
-            (held.ctx.write.clone(), held.ctx.say.clone())
+            (
+                held.ctx.write.clone(),
+                held.ctx.say.clone(),
+                held.ctx.overlays.clone(),
+            )
         };
         let me = self.clone();
-        FireRow::new(write, say).said_to(Arc::new(move |key, reason| {
-            me.held().refusal = Some((key.to_owned(), reason.said().to_owned()));
-            redraw();
-        }))
+        FireRow::new(write, say)
+            .with_overlays(overlays)
+            .said_to(Arc::new(move |key, reason| {
+                me.held().refusal = Some((key.to_owned(), reason.said().to_owned()));
+                redraw();
+            }))
     }
 
     /// The two words of the line `key`, as the cursor sends them.

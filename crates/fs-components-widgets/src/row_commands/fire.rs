@@ -18,7 +18,9 @@ use fs_components_core::form_write::{
 };
 
 use super::RowEvents;
+use super::flow::Flow;
 use crate::answer::Reason;
+use fs_components_core::overlays::Overlays;
 
 type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
 /// Opens the menu of a row: the key, the position (window coordinates) and the lines to offer.
@@ -32,6 +34,7 @@ pub struct FireRow {
     say: Say,
     open_menu: Option<OpenMenu>,
     said: Option<SaidTo>,
+    overlays: Option<Arc<dyn Overlays>>,
 }
 
 impl FireRow {
@@ -42,6 +45,7 @@ impl FireRow {
             say,
             open_menu: None,
             said: None,
+            overlays: None,
         }
     }
 
@@ -49,6 +53,14 @@ impl FireRow {
     #[must_use]
     pub fn with_menu(mut self, open: OpenMenu) -> Self {
         self.open_menu = Some(open);
+        self
+    }
+
+    /// The window's overlays: the menu of the host's lines opens there, and what a line asks and says goes through them (see
+    /// `flow.rs`). Without them the row falls back to [`FireRow::with_menu`].
+    #[must_use]
+    pub fn with_overlays(mut self, overlays: Arc<dyn Overlays>) -> Self {
+        self.overlays = Some(overlays);
         self
     }
 
@@ -98,6 +110,21 @@ impl RowEvents for FireRow {
                 .fire(Gesture::new(ACTIVATE), Some(key), &[])
                 .map(drop),
         )
+    }
+
+    fn menu_from(&self, key: &str, origin: &str, at: (f32, f32)) -> Result<(), Reason> {
+        let lines = self.write.menu_lines(Some(key));
+        if let (false, Some(overlays)) = (lines.is_empty(), &self.overlays) {
+            let flow = Flow {
+                write: Arc::clone(&self.write),
+                say: Arc::clone(&self.say),
+                overlays: Arc::clone(overlays),
+                said: self.said.clone(),
+            };
+            flow.open_menu(lines, key, origin, at);
+            return Ok(());
+        }
+        self.menu(key, at)
     }
 
     fn menu(&self, key: &str, at: (f32, f32)) -> Result<(), Reason> {

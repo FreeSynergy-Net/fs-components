@@ -48,7 +48,11 @@ impl RowCommands {
 
     /// The trigger `menu` at `at` (window coordinates): a right click puts it at the pointer.
     pub fn menu_at(&self, at: (f32, f32)) -> Outcome {
-        self.send(MENU, |events, key| events.menu(key, at), Outcome::Menu)
+        self.send(
+            MENU,
+            |events, key| events.menu_from(key, &self.id, at),
+            Outcome::Menu,
+        )
     }
 
     /// A key on the row: Enter = `activate`; the Menu key and Shift+F10 = `menu` at [`RowCommands::anchor`]. `Outcome::Nothing` = not

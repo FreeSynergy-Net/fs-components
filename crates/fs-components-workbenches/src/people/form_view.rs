@@ -51,7 +51,9 @@ fn widget_of(input: &FormInput, ctx: &DrawCtx) -> PeopleWidget {
         PeopleLabels::default(),
     )
     // the slots `activate` and `menu` of the block `contact-row`: gestures of the write port, the host finds the `[[action]]`
-    .on_rows(Arc::new(FireRow::new(ctx.write.clone(), ctx.say.clone())))
+    .on_rows(Arc::new(
+        FireRow::new(ctx.write.clone(), ctx.say.clone()).with_overlays(ctx.overlays.clone()),
+    ))
 }
 
 struct MountedPeople(Mutex<(FormInput, PeopleWidget)>, DrawCtx);
