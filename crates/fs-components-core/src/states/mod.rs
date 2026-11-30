@@ -21,7 +21,6 @@ pub const STROKE: f32 = 1.8;
 
 pub use alert::{Act, Alert};
 pub use empty::EmptyState;
-pub use fs_components_form::load_state;
 pub use labels::{Labels, TEXTS};
 pub use load::{Load, Surface};
 pub use partial::PartialNotice;

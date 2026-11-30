@@ -95,8 +95,7 @@ impl Surface {
                 }
                 div().id(id).child(notice.render()).child(ready())
             }
-            // `Ready`, and any state a later version adds (the enum is `non_exhaustive` in its own crate): the content.
-            _ => div().id(id).child(ready()),
+            Load::Ready => div().id(id).child(ready()),
         }
     }
 }
