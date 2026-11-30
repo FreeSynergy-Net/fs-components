@@ -152,13 +152,13 @@ fn the_view_is_the_widget_of_the_block_and_draws_every_entry_in_its_cells() {
     }
     // The month opens on the day given to `mount_on` (10 November): the 6 x 7 cells hold 26 Oct to 6 Dec.
     for id in [
-        "cal-item-offsite-1",
-        "cal-item-holiday-3",
-        "cal-item-trip-2",
-        "cal-item-out-0",
+        "cal-item-offsite",
+        "cal-item-holiday",
+        "cal-item-trip",
+        "cal-item-out",
         "cal-item-out-1",
-        "cal-item-in-5",
-        "cal-item-sync-2",
+        "cal-item-in",
+        "cal-item-sync",
     ] {
         assert!(tree.query_by_id(id).is_some(), "no {id}");
     }
@@ -188,7 +188,7 @@ fn a_row_that_cannot_be_read_gives_a_partial_notice_naming_it_and_the_rest_stays
     let tree = layout(mounted.build(W, H), W, H);
     assert!(tree.query_by_id("calendar-partial").is_some(), "the notice");
     assert!(
-        tree.query_by_id("cal-item-trip-2").is_some(),
+        tree.query_by_id("cal-item-trip").is_some(),
         "the readable rows are shown"
     );
     // The sentence: how many of how many, and which row.
@@ -217,17 +217,17 @@ fn refresh_keeps_the_chosen_slot_and_the_month_it_was_moved_to() {
     let mounted = View.mount_on(&input(rows()), ctx(false), today());
     let mut tree = layout(mounted.build(W, H), W, H);
     let mut pointer = Input::new();
-    pointer.click(&mut tree, "cal-item-trip-2");
+    pointer.click(&mut tree, "cal-item-trip");
     frame(&mut tree, W, H);
     assert!(mounted.key(Key::Right), "a slot is chosen");
     assert!(mounted.key(Key::PageDown), "December");
     let december = layout(mounted.build(W, H), W, H);
-    assert!(december.query_by_id("cal-item-trip-2").is_none());
+    assert!(december.query_by_id("cal-item-trip").is_none());
     mounted.refresh(input(rows()[2..].to_vec()));
     assert!(mounted.key(Key::Enter), "the slot stays after a refresh");
     let tree = layout(mounted.build(W, H), W, H);
     assert!(
-        tree.query_by_id("cal-item-trip-2").is_none(),
+        tree.query_by_id("cal-item-trip").is_none(),
         "the month stays December, not back at today"
     );
     assert!(tree.query_by_id("cal-cell-0").is_some());

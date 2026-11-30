@@ -13,6 +13,7 @@ use fs_components_core::row_commands::{FireRow, RowCommands};
 
 use crate::GridEvents;
 use crate::model::Slot;
+use crate::view::parts::item_id;
 
 /// The minutes a new timed item lasts until the reader says otherwise.
 const NEW_MINUTES: u16 = 60;
@@ -31,8 +32,13 @@ impl WriteEvents {
     }
 
     fn commands(&self, key: &str) -> RowCommands {
-        RowCommands::new(format!("cal-item-{key}"), key, self.fire.clone())
+        RowCommands::new(item_id(key, 0), key, self.fire.clone())
     }
+}
+
+/// An RFC 8984 `LocalDateTime` (JSCalendar §5.1: `start` is always one; a whole day is `T00:00:00` with `all-day`): `day` at minute `m`.
+fn local(day: crate::Day, m: u16) -> String {
+    format!("{day}T{:02}:{:02}:00", m / 60, m % 60)
 }
 
 /// The arguments of `quick-add` for a free `slot`: a day cell or the all-day row is one whole day; `end` is that same day, the LAST day
@@ -45,8 +51,8 @@ pub fn preset(slot: Slot) -> Vec<WriteArg> {
     };
     match slot.minute {
         None => vec![
-            arg("start", WriteValue::Time(slot.day.to_string())),
-            arg("end", WriteValue::Time(slot.day.to_string())),
+            arg("start", WriteValue::Time(local(slot.day, 0))),
+            arg("end", WriteValue::Time(local(slot.day, 0))),
             arg("all-day", WriteValue::Flag(true)),
         ],
         Some(from) => {
@@ -56,10 +62,9 @@ pub fn preset(slot: Slot) -> Vec<WriteArg> {
             } else {
                 (slot.day, to)
             };
-            let at = |day: crate::Day, m: u16| format!("{day}T{:02}:{:02}:00", m / 60, m % 60);
             vec![
-                arg("start", WriteValue::Time(at(slot.day, from))),
-                arg("end", WriteValue::Time(at(end_day, end))),
+                arg("start", WriteValue::Time(local(slot.day, from))),
+                arg("end", WriteValue::Time(local(end_day, end))),
                 arg("all-day", WriteValue::Flag(false)),
             ]
         }
@@ -74,6 +79,11 @@ impl GridEvents for WriteEvents {
 
     fn item_menu(&self, key: &str, at: (f32, f32)) {
         let _ = self.commands(key).menu_at(at);
+    }
+
+    fn item_menu_key(&self, key: &str) {
+        let commands = self.commands(key);
+        let _ = commands.menu_at(commands.anchor());
     }
 
     fn quick_add(&self, slot: Slot) {

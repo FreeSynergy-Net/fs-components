@@ -242,17 +242,17 @@ impl FieldInput {
             }
         }
         let on = Arc::clone(inner);
-        div()
+        let caption = inner.say.say(&format!("field.{}", field.key()));
+        let mut root = div()
             .class("fs-field-input")
             .flex_col()
             .gap_px(s.spacing.xs)
-            .w_full()
-            .child(look.text(
-                inner.say.say(&format!("field.{}", field.key())),
-                s.text.caption,
-                pal.text_weak,
-            ))
-            .child(row)
+            .w_full();
+        // a caption that is left empty (the form draws the word of the field itself) takes no line
+        if !caption.is_empty() {
+            root = root.child(look.text(caption, s.text.caption, pal.text_weak));
+        }
+        root.child(row)
             .child(inner.live.region("hint", move || hint(&on)))
     }
 }

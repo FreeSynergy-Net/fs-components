@@ -7,6 +7,8 @@ use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 use fs_components_styles::{ContentLook, Rgba};
 
+use crate::Day;
+use crate::handle::CalendarGrid;
 use crate::layout::Rect;
 use crate::model::{GridItem, Tone};
 
@@ -27,6 +29,58 @@ pub fn item_look(look: &Look, item: &GridItem) -> ContentLook {
     match item.colour.or_else(|| role_colour(look, item.tone)) {
         Some(c) => ContentLook::of(c, p, p.content_tint),
         None => ContentLook::quiet(p, p.content_tint),
+    }
+}
+
+/// The id of the bar of item `key`, piece `piece` (an item over several weeks or days is drawn in pieces): the first piece is
+/// `cal-item-<key>` (the one a menu, a focus and a script find by the key), the others `cal-item-<key>-<n>`.
+pub fn item_id(key: &str, piece: usize) -> String {
+    if piece == 0 {
+        format!("cal-item-{key}")
+    } else {
+        format!("cal-item-{key}-{piece}")
+    }
+}
+
+/// Counts the pieces drawn of each item, so that every piece gets its own [`item_id`].
+#[derive(Default)]
+pub struct Pieces(std::collections::HashMap<String, usize>);
+
+impl Pieces {
+    /// The id of the next piece of `key`.
+    pub fn next(&mut self, key: &str) -> String {
+        let n = self.0.entry(key.to_owned()).or_insert(0);
+        let id = item_id(key, *n);
+        *n += 1;
+        id
+    }
+}
+
+/// The time of `item` on `day`: the word "all day", or the clock times, or nothing on a later day of a long item.
+pub fn time_of(grid: &CalendarGrid, day: Day, it: &GridItem) -> String {
+    let clock = |m: u16| format!("{:02}:{:02}", m / 60, m % 60);
+    if it.all_day {
+        grid.say.say("calendar-all-day")
+    } else if it.start.day != day {
+        String::new()
+    } else if it.end.day == day {
+        format!("{}\u{2013}{}", clock(it.start.minute), clock(it.end.minute))
+    } else {
+        clock(it.start.minute)
+    }
+}
+
+/// What a bar says: the start time (24 h, as the agenda) before the title, for a timed item on its first day; else the title.
+pub fn bar_text(day: Day, it: &GridItem) -> String {
+    if it.all_day || it.start.day != day {
+        it.title.clone()
+    } else {
+        format!(
+            "{:02}:{:02} {}",
+            it.start.minute / 60,
+            it.start.minute % 60,
+            it.title
+        )
     }
 }
 

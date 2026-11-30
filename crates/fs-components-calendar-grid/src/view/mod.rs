@@ -11,7 +11,7 @@ mod keys;
 mod marks;
 mod month;
 mod painter;
-mod parts;
+pub(crate) mod parts;
 mod timed;
 mod toolbar;
 mod week_numbers;

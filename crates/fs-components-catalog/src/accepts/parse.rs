@@ -96,6 +96,7 @@ pub fn read_blocks_in(
                 places: layout.places,
                 user: layout.user,
                 sizing: layout.sizing,
+                empty: layout.empty,
                 reads: layout.reads,
                 sets: layout.sets,
                 defaults: layout.defaults,

@@ -7,7 +7,7 @@ use blinc_layout::div::Div;
 use fs_components_fields::Look;
 
 use super::painter::{CellPainter, Frame};
-use super::parts::{at, chip, day_number, item_look};
+use super::parts::{Pieces, at, bar_text, chip, day_number, item_look};
 use crate::layout::Rect;
 use crate::spans::span_rows;
 
@@ -49,6 +49,7 @@ impl CellPainter for Bars {
         let number_h = s.text.caption * 1.8 + s.spacing.xs;
         let bar_h = (s.text.caption * 1.6).ceil();
         let capacity = (((ch - number_h) / (bar_h + 2.0)).floor() as usize).max(1);
+        let mut pieces = Pieces::default();
         for (row, bars) in span_rows(items, f.days, 7, false).iter().enumerate() {
             let top = f.head + row as f32 * ch + number_h;
             let mut hidden = [0usize; 7];
@@ -68,17 +69,23 @@ impl CellPainter for Bars {
                 let key = it.key.clone();
                 let selected = state.item.as_deref() == Some(it.key.as_str());
                 root = root.child(
-                    chip(&look, r, &item_look(&look, it), &it.title, selected)
-                        .id(format!("cal-item-{}-{row}", it.key))
-                        .on_right_click({
-                            let (g, key) = (g.clone(), key.clone());
-                            move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-                        })
-                        .on_click(move |ctx| {
-                            if ctx.mouse_button == 0 {
-                                g.select_item(&key);
-                            }
-                        }),
+                    chip(
+                        &look,
+                        r,
+                        &item_look(&look, it),
+                        &bar_text(f.days[row * 7 + b.first], it),
+                        selected,
+                    )
+                    .id(pieces.next(&it.key))
+                    .on_right_click({
+                        let (g, key) = (g.clone(), key.clone());
+                        move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                    })
+                    .on_click(move |ctx| {
+                        if ctx.mouse_button == 0 {
+                            g.select_item(&key);
+                        }
+                    }),
                 );
             }
             for (c, n) in hidden.iter().enumerate().filter(|(_, n)| **n > 0) {

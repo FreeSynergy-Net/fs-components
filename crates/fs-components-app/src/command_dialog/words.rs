@@ -33,6 +33,10 @@ pub struct Words {
     pub nobody: String,
     /// The mark of a locked field (the reason follows).
     pub locked: String,
+    /// The hint in the date part of a date-time input.
+    pub date_hint: String,
+    /// The hint in the time part of a date-time input.
+    pub time_hint: String,
 }
 
 /// The two language files of the dialog; `fs_components_mf2::check_pairs(TEXTS)` must be empty (a test asserts it).
@@ -63,6 +67,8 @@ impl Localized for Words {
             choose: t.plain("ask-choose"),
             nobody: t.plain("ask-nobody"),
             locked: t.plain("ask-locked"),
+            date_hint: t.plain("ask-date-hint"),
+            time_hint: t.plain("ask-time-hint"),
         }
     }
 }

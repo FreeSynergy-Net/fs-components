@@ -5,7 +5,7 @@
 use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 
-use super::parts::{at, chip, item_look};
+use super::parts::{Pieces, at, bar_text, chip, item_look};
 use super::timed::{Geo, LABEL_W};
 use crate::Day;
 use crate::axis::{day_segments, lanes, minute_at, y_of};
@@ -26,6 +26,7 @@ pub fn body(
     let high = 24.0 * geo.hour;
     let mut root = div().relative().w(geo.width).h(high);
     root = hours(grid, root, geo);
+    let mut pieces = Pieces::default();
     for (i, day) in days.iter().enumerate() {
         let x = LABEL_W + i as f32 * geo.col;
         let (g, d, snap, hour) = (grid.clone(), *day, state.slot_minutes, geo.hour);
@@ -79,17 +80,23 @@ pub fn body(
             let (g, key) = (grid.clone(), it.key.clone());
             let selected = state.item.as_deref() == Some(it.key.as_str());
             root = root.child(
-                chip(&look, r, &item_look(&look, it), &it.title, selected)
-                    .id(format!("cal-item-{}", it.key))
-                    .on_right_click({
-                        let (g, key) = (g.clone(), key.clone());
-                        move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-                    })
-                    .on_click(move |ctx| {
-                        if ctx.mouse_button == 0 {
-                            g.select_item(&key);
-                        }
-                    }),
+                chip(
+                    &look,
+                    r,
+                    &item_look(&look, it),
+                    &bar_text(*day, it),
+                    selected,
+                )
+                .id(pieces.next(&it.key))
+                .on_right_click({
+                    let (g, key) = (g.clone(), key.clone());
+                    move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                })
+                .on_click(move |ctx| {
+                    if ctx.mouse_button == 0 {
+                        g.select_item(&key);
+                    }
+                }),
             );
         }
         if let Some(now) = state.now

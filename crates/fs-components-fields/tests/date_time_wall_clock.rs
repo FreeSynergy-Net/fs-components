@@ -13,7 +13,7 @@ fn without_a_zone_nothing_is_added_or_converted() {
     let f = Kind::DateTime.field();
     let raw = "2026-11-25T14:30:00";
     let parts = f.split(raw);
-    assert_eq!(parts[6], "", "no offset part");
+    assert_eq!(parts[1], "14:30", "no offset in the time");
     assert_eq!(f.problem(&parts), None);
     assert_eq!(f.join(&parts), raw);
     let shown = f.compact(&parts);
@@ -35,6 +35,6 @@ fn with_a_zone_the_zone_is_shown_and_z_stays_utc() {
 fn a_wall_clock_with_a_bad_time_is_a_problem() {
     let f = Kind::DateTime.field();
     let mut v = f.split("2026-11-25T14:30:00");
-    v[3] = "25".into();
+    v[1] = "25:30".into();
     assert_eq!(f.problem(&v), Some(Problem::BadTime));
 }

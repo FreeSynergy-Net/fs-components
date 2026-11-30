@@ -25,6 +25,12 @@ impl GridEvents for Log {
     fn select_item(&self, key: &str) {
         self.0.lock().unwrap().push(format!("item {key}"));
     }
+    fn item_menu(&self, key: &str, _at: (f32, f32)) {
+        self.0.lock().unwrap().push(format!("menu {key}"));
+    }
+    fn item_menu_key(&self, key: &str) {
+        self.0.lock().unwrap().push(format!("menu-key {key}"));
+    }
     fn navigated(&self, nav: Nav, a: Day) {
         self.0
             .lock()

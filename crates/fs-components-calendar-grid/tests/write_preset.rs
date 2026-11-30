@@ -37,8 +37,8 @@ fn a_whole_day_ends_on_the_same_day_the_reader_reads_back_as_one_day() {
     assert_eq!(
         sent,
         [
-            pair("start", "2026-11-13"),
-            pair("end", "2026-11-13"),
+            pair("start", "2026-11-13T00:00:00"),
+            pair("end", "2026-11-13T00:00:00"),
             pair("all-day", "true")
         ]
     );

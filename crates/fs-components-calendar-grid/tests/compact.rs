@@ -44,7 +44,7 @@ fn the_small_month_marks_the_days_with_items_and_has_a_small_head_no_bars_and_no
     // Monday 2026-10-26 is cell 0: Nov 9..=11 are 14..=16, Nov 20 is 25.
     assert_eq!(indexes(&tree, "cal-mark"), vec![14, 15, 16, 25]);
     assert_eq!(indexes(&tree, "cal-cell").len(), 42);
-    assert!(tree.query_by_id("cal-item-offsite-2").is_none());
+    assert!(tree.query_by_id("cal-item-offsite").is_none());
     assert!(
         tree.query_by_id("cal-toolbar").is_none(),
         "no bar of seven buttons"
@@ -63,7 +63,7 @@ fn the_full_month_has_bars_and_a_toolbar_and_no_marks() {
     let tree = tree_of(PlaceInfo::default(), 900.0, 640.0);
     assert!(indexes(&tree, "cal-mark").is_empty());
     assert!(tree.query_by_id("cal-toolbar").is_some());
-    assert!(tree.query_by_id("cal-item-offsite-2").is_some());
+    assert!(tree.query_by_id("cal-item-offsite").is_some());
 }
 
 #[test]

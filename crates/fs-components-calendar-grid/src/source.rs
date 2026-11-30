@@ -37,6 +37,8 @@ pub trait GridEvents: Send + Sync {
     fn activate_item(&self, _key: &str) {}
     /// The reader asked for the menu of an item (right click) at `at` (window coordinates).
     fn item_menu(&self, _key: &str, _at: (f32, f32)) {}
+    /// The reader asked for the menu of the chosen item with the keyboard (the Menu key, F10, Shift+F10): it hangs under the item.
+    fn item_menu_key(&self, _key: &str) {}
     /// The reader clicked a free day or time (the trigger `quick-add`: start a new item there). Comes after `select_slot`; a key that
     /// walks the cursor does not tell it.
     fn quick_add(&self, _slot: Slot) {}

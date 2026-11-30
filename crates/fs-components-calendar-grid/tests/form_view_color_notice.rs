@@ -36,16 +36,9 @@ fn a_colour_that_cannot_be_read_is_reported_and_the_row_stays() {
             d.tree.query_by_id("calendar-colour-notice-1").is_none(),
             "only one line"
         );
-        assert!(
-            d.tree.query_by_id("cal-item-a-2").is_some(),
-            "the row stays"
-        );
+        assert!(d.tree.query_by_id("cal-item-a").is_some(), "the row stays");
         let weak = rgb(look(shot).palette().text_weak);
-        assert_eq!(
-            stripe(&d, "cal-item-a-2"),
-            weak,
-            "it shows as without colour"
-        );
+        assert_eq!(stripe(&d, "cal-item-a"), weak, "it shows as without colour");
     }
     ui::set_dark(false);
 }
@@ -74,8 +67,8 @@ fn a_colour_too_weak_for_the_style_keeps_its_value_gets_an_outline_and_a_notice(
             "{tag}: one colour, one line"
         );
         let c = colour::rgb(fs_components_styles::Rgba::from_css(weak_colour).unwrap());
-        assert_eq!(stripe(&d, "cal-item-a-2"), c, "{tag}: the value is kept");
-        let node = d.tree.query_by_id("cal-item-a-2").unwrap();
+        assert_eq!(stripe(&d, "cal-item-a"), c, "{tag}: the value is kept");
+        let node = d.tree.query_by_id("cal-item-a").unwrap();
         let b = d.tree.get_absolute_bounds(node).unwrap();
         let edge = d.img.get_pixel(b.x as u32 + 10, b.y as u32).0;
         assert_eq!(

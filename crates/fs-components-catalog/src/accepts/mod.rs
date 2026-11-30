@@ -34,7 +34,7 @@ pub use choose::{Chosen, FALLBACK_BLOCK};
 pub use codes::{AcceptsCode, keys};
 pub use forms::FormRef;
 pub use gesture::{TRIGGERS, is_gesture_slot};
-pub use layout::{Layout, Max, PlaceOrder, PlaceSpec, Sizing, Takes, UserAct};
+pub use layout::{Empty, Layout, Max, PlaceOrder, PlaceSpec, Sizing, Takes, UserAct};
 pub use parse::{read_blocks, read_blocks_in};
 pub use range::ContractRange;
 pub use renders::Renders;

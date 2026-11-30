@@ -87,7 +87,7 @@ impl ValueInput {
     ) -> Self {
         let text = initial.map(text_of).unwrap_or_default();
         let field = |kind: Kind, parse: Parse| {
-            let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say, label))
+            let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say, label, &ctx.words))
                 .value(&text)
                 .name(id);
             (Body::Field(input), parse)
@@ -218,18 +218,31 @@ impl ValueInput {
 
 /// The `Say` of a field input: the caption `field.<type>` is left empty, the dialog draws the word of the field itself (once, also when
 /// the field repeats).
-fn quiet(base: &Arc<dyn Say>, label: &str) -> Arc<dyn Say> {
-    let (base, label) = (Arc::clone(base), label.to_owned());
+fn quiet(base: &Arc<dyn Say>, label: &str, words: &Words) -> Arc<dyn Say> {
+    let (base, label, words) = (Arc::clone(base), label.to_owned(), words.clone());
     Arc::new(move |key: &str| {
         if key.starts_with("field.") {
             String::new()
         } else if key == "label.flag.flag" {
             // the switch of a yes/no field says the word of the field (the host has no sentence for the key of the kind)
             label.clone()
+        } else if let Some(hint) = part_hint(key, &words) {
+            // the host has no sentence for the parts of a date-time (it says the key back): the dialog's own words
+            let said = base.say(key);
+            if said == key { hint } else { said }
         } else {
             base.say(key)
         }
     })
+}
+
+/// The dialog's own hint for a part of a date-time input.
+fn part_hint(key: &str, words: &Words) -> Option<String> {
+    match key {
+        "hint.dateTime.date" => Some(words.date_hint.clone()),
+        "hint.dateTime.time" => Some(words.time_hint.clone()),
+        _ => None,
+    }
 }
 
 /// The choice: the entries are `(value, word)`; the `Say` of the input answers `<label>.<value>` with the word, and the caption.

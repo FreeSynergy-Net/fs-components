@@ -6,7 +6,7 @@ use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 use fs_components_words::Width;
 
-use super::parts::{at, chip, item_look};
+use super::parts::{Pieces, at, bar_text, chip, item_look};
 use super::timed::{Geo, LABEL_W};
 use crate::Day;
 use crate::handle::CalendarGrid;
@@ -63,6 +63,7 @@ pub fn allday(
 ) -> Div {
     let (look, pal) = (grid.look, grid.look.palette());
     let mut row = div().relative().w(geo.width).h(geo.allday).id("cal-allday");
+    let mut pieces = Pieces::default();
     for (i, day) in days.iter().enumerate() {
         let slot = Slot {
             day: *day,
@@ -99,17 +100,23 @@ pub fn allday(
         let (g, key) = (grid.clone(), it.key.clone());
         let selected = state.item.as_deref() == Some(it.key.as_str());
         row = row.child(
-            chip(&look, r, &item_look(&look, it), &it.title, selected)
-                .id(format!("cal-item-{}", it.key))
-                .on_right_click({
-                    let (g, key) = (g.clone(), key.clone());
-                    move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-                })
-                .on_click(move |ctx| {
-                    if ctx.mouse_button == 0 {
-                        g.select_item(&key);
-                    }
-                }),
+            chip(
+                &look,
+                r,
+                &item_look(&look, it),
+                &bar_text(days[b.first], it),
+                selected,
+            )
+            .id(pieces.next(&it.key))
+            .on_right_click({
+                let (g, key) = (g.clone(), key.clone());
+                move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+            })
+            .on_click(move |ctx| {
+                if ctx.mouse_button == 0 {
+                    g.select_item(&key);
+                }
+            }),
         );
     }
     row

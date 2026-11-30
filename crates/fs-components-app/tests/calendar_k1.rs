@@ -197,20 +197,20 @@ fn a_click_on_a_free_day_asks_with_the_day() {
     r.h.click("ask-ok");
     assert_eq!(
         *r.log.lock().unwrap(),
-        [sent_by_quick_add()],
+        [sent_by_quick_add("2026-11-13")],
         "the day clicked went out as start and end (the SAME day: the last day, as the reader takes it) with the title"
     );
 }
 
 /// What the host must hear after "Dentist" was typed on Friday 13 November.
-fn sent_by_quick_add() -> String {
+fn sent_by_quick_add(stamp: &str) -> String {
     format!(
         "quick-add - - answered=true {:?}",
         [
-            "label=Text(\"Dentist\")",
-            "start=Time(\"2026-11-13\")",
-            "end=Time(\"2026-11-13\")",
-            "all-day=Flag(true)"
+            "label=Text(\"Dentist\")".to_owned(),
+            format!("start=Time(\"{stamp}\")"),
+            format!("end=Time(\"{stamp}\")"),
+            "all-day=Flag(true)".to_owned()
         ]
     )
 }
@@ -227,17 +227,20 @@ fn the_day_clicked_goes_out_even_when_the_host_asks_for_the_title_alone() {
         r.h.frame();
     }
     r.h.click("ask-ok");
-    assert_eq!(*r.log.lock().unwrap(), [sent_by_quick_add()]);
+    assert_eq!(
+        *r.log.lock().unwrap(),
+        [sent_by_quick_add("2026-11-13T00:00:00")]
+    );
 }
 #[test]
 fn a_click_on_an_item_activates_it_and_a_right_click_opens_the_menu_of_the_host() {
     let mut r = rig(StyleId::Admin, false);
-    r.h.click("cal-item-offsite-1");
+    r.h.click("cal-item-offsite");
     assert_eq!(
         *r.log.lock().unwrap(),
         ["activate - offsite answered=false []".to_owned()]
     );
-    r.h.right_click("cal-item-offsite-1");
+    r.h.right_click("cal-item-offsite");
     r.h.settle();
     assert!(r.h.has("fs-app-menu-entry-event.update") && r.h.has("fs-app-menu-entry-event.delete"));
     shoot(&r, "cal-menu", StyleId::Admin, false);
@@ -246,7 +249,7 @@ fn a_click_on_an_item_activates_it_and_a_right_click_opens_the_menu_of_the_host(
 #[test]
 fn a_right_click_on_an_item_opens_the_menu_of_the_host() {
     let mut r = rig(StyleId::Simple, true);
-    r.h.right_click("cal-item-offsite-1");
+    r.h.right_click("cal-item-offsite");
     r.h.settle();
     assert!(r.h.has("fs-app-menu-entry-event.delete"));
     assert!(
@@ -261,4 +264,28 @@ fn a_right_click_on_a_free_day_opens_nothing() {
     r.h.right_click("cal-cell-18");
     r.h.settle();
     assert!(!r.h.has("ask") && r.log.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_menu_key_opens_the_menu_of_the_chosen_item() {
+    let mut r = rig(StyleId::Admin, false);
+    r.h.click("cal-item-offsite"); // chooses it (and activates: the host hears it)
+    r.h.settle();
+    // the keyboard is on the grid (Tab), then the Menu key
+    for _ in 0..12 {
+        r.h.key(9);
+        r.h.tree.broadcast_key_event(
+            blinc_core::events::event_types::KEY_DOWN,
+            93, // the Menu key
+            false,
+            false,
+            false,
+            false,
+        );
+        r.h.settle();
+        if r.h.has("fs-app-menu-entry-event.delete") {
+            return;
+        }
+    }
+    panic!("the keyboard way to delete (WCAG 2.1.1): the Menu key opened nothing");
 }

@@ -12,7 +12,7 @@ use toml::Table;
 
 use super::codes::{AcceptsCode, keys};
 use super::forms::FormRef;
-use super::layout::{PlaceSpec, Sizing, UserAct};
+use super::layout::{Empty, PlaceSpec, Sizing, UserAct};
 use super::parse::read_blocks_in;
 use super::renders::Renders;
 use super::slot::Slot;
@@ -20,7 +20,7 @@ use super::vocab::Vocabulary;
 use fs_types::coded::Coded;
 use semver::Version;
 
-/// The block contract version that carries `accepts` and `renders` (0.2 has neither, 0.3 only `accepts`; 0.5 names the gesture slots by the triggers, 0.6 drops the variants `color-0` to `color-5` of `calendar-grid`, 0.7 adds the place option `view.day-start` of `calendar-grid`): three parts, read as
+/// The block contract version that carries `accepts` and `renders` (0.2 has neither, 0.3 only `accepts`; 0.5 names the gesture slots by the triggers, 0.6 drops the variants `color-0` to `color-5` of `calendar-grid`, 0.7 adds the place option `view.day-start` and the block key `empty = "keep"` of `calendar-grid`): three parts, read as
 /// a `semver::Version` (VERSION-EINE-QUELLE), never compared as text.
 pub const CONTRACT_VERSION: &str = "0.7.0";
 
@@ -48,6 +48,8 @@ pub struct BlockSpec {
     pub user: Vec<UserAct>,
     /// How it is sized (key `sizing`); `None` = not said.
     pub sizing: Option<Sizing>,
+    /// What it does with no records (key `empty`, since 0.7); `None` = not said: the `empty-state` of the frame replaces the block.
+    pub empty: Option<Empty>,
     /// Attributes it reports (key `reads`), a subset of the vocabulary.
     pub reads: Vec<String>,
     /// Attributes a layout may set (key `sets`), a subset of the vocabulary.

@@ -10,7 +10,7 @@
 //!
 //! Pattern: Adapter (rows by channel in, entries out) as a pure function – every view of `bars-in-time` calls it, none keeps a copy.
 
-use chrono::{DateTime, Datelike, Timelike};
+use chrono::{DateTime, Datelike, NaiveDateTime, Timelike};
 use fs_components_core::form_read::{FormInput, FormRow, percent};
 use fs_components_styles::Rgba;
 
@@ -80,7 +80,11 @@ fn stamp(text: &str) -> Option<Stamp> {
     if let Some(day) = Day::parse(text) {
         return Some(Stamp::Date(day));
     }
-    let wall = DateTime::parse_from_rfc3339(text).ok()?.naive_local();
+    // an instant keeps the wall time it was written in; a `LocalDateTime` (RFC 8984, no offset) is the wall time itself
+    let wall = DateTime::parse_from_rfc3339(text)
+        .map(|t| t.naive_local())
+        .or_else(|_| NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S"))
+        .ok()?;
     let day = Day::new(
         wall.year(),
         u8::try_from(wall.month()).ok()?,

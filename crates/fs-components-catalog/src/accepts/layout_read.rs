@@ -1,4 +1,4 @@
-//! The reader of the layout keys of a block (`places`, `user`, `sizing`, `reads`, `sets`, `defaults`); the types are in `layout`.
+//! The reader of the layout keys of a block (`places`, `user`, `sizing`, `empty`, `reads`, `sets`, `defaults`); the types are in `layout`.
 //!
 //! Pattern: Builder (TOML table in, [`Layout`] out), by hand so that every problem names its key.
 
@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use toml::{Table, Value};
 
 use super::codes::{AcceptsCode, keys};
-use super::layout::{Layout, Max, PlaceOrder, PlaceSpec, Sizing, Takes, UserAct};
+use super::layout::{Empty, Layout, Max, PlaceOrder, PlaceSpec, Sizing, Takes, UserAct};
 use super::slot::name_ok;
 use super::vocab::Vocabulary;
 use fs_types::coded::Coded;
@@ -35,6 +35,7 @@ const ACTS: [(&str, UserAct); 5] = [
     ("float", UserAct::Float),
 ];
 const SIZINGS: [(&str, Sizing); 2] = [("content", Sizing::Content), ("fill", Sizing::Fill)];
+const EMPTIES: [(&str, Empty); 1] = [("keep", Empty::Keep)];
 
 fn layout_bad(block: &str, field: &str) -> Coded<AcceptsCode> {
     Coded::new(AcceptsCode::LayoutInvalid)
@@ -82,6 +83,12 @@ pub(super) fn read_layout(
         match v.as_str().and_then(|w| word(&SIZINGS, w)) {
             Some(s) => out.sizing = Some(s),
             None => problems.push(layout_bad(name, "sizing")),
+        }
+    }
+    if let Some(v) = body.get("empty") {
+        match v.as_str().and_then(|w| word(&EMPTIES, w)) {
+            Some(e) => out.empty = Some(e),
+            None => problems.push(layout_bad(name, "empty")),
         }
     }
     if let Some(v) = body.get("defaults") {

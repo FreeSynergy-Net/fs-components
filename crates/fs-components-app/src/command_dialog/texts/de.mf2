@@ -10,3 +10,5 @@ ask-nobody = Niemand gewählt
 ask-locked = Gesperrt
 ask-ok = OK
 ask-delete = Löschen
+ask-date-hint = Datum JJJJ-MM-TT
+ask-time-hint = Uhrzeit HH:MM

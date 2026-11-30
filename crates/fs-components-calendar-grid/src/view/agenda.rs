@@ -9,7 +9,7 @@ use blinc_layout::widgets::scroll::scroll;
 use fs_components_fields::Look;
 use fs_components_words::Width;
 
-use super::parts::{item_look, stripe};
+use super::parts::{item_look, stripe, time_of};
 use crate::Day;
 use crate::handle::CalendarGrid;
 use crate::model::{GridItem, Slot};
@@ -69,20 +69,6 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
         .w(width)
         .h(height)
         .child(scroll().w(width).h(height).content(list))
-}
-
-/// The time of `item` on `day`: the word "all day", or the clock times, or nothing on a later day of a long item.
-fn time_of(grid: &CalendarGrid, day: Day, it: &GridItem) -> String {
-    let clock = |m: u16| format!("{:02}:{:02}", m / 60, m % 60);
-    if it.all_day {
-        grid.say.say("calendar-all-day")
-    } else if it.start.day != day {
-        String::new()
-    } else if it.end.day == day {
-        format!("{}\u{2013}{}", clock(it.start.minute), clock(it.end.minute))
-    } else {
-        clock(it.start.minute)
-    }
 }
 
 fn row(grid: &CalendarGrid, day: Day, it: &GridItem, selected: bool) -> Div {

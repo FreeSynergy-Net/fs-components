@@ -25,7 +25,7 @@ fn the_month_draws_cells_bars_and_the_today_mark_in_every_style() {
             );
         }
         assert!(
-            tree.query_by_id("cal-item-trip-2").is_some(),
+            tree.query_by_id("cal-item-trip").is_some(),
             "{style:?}: the bar in its week row"
         );
         let (w, _) = size_of(&tree, "cal-cell-3");
@@ -47,7 +47,7 @@ fn clicking_a_cell_a_bar_and_the_buttons_tells_the_host_and_changes_the_grid() {
     frame(&mut tree, W, H);
     assert_eq!(last(&log), "slot (2026, 11, 5) None");
     assert_eq!(g.snapshot().slot.unwrap().day, d(2026, 11, 5));
-    input.click(&mut tree, "cal-item-trip-2");
+    input.click(&mut tree, "cal-item-trip");
     frame(&mut tree, W, H);
     assert_eq!(last(&log), "item trip");
     assert!(g.snapshot().slot.is_none(), "one thing is selected");
@@ -55,12 +55,12 @@ fn clicking_a_cell_a_bar_and_the_buttons_tells_the_host_and_changes_the_grid() {
     frame(&mut tree, W, H);
     assert_eq!(last(&log), "nav Next (2026, 12, 10)");
     assert!(
-        tree.query_by_id("cal-item-trip-2").is_none(),
+        tree.query_by_id("cal-item-trip").is_none(),
         "the bar is gone with its month"
     );
     input.click(&mut tree, "cal-today");
     frame(&mut tree, W, H);
-    assert!(tree.query_by_id("cal-item-trip-2").is_some(), "and back");
+    assert!(tree.query_by_id("cal-item-trip").is_some(), "and back");
 }
 
 #[test]

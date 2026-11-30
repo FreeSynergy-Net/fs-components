@@ -22,7 +22,7 @@ fn ids(agenda: bool) -> (&'static str, &'static str) {
     if agenda {
         ("cal-agenda-mark-c-11-12", "cal-agenda-mark-d-11-12")
     } else {
-        ("cal-item-a-2", "cal-item-b-2")
+        ("cal-item-a", "cal-item-b")
     }
 }
 

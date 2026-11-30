@@ -151,6 +151,14 @@ impl CalendarGrid {
 
     /// A key press; true when the grid used it.
     pub fn key(&self, key: Key) -> bool {
+        if is_menu_key(key) {
+            // the keyboard way to the menu of the chosen item (WCAG 2.1.1: what a right click does, a key does)
+            let chosen = self.lock().item.clone();
+            return chosen.is_some_and(|item| {
+                self.events.item_menu_key(&item);
+                true
+            });
+        }
         let (outcome, before, after) = {
             let mut s = self.lock();
             let before = (s.anchor, s.days()[0]);
@@ -179,6 +187,11 @@ impl CalendarGrid {
         }
         outcome != KeyOutcome::Ignored
     }
+}
+
+/// The Menu key (code 93) and F10 (code 121; with Shift it is the same menu).
+fn is_menu_key(key: Key) -> bool {
+    matches!(key, Key::Other(93 | 121))
 }
 
 impl CalendarGrid {

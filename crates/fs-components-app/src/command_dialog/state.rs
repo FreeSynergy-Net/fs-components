@@ -150,9 +150,9 @@ impl Entry {
         inputs.iter().find_map(|i| i.problem(ctx))
     }
 
-    /// Is this a choice (its input draws the label as its caption)?
+    /// Is this a choice or a switch (its input draws the label as its caption)?
     pub fn captioned(&self) -> bool {
-        matches!(self.field.kind, AskKind::Choice { .. })
+        matches!(self.field.kind, AskKind::Choice { .. } | AskKind::Flag)
     }
 }
 
@@ -211,6 +211,28 @@ pub(super) fn refuse(entries: &[Arc<Entry>], r: &AskRefused, ctx: &Ctx) -> bool 
     true
 }
 
+/// How wide a field of this kind is when fields share a row (pixels), `None`: it wants a row of its own (Strategy by kind).
+fn share(kind: &AskKind) -> Option<f32> {
+    match kind {
+        AskKind::DateTime => Some(240.0),
+        AskKind::Date => Some(200.0),
+        AskKind::Flag => Some(110.0),
+        _ => None,
+    }
+}
+
+/// The width of each node when `nodes` are two or more short fields (a start, an end, an all-day switch): they stand in ONE row.
+pub(super) fn row_widths(nodes: &[Node]) -> Option<Vec<f32>> {
+    let widths: Option<Vec<f32>> = nodes
+        .iter()
+        .map(|n| match n {
+            Node::Field(e) => share(&e.field.kind),
+            Node::Group { .. } => None,
+        })
+        .collect();
+    widths.filter(|w| w.len() > 1)
+}
+
 /// About how high the tree is drawn, in pixels, for a control of `control` pixels (the style's height): the dialog scrolls its body when
 /// this is more than the window gives. A guess on the safe side; the values added later by "Add another" are counted when it is asked again.
 pub(super) fn estimate(nodes: &[Node], control: f32) -> f32 {
@@ -226,6 +248,13 @@ pub(super) fn estimate(nodes: &[Node], control: f32) -> f32 {
                 };
                 let add = if e.field.repeats { control } else { 0.0 };
                 30.0 + values * (tall + 18.0) + add + 16.0
+            }
+            Node::Group { nodes, .. } if row_widths(nodes).is_some() => {
+                // one row: as high as the highest field
+                70.0 + nodes
+                    .iter()
+                    .map(|n| estimate(std::slice::from_ref(n), control))
+                    .fold(0.0, f32::max)
             }
             Node::Group { nodes, .. } => 70.0 + estimate(nodes, control),
         })

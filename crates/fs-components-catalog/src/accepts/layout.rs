@@ -1,4 +1,4 @@
-//! The layout keys of a block (block contract 0.4, A5 + A5b): `places`, `user`, `sizing`, `reads`, `sets`, `defaults`.
+//! The layout keys of a block (block contract 0.4, A5 + A5b): `places`, `user`, `sizing`, `empty`, `reads`, `sets`, `defaults`.
 //!
 //! Pattern: Value object. The schema is closed like the one of a slot (see `layout_read`): an unknown key or word, `min > max`, a
 //! place that is no `part` of the block, or an attribute that is not in the vocabulary of `contract.toml` is a problem.
@@ -62,6 +62,13 @@ pub enum Sizing {
     Fill,
 }
 
+/// What a block does when its records are none (key `empty`; a block without the key is replaced by the `empty-state` of the frame).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Empty {
+    /// The block stays (a time grid empty is where the first item is made); the `empty-state` stands beside it as a hint, as `partial` does.
+    Keep,
+}
+
 /// One place of a frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlaceSpec {
@@ -86,6 +93,8 @@ pub struct Layout {
     pub user: Vec<UserAct>,
     /// How it is sized; `None` = not said.
     pub sizing: Option<Sizing>,
+    /// What it does with no records; `None` = not said (the frame's `empty-state` replaces it).
+    pub empty: Option<Empty>,
     /// Attributes it reports (a subset of the vocabulary `reads`).
     pub reads: Vec<String>,
     /// Attributes a layout may set (a subset of the vocabulary `sets`).

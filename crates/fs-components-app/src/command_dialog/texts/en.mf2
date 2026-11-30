@@ -10,3 +10,5 @@ ask-nobody = Nobody chosen
 ask-locked = Locked
 ask-ok = OK
 ask-delete = Delete
+ask-date-hint = Date YYYY-MM-DD
+ask-time-hint = Time HH:MM
