@@ -92,6 +92,11 @@ fn the_notes_are_keys_with_values_and_the_words_come_from_words() {
             assert!(n.say(&en).is_found() && n.say(&de).is_found(), "{n}");
         }
     }
+    let elsewhere = StackNote::PartElsewhere {
+        theme: "soft".into(),
+        part: "light".into(),
+    };
+    assert!(elsewhere.say(&en).is_found() && elsewhere.say(&de).is_found());
     let refused = StackNote::Refused {
         theme: "x".into(),
         error: CssThemeError::Parse("p".into()),
