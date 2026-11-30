@@ -58,7 +58,6 @@ const LAYOUT: &str = r"
 const OVERRIDES: &str = r"
 .fs-board-grid .fs-grid { border-width: 0px; border-radius: 0px; background: var(--background); }
 .fs-board-grid .fs-grid-cell { padding: 0px; border-width: 0px; }
-.fs-board-grid .fs-grid-cell-current, .fs-board-grid .fs-grid-cell-open { border-width: 0px; }
 .fs-board-grid .fs-grid-head { background: var(--accent-subtle); }
 .fs-board-grid .fs-grid-rowhead { background: var(--surface); border-top-width: 1px; border-top-color: var(--border); }
 ";

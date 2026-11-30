@@ -185,6 +185,17 @@ impl Rig {
         }
     }
 
+    /// The wheel turns over the point (a window: the pointer moves there, the router finds the scroll area, the chain scrolls it); the deltas
+    /// are Blinc's (negative = towards the end).
+    pub fn wheel(&mut self, x: f32, y: f32, dx: f32, dy: f32) {
+        self.move_to(x, y);
+        if let Some(hit) = self.router.on_scroll_nested(&self.tree, dx, dy) {
+            self.tree
+                .dispatch_scroll_chain(hit.node, &hit.ancestors, x, y, dx, dy);
+        }
+        self.frame();
+    }
+
     pub fn move_to(&mut self, x: f32, y: f32) {
         let ev = self.router.on_mouse_move(&self.tree, x, y);
         self.send(ev, x, y);
