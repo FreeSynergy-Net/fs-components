@@ -29,6 +29,7 @@ const fn c(rgb: u32) -> Rgba {
 pub fn build() -> Style {
     Style {
         id: StyleId::Admin,
+        name: std::borrow::Cow::Borrowed(StyleId::Admin.name()),
         provenance: Provenance::Partial,
         fonts: &["Inter", "Noto Sans", "DejaVu Sans"],
         spacing: Spacing {

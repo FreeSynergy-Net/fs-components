@@ -118,6 +118,7 @@ pub fn build() -> Style {
     };
     Style {
         id: StyleId::Craft,
+        name: std::borrow::Cow::Borrowed(StyleId::Craft.name()),
         provenance: Provenance::Sheet,
         fonts: &["Inter", "Noto Sans", "DejaVu Sans"],
         spacing: Spacing {

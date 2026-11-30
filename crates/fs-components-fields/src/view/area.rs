@@ -14,7 +14,7 @@ use super::Look;
 pub(super) fn area_class(look: &Look) -> String {
     format!(
         "fs-field-area-{}-{}",
-        look.style.id.name(),
+        look.style.name,
         if look.dark { "dark" } else { "light" }
     )
 }

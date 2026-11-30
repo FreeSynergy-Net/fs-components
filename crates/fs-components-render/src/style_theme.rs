@@ -153,7 +153,7 @@ impl StyleTheme {
         let r = style.radii;
         let defaults = RadiusTokens::default();
         Self {
-            name: format!("fs-{}", style.id.name()),
+            name: format!("fs-{}", style.name),
             scheme: if dark {
                 ColorScheme::Dark
             } else {

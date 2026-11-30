@@ -20,6 +20,7 @@ const fn c(rgb: u32) -> Rgba {
 pub fn build() -> Style {
     Style {
         id: StyleId::Windows,
+        name: std::borrow::Cow::Borrowed(StyleId::Windows.name()),
         provenance: Provenance::Partial,
         fonts: &["Selawik", "Inter", "Noto Sans", "DejaVu Sans"],
         spacing: Spacing {

@@ -83,8 +83,11 @@ pub enum Demand {
 /// One complete style.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Style {
-    /// Which style this is.
+    /// The built-in style whose block tokens (`block_tokens::look`) and block colours this style uses; for a built-in, itself.
+    /// A style read from CSS keeps the one it was derived from, until the CSS carries those too.
     pub id: StyleId,
+    /// What the registry knows the style by: `id.name()` for a built-in, the file name for a CSS theme.
+    pub name: std::borrow::Cow<'static, str>,
     /// Where the numbers come from.
     pub provenance: Provenance,
     /// Font families in order of preference (all open licences).
