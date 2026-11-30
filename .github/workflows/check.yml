@@ -13,6 +13,8 @@ jobs:
     with:
       # Software Vulkan (lavapipe) and the fonts the width tests measure with (input of the shared check workflow, fs-release v0.0.4)
       software-gpu: true
+      # ALSA headers: the feature `rodio` (default off) of fs-components-sound pulls cpal -> alsa-sys; the CI builds with --all-features (decision 8e 30.11.)
+      apt-packages: libasound2-dev
 
   # B-L step 3: the text gate (every visible text in de and en, no hard coded UI text) as a WARNING only: the findings
   # of the old tables are not fixed yet (step 6). The self test of the script itself is hard. Step 7 removes the
