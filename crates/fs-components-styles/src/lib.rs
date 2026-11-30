@@ -35,6 +35,7 @@ pub mod theme_css;
 pub mod theme_dir;
 pub mod theme_registry;
 pub mod theme_tokens;
+mod theme_values;
 pub mod tokens;
 
 pub use color::Rgba;

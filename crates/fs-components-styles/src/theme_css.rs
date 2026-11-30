@@ -6,17 +6,16 @@
 //! such as Soft) names a `base` style: what the files leave out comes from it. Without a `base` every token is a must.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
-use std::sync::{Mutex, PoisonError};
 
 use blinc_css::Stylesheet;
 
 use crate::color::Rgba;
-use crate::effects::{Effects, FocusRing, Shadow, Surface};
-use crate::icons::{Cap, IconSet, Join};
+use crate::effects::{Effects, FocusRing, Surface};
+use crate::icons::IconSet;
 use crate::style::{Provenance, Style};
 use crate::theme_registry::{ThemeError, ThemeKind, ThemeRegistry};
 use crate::theme_tokens as tokens;
+use crate::theme_values::{cap, colour, fonts, join, provenance, px, shadow};
 use crate::tokens::{Heights, Palette, Radii, Spacing, Type};
 
 /// Why a theme file could not be read.
@@ -70,97 +69,6 @@ impl Vars {
     }
 }
 
-fn px(v: &str) -> Option<f32> {
-    v.strip_suffix("px").unwrap_or(v).trim().parse().ok()
-}
-
-fn colour(v: &str) -> Option<Rgba> {
-    Rgba::from_css(v)
-}
-
-/// `none`, or the first layer of `dx dy blur spread colour` (a style has one shadow, ADR 0074).
-fn shadow(v: &str) -> Option<Option<Shadow>> {
-    if v == "none" {
-        return Some(None);
-    }
-    let (mut depth, mut end) = (0_i32, v.len());
-    for (i, ch) in v.char_indices() {
-        match ch {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ',' if depth == 0 => {
-                end = i;
-                break;
-            }
-            _ => {}
-        }
-    }
-    let layer = v[..end].trim();
-    let mut numbers = Vec::new();
-    let mut rest = layer;
-    while numbers.len() < 4 {
-        let (word, tail) = rest.split_once(char::is_whitespace)?;
-        numbers.push(px(word)?);
-        rest = tail.trim_start();
-    }
-    let color = Rgba::from_css(rest)?;
-    Some(Some(Shadow {
-        dx: numbers[0],
-        dy: numbers[1],
-        blur: numbers[2],
-        spread: numbers[3],
-        color,
-    }))
-}
-
-fn cap(v: &str) -> Option<Cap> {
-    match v {
-        "butt" => Some(Cap::Butt),
-        "round" => Some(Cap::Round),
-        "square" => Some(Cap::Square),
-        _ => None,
-    }
-}
-
-fn join(v: &str) -> Option<Join> {
-    match v {
-        "miter" => Some(Join::Miter),
-        "round" => Some(Join::Round),
-        _ => None,
-    }
-}
-
-fn provenance(v: &str) -> Option<Provenance> {
-    match v {
-        "sheet" => Some(Provenance::Sheet),
-        "partial" => Some(Provenance::Partial),
-        _ => None,
-    }
-}
-
-/// The font names of `--fs-font-family` (`"Inter", "Noto Sans"`), kept for the life of the process: a style holds `&'static`
-/// names, so each distinct list is leaked once.
-fn fonts(v: &str) -> Option<&'static [&'static str]> {
-    static KEPT: Mutex<Option<HashMap<String, &'static [&'static str]>>> = Mutex::new(None);
-    let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
-    let kept = kept.get_or_insert_with(HashMap::new);
-    if let Some(found) = kept.get(v) {
-        return Some(found);
-    }
-    let names: Vec<&'static str> = v
-        .split(',')
-        .map(|n| n.trim().trim_matches(['"', '\'']).trim())
-        .filter(|n| !n.is_empty())
-        .map(|n| &*Box::leak(n.to_owned().into_boxed_str()))
-        .collect();
-    if names.is_empty() {
-        return None;
-    }
-    let list: &'static [&'static str] = Box::leak(names.into_boxed_slice());
-    kept.insert(v.to_owned(), list);
-    Some(list)
-}
-
 fn palette(v: &Vars, base: Option<&Palette>) -> Result<Palette, CssThemeError> {
     let c = |token: &str, pick: fn(&Palette) -> Rgba| v.get(token, colour, base.map(pick));
     let focus = c("--border-focus", |p| p.focus)?;
@@ -205,6 +113,9 @@ fn effects(v: &Vars, base: Option<&Effects>) -> Result<Effects, CssThemeError> {
 }
 
 /// The tokens of a text that a theme file may not use (names no table knows).
+///
+/// # Errors
+/// [`CssThemeError::Parse`] when the text is not CSS.
 pub fn unknown_tokens(css: &str) -> Result<Vec<String>, CssThemeError> {
     let vars = Vars::parse(css)?;
     let mut out: Vec<String> = vars

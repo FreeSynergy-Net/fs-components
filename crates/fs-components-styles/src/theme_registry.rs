@@ -45,6 +45,12 @@ pub enum ThemeError {
     Unreadable(String),
 }
 
+/// Is this name a part of a theme of two appearances (`soft.light`, `soft.dark`)? Parts are loaded by their name but not listed.
+pub(crate) fn is_part(name: &str) -> bool {
+    name.rsplit_once('.')
+        .is_some_and(|(_, end)| end == "light" || end == "dark")
+}
+
 /// Something that lists theme names and loads one by name.
 pub trait ThemeRegistry {
     /// All names of this kind, sorted, each once. A style of two appearances is listed once (`soft`); its parts `soft.light` and `soft.dark` are loaded by those names.
@@ -111,7 +117,7 @@ impl ThemeRegistry for MemoryRegistry {
     fn names(&self, kind: ThemeKind) -> Vec<String> {
         self.items
             .keys()
-            .filter(|(k, n)| *k == kind && !n.ends_with(".light") && !n.ends_with(".dark"))
+            .filter(|(k, n)| *k == kind && !is_part(n))
             .map(|(_, n)| n.clone())
             .collect()
     }

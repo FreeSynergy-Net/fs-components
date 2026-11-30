@@ -5,19 +5,22 @@
 
 use crate::theme_registry::{MemoryRegistry, Origin, ThemeKind};
 
-/// The built-in themes: the names and the three texts of each (`<name>`, `<name>.light`, `<name>.dark`).
+/// One theme added: its three texts under `<name>`, `<name>.light`, `<name>.dark`.
+fn add(r: MemoryRegistry, name: &str, (common, light, dark): (&str, &str, &str)) -> MemoryRegistry {
+    r.with(ThemeKind::Style, name, common)
+        .with(ThemeKind::Style, &format!("{name}.light"), light)
+        .with(ThemeKind::Style, &format!("{name}.dark"), dark)
+}
+
+/// The built-in themes.
 pub fn builtin_registry() -> MemoryRegistry {
-    let mut r = MemoryRegistry::new(Origin::System);
-    for (name, common, light, dark) in [(
+    add(
+        MemoryRegistry::new(Origin::System),
         "admin",
-        include_str!("../themes/admin.css"),
-        include_str!("../themes/admin.light.css"),
-        include_str!("../themes/admin.dark.css"),
-    )] {
-        r = r
-            .with(ThemeKind::Style, name, common)
-            .with(ThemeKind::Style, &format!("{name}.light"), light)
-            .with(ThemeKind::Style, &format!("{name}.dark"), dark);
-    }
-    r
+        (
+            include_str!("../themes/admin.css"),
+            include_str!("../themes/admin.light.css"),
+            include_str!("../themes/admin.dark.css"),
+        ),
+    )
 }

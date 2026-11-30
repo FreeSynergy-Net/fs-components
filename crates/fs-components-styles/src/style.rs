@@ -183,6 +183,9 @@ impl StyleCatalog for Builtin {
 }
 
 /// The built-in style with this id.
+///
+/// # Panics
+/// When the built-in theme file `themes/admin.css` does not read (a test keeps it readable).
 pub fn style(id: StyleId) -> &'static Style {
     use std::sync::OnceLock;
     static ALL: OnceLock<[Style; 5]> = OnceLock::new();

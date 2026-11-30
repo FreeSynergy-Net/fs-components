@@ -7,7 +7,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::theme_registry::{Layered, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry};
+use crate::theme_registry::{
+    Layered, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry, is_part,
+};
 
 /// The system folder.
 pub const SYSTEM_DIR: &str = "/usr/share/freesynergy/themes";
@@ -72,7 +74,7 @@ impl ThemeRegistry for FolderRegistry {
             .filter(|e| e.path().is_file())
             .filter_map(|e| e.file_name().into_string().ok())
             .filter_map(|f| f.strip_suffix(".css").map(str::to_owned))
-            .filter(|n| plain(n) && !n.ends_with(".light") && !n.ends_with(".dark"))
+            .filter(|n| plain(n) && !is_part(n))
             .collect();
         names.sort();
         names.dedup();
