@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use fs_components_core::clock::FixedClock;
 use fs_components_core::form_read::{FormInput, FormRow};
-use fs_components_core::form_view::{DrawCtx, FormView, PlaceInfo};
+use fs_components_core::form_view::{PlaceInfo, prelude::*};
 use fs_components_core::form_write::NoWrite;
 use fs_components_core::states::Load;
 use fs_components_styles::StyleId;

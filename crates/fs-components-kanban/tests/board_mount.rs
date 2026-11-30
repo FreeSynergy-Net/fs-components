@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use board_common::Rig;
 use fs_components_core::form_read::{ChannelInfo, FormInput, FormRow};
-use fs_components_core::form_view::{DrawCtx, FormView};
+use fs_components_core::form_view::prelude::*;
 use fs_components_core::form_write::{FormWrite, WriteArg, WriteDone, WriteRefused, WriteValue};
 use fs_components_core::states::Load;
 use fs_components_kanban::View;

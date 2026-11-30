@@ -34,3 +34,8 @@ pub trait Mounted: Send + Sync {
         false
     }
 }
+
+/// The names a component that draws a form imports: `use fs_components_core::form_view::prelude::*;`.
+pub mod prelude {
+    pub use super::{DrawCtx, FormView, Mounted, said_or};
+}
