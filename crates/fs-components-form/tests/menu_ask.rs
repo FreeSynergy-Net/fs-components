@@ -157,3 +157,15 @@ fn a_field_carries_its_bounds_and_the_value_objects_have_defaults() {
     assert_eq!(CommandAsk::default().fields().len(), 0);
     assert_eq!(MenuLine::default().asks, Asks::None);
 }
+
+#[test]
+fn clear_is_its_own_value_and_not_an_empty_text() {
+    use fs_components_form::form_write::WriteValue;
+    // the one way to say "no value any more", for every kind
+    let cleared = WriteArg {
+        name: "birthday".to_owned(),
+        value: WriteValue::Clear,
+    };
+    assert_ne!(cleared.value, WriteValue::Text(String::new()));
+    assert_eq!(cleared.value, WriteValue::Clear);
+}
