@@ -51,7 +51,7 @@ pub(crate) fn is_part(name: &str) -> bool {
         .is_some_and(|(_, end)| end == "light" || end == "dark")
 }
 
-/// Something that lists theme names and loads one by name.
+/// Pattern: Registry + Adapter – something that lists theme names and loads one by name; folders, memory and layers are the adapters.
 pub trait ThemeRegistry {
     /// All names of this kind, sorted, each once. A style of two appearances is listed once (`soft`); its parts `soft.light` and `soft.dark` are loaded by those names.
     fn names(&self, kind: ThemeKind) -> Vec<String>;
@@ -70,6 +70,20 @@ pub struct Layered<S, U> {
     pub system: S,
     /// The user folder's source.
     pub user: U,
+}
+
+/// A layer that may be missing: `None` has no themes (the user layer where the system has no data folder).
+impl<R: ThemeRegistry> ThemeRegistry for Option<R> {
+    fn names(&self, kind: ThemeKind) -> Vec<String> {
+        self.as_ref().map_or_else(Vec::new, |r| r.names(kind))
+    }
+
+    fn load(&self, kind: ThemeKind, name: &str) -> Result<ThemeFile, ThemeError> {
+        self.as_ref().map_or_else(
+            || Err(ThemeError::NotFound(name.to_owned())),
+            |r| r.load(kind, name),
+        )
+    }
 }
 
 impl<S: ThemeRegistry, U: ThemeRegistry> ThemeRegistry for Layered<S, U> {

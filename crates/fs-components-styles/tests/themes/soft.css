@@ -21,7 +21,6 @@
     --fs-height-control: 24px;
     --fs-height-row: 50px;
     --fs-height-head: 47px;
-    --fs-font-family: "Sans";   /* nur Name, keine Schriftdatei */
 }
 
 /* Gantt/Zeitleiste (Component `timeline`): ABGELEITET aus der Palette dieses Themes, NICHT aus dem Vorbild belegt (eigene Setzung, ungeprüft) */

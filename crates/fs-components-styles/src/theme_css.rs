@@ -2,7 +2,8 @@
 //!
 //! Pattern: Adapter (CSS variables of Blinc's `Stylesheet` to the value object `Style`). The parser is Blinc's (`Stylesheet::parse`,
 //! `get_variable`), ours is only the mapping of names to fields (`theme_tokens.rs`). A theme is three texts: the common one
-//! (`<name>.css`: measures), `<name>.light.css` and `<name>.dark.css` (colours, shadows). A theme that sets only part (an overlay
+//! (`<name>.css`: measures), `<name>.light.css` and `<name>.dark.css` (colours, shadows). A theme is only CSS: it has no font and no icons;
+//! `Style::fonts` and `Style::icons` are the base's, or a default without a base. A theme that sets only part (an overlay
 //! such as Soft) names a `base` style: what the files leave out comes from it. Without a `base` every token is a must.
 
 use std::borrow::Cow;
@@ -11,11 +12,11 @@ use blinc_css::Stylesheet;
 
 use crate::color::Rgba;
 use crate::effects::{Effects, FocusRing, Surface};
-use crate::icons::IconSet;
+use crate::icons::{Cap, IconSet, Join};
 use crate::style::{Provenance, Style};
 use crate::theme_registry::{ThemeError, ThemeKind, ThemeRegistry};
 use crate::theme_tokens as tokens;
-use crate::theme_values::{cap, colour, fonts, join, provenance, px, shadow};
+use crate::theme_values::{colour, provenance, px, shadow};
 use crate::tokens::{Heights, Palette, Radii, Spacing, Type};
 
 /// Why a theme file could not be read.
@@ -35,6 +36,15 @@ pub enum CssThemeError {
     /// The registry could not give a part of the theme.
     Registry(ThemeError),
 }
+
+/// The font a theme without a base gets, and the icon line: not part of a theme (it is only CSS), a default outside it.
+const DEFAULT_FONTS: &[&str] = &["Inter", "Noto Sans", "DejaVu Sans"];
+const DEFAULT_ICONS: IconSet = IconSet {
+    stroke: 1.2,
+    cap: Cap::Butt,
+    join: Join::Miter,
+    size: 20.0,
+};
 
 /// The variables of one stylesheet.
 struct Vars(Stylesheet);
@@ -150,7 +160,6 @@ pub fn read_style(
             provenance,
             Some(base.map_or(Provenance::Partial, |b| b.provenance)),
         )?,
-        fonts: l.get("--fs-font-family", fonts, base.map(|b| b.fonts))?,
         spacing: Spacing {
             xs: m("--space-1", |s| s.spacing.xs)?,
             s: m("--space-2", |s| s.spacing.s)?,
@@ -186,12 +195,8 @@ pub fn read_style(
         dark: palette(&d, base.map(|b| &b.dark))?,
         effects: effects(&l, base.map(|b| &b.effects))?,
         effects_dark: effects(&d, base.map(|b| &b.effects_dark))?,
-        icons: IconSet {
-            stroke: m("--fs-icon-stroke", |s| s.icons.stroke)?,
-            cap: l.get("--fs-icon-cap", cap, base.map(|b| b.icons.cap))?,
-            join: l.get("--fs-icon-join", join, base.map(|b| b.icons.join))?,
-            size: m("--fs-icon-size", |s| s.icons.size)?,
-        },
+        fonts: base.map_or(DEFAULT_FONTS, |b| b.fonts),
+        icons: base.map_or(DEFAULT_ICONS, |b| b.icons),
     })
 }
 

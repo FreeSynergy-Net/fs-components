@@ -1,14 +1,10 @@
-//! The values of a theme file: lengths, colours, shadows, icon line ends, fonts.
+//! The values of a theme file: lengths, colours, shadows, provenance. (No font and no icon: a theme is only CSS.)
 //!
 //! Pattern: Adapter (text of a CSS value to a field type of `Style`); each reader gives `None` for what is not a value of its kind,
 //! and `theme_css.rs` turns that into an error with the name of the variable.
 
-use std::collections::HashMap;
-use std::sync::{Mutex, PoisonError};
-
 use crate::color::Rgba;
 use crate::effects::Shadow;
-use crate::icons::{Cap, Join};
 use crate::style::Provenance;
 
 pub(crate) fn px(v: &str) -> Option<f32> {
@@ -55,50 +51,10 @@ pub(crate) fn shadow(v: &str) -> Option<Option<Shadow>> {
     }))
 }
 
-pub(crate) fn cap(v: &str) -> Option<Cap> {
-    match v {
-        "butt" => Some(Cap::Butt),
-        "round" => Some(Cap::Round),
-        "square" => Some(Cap::Square),
-        _ => None,
-    }
-}
-
-pub(crate) fn join(v: &str) -> Option<Join> {
-    match v {
-        "miter" => Some(Join::Miter),
-        "round" => Some(Join::Round),
-        _ => None,
-    }
-}
-
 pub(crate) fn provenance(v: &str) -> Option<Provenance> {
     match v {
         "sheet" => Some(Provenance::Sheet),
         "partial" => Some(Provenance::Partial),
         _ => None,
     }
-}
-
-/// The font names of `--fs-font-family` (`"Inter", "Noto Sans"`), kept for the life of the process: a style holds `&'static`
-/// names, so each distinct list is leaked once.
-pub(crate) fn fonts(v: &str) -> Option<&'static [&'static str]> {
-    static KEPT: Mutex<Option<HashMap<String, &'static [&'static str]>>> = Mutex::new(None);
-    let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
-    let kept = kept.get_or_insert_with(HashMap::new);
-    if let Some(found) = kept.get(v) {
-        return Some(found);
-    }
-    let names: Vec<&'static str> = v
-        .split(',')
-        .map(|n| n.trim().trim_matches(['"', '\'']).trim())
-        .filter(|n| !n.is_empty())
-        .map(|n| &*Box::leak(n.to_owned().into_boxed_str()))
-        .collect();
-    if names.is_empty() {
-        return None;
-    }
-    let list: &'static [&'static str] = Box::leak(names.into_boxed_slice());
-    kept.insert(v.to_owned(), list);
-    Some(list)
 }

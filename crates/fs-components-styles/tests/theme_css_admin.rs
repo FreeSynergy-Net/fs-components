@@ -91,7 +91,7 @@ fn a_base_fills_what_a_theme_leaves_out() {
 
 #[test]
 fn a_value_of_the_wrong_kind_is_refused() {
-    let common = COMMON.replace("--fs-icon-cap: butt", "--fs-icon-cap: pointy");
+    let common = COMMON.replace("--fs-provenance: partial", "--fs-provenance: odd");
     assert!(matches!(
         read_style("x", None, &common, LIGHT, DARK),
         Err(CssThemeError::Invalid { .. })
@@ -120,4 +120,31 @@ fn the_theme_is_readable_in_both_appearances() {
             );
         }
     }
+}
+
+#[test]
+fn a_theme_carries_no_font_and_no_icons() {
+    for token in [
+        "--fs-font-family",
+        "--fs-icon-stroke",
+        "--fs-icon-cap",
+        "--fs-icon-join",
+        "--fs-icon-size",
+    ] {
+        assert!(!COMMON.contains(token), "{token} is in admin.css");
+        let css = format!(":root {{ {token}: 1; }}");
+        assert_eq!(
+            unknown_tokens(&css).unwrap(),
+            [token],
+            "{token} must be unknown"
+        );
+    }
+    // a style read over another has the base's; without a base the default (Inter first)
+    let alone = read_style("x", None, COMMON, LIGHT, DARK).unwrap();
+    assert_eq!((alone.fonts[0], alone.icons.stroke), ("Inter", 1.2));
+    let over = read_style("y", Some(style(StyleId::Windows)), "", "", "").unwrap();
+    assert_eq!(
+        (over.fonts, over.icons),
+        (style(StyleId::Windows).fonts, style(StyleId::Windows).icons)
+    );
 }

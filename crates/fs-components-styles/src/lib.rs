@@ -49,7 +49,8 @@ pub use style::{Builtin, Demand, Provenance, Style, StyleCatalog, StyleId, style
 pub use theme_builtin::builtin_registry;
 pub use theme_css::{CssThemeError, read_from, read_style, unknown_tokens};
 pub use theme_dir::{
-    FolderRegistry, SYSTEM_DIR, default_registry, icon_base_dirs, registry_of, user_dir,
+    FolderRegistry, SYSTEM_DIR, default_registry, icon_base_dirs, registry_from, registry_of,
+    user_dir,
 };
 pub use theme_registry::{
     Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry,

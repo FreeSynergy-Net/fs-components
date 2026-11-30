@@ -35,7 +35,11 @@ fn soft_is_found_by_name_and_read_over_the_admin_base() {
     assert_eq!(soft.light.error.css(), "#e01b24");
     // what Soft does not say is the base's
     assert_eq!(soft.light.accent, style(StyleId::Admin).light.accent);
-    assert_eq!(soft.fonts, ["Sans"]);
+    // a theme has no font and no icons: they are the base's
+    assert_eq!(
+        (soft.fonts, soft.icons),
+        (style(StyleId::Admin).fonts, style(StyleId::Admin).icons)
+    );
 }
 
 #[test]

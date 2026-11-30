@@ -45,11 +45,6 @@ pub const MEASURES: &[&str] = &[
     "--radius-default",
     "--radius-lg",
     "--radius-xl",
-    "--fs-font-family",
-    "--fs-icon-stroke",
-    "--fs-icon-cap",
-    "--fs-icon-join",
-    "--fs-icon-size",
 ];
 
 /// Effects; may be set per appearance.

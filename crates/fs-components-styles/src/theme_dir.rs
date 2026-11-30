@@ -117,9 +117,20 @@ pub fn icon_base_dirs() -> Vec<PathBuf> {
     out
 }
 
-/// The registry of this machine: the user's folder over [`SYSTEM_DIR`].
-pub fn default_registry() -> Layered<FolderRegistry, FolderRegistry> {
-    registry_of(Path::new(SYSTEM_DIR), user_dir().unwrap_or_default())
+/// The registry of this machine: the user's folder over [`SYSTEM_DIR`]; where the system has no data dir there is no user layer.
+pub fn default_registry() -> Layered<FolderRegistry, Option<FolderRegistry>> {
+    registry_from(Path::new(SYSTEM_DIR), user_dir())
+}
+
+/// A system folder and, when there is one, a user folder (`None`: no user layer at all, never the working directory).
+pub fn registry_from(
+    system: &Path,
+    user: Option<PathBuf>,
+) -> Layered<FolderRegistry, Option<FolderRegistry>> {
+    Layered {
+        system: FolderRegistry::new(system, Origin::System),
+        user: user.map(|u| FolderRegistry::new(u, Origin::User)),
+    }
 }
 
 /// A system folder and a user folder as one registry (the user's wins).
