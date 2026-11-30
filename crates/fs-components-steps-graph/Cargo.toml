@@ -1,0 +1,9 @@
+[package]
+name = "fs-components-steps-graph"
+description = "FreeSynergy steps-graph component: steps as nodes and edges, state per step; plain data in (this step: interface only, no editor dependency)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
