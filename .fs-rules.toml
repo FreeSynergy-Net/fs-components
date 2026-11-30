@@ -1,0 +1,30 @@
+# Neutral check (fs-release check-neutral, ADR 0009): which crates of this workspace may reach Blinc, and exceptions of the contract files. Mode warn until G3.
+[neutral]
+blinc-crates = [
+  "fs-admin-frontend",
+  "fs-components",
+  "fs-components-app",
+  "fs-components-calendar-grid",
+  "fs-components-charts",
+  "fs-components-core",
+  "fs-components-fields",
+  "fs-components-filepicker",
+  "fs-components-kanban",
+  "fs-components-lists",
+  "fs-components-map",
+  "fs-components-measures",
+  "fs-components-overlays",
+  "fs-components-pictures",
+  "fs-components-primitives",
+  "fs-components-render",
+  "fs-components-replay",
+  "fs-components-rich",
+  "fs-components-timeline",
+  "fs-components-widgets",
+  "fs-components-workbenches",
+]
+
+[[neutral.allow]]
+path = "contract/contract.toml"
+key = "prefixes"
+reason = "Setting of the checker contract/check: the prefixes it looks for in sources to find the old class names (cn-); not a toolkit name in the contract."
