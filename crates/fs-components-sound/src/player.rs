@@ -43,7 +43,10 @@ impl NullPlayer {
 
 impl SoundPlayer for NullPlayer {
     fn play(&self, file: &Path, volume: f32) -> Result<(), SoundError> {
-        self.calls.lock().expect("calls lock").push((file.to_owned(), volume.clamp(0.0, 1.0)));
+        self.calls
+            .lock()
+            .expect("calls lock")
+            .push((file.to_owned(), volume.clamp(0.0, 1.0)));
         Ok(())
     }
 }

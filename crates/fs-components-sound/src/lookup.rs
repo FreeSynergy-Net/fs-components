@@ -25,7 +25,10 @@ const EXTENSIONS: [&str; 4] = ["disabled", "oga", "ogg", "wav"];
 impl<'a> SoundLookup<'a> {
     /// A lookup over `source` for the output profile `profile` (e.g. `stereo`).
     pub fn new(source: &'a dyn ThemeSource, profile: &str) -> Self {
-        Self { source, profile: profile.to_owned() }
+        Self {
+            source,
+            profile: profile.to_owned(),
+        }
     }
 
     /// The theme chain: `theme`, then its parents recursively (depth first, each once), then `freedesktop` last.
@@ -55,7 +58,9 @@ impl<'a> SoundLookup<'a> {
         }
         let profiles = [self.profile.as_str(), "stereo", ""];
         for t in self.chain(theme).into_iter().filter(|t| safe(t)) {
-            let Some(ix) = self.source.index(&t) else { continue };
+            let Some(ix) = self.source.index(&t) else {
+                continue;
+            };
             for profile in profiles {
                 for dir in ix.directories() {
                     if ix.dir_output_profile(&dir).unwrap_or_default() != profile {
@@ -63,9 +68,17 @@ impl<'a> SoundLookup<'a> {
                     }
                     for n in names(name) {
                         for ext in EXTENSIONS {
-                            let rel = if dir == "." { format!("{n}.{ext}") } else { format!("{dir}/{n}.{ext}") };
+                            let rel = if dir == "." {
+                                format!("{n}.{ext}")
+                            } else {
+                                format!("{dir}/{n}.{ext}")
+                            };
                             if let Some(path) = self.source.locate(&t, &rel) {
-                                return if ext == "disabled" { Lookup::Disabled } else { Lookup::Found { theme: t, path } };
+                                return if ext == "disabled" {
+                                    Lookup::Disabled
+                                } else {
+                                    Lookup::Found { theme: t, path }
+                                };
                             }
                         }
                     }
