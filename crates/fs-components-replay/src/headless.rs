@@ -153,7 +153,8 @@ impl Driver for HeadlessDriver<'_> {
     }
 
     fn wheel(&mut self, dx: f32, dy: f32) -> Result<(), ReplayError> {
-        self.ui.scroll(dx, dy);
+        // W3C: positive = right and down; Blinc's wheel counts the other way (negative = towards the end of the content).
+        self.ui.scroll(-dx, -dy);
         Ok(())
     }
 

@@ -94,3 +94,39 @@ fn a_missing_element_and_a_key_release_are_errors_not_panics() {
     assert_eq!(e.code, Code::KeyUp);
     assert_eq!(last(&h), "", "nothing was played before the refusal");
 }
+
+/// W3C: a positive `deltaX` scrolls RIGHT (the content goes left). Blinc's own wheel counts the other way (negative = towards the end), so
+/// the adapter turns the sign. Mutant: the sign is passed on as it is -> the board stays at its start (a wheel of 700 did nothing).
+#[test]
+fn a_wheel_with_a_positive_delta_x_scrolls_a_wide_board_to_the_right() {
+    let _one = ONE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(mut ui) = surface() else { return };
+    let h = host();
+    let b = board(&h, StyleId::Apple);
+    let shown = b.clone();
+    // a window narrower than the three columns
+    ui.mount(move |_| shown.build(400.0, H));
+    ui.settle();
+    assert_eq!(b.scroll_offset().0, 0.0, "starts at the left");
+    let wheel = r#"{"actions":[{"type":"wheel","id":"w","actions":[{"type":"scroll","x":200,"y":300,"deltaX":300,"deltaY":0,"duration":100}]}]}"#;
+    let plan = parse(wheel).expect("valid");
+    let mut driver = HeadlessDriver::new(&mut ui);
+    perform(&plan, &mut driver).expect("played");
+    ui.settle();
+    assert!(
+        b.scroll_offset().0 > 100.0,
+        "scrolled to the right: {:?}",
+        b.scroll_offset()
+    );
+    let back = r#"{"actions":[{"type":"wheel","id":"w","actions":[{"type":"scroll","x":200,"y":300,"deltaX":-1000,"deltaY":0,"duration":100}]}]}"#;
+    let mut driver = HeadlessDriver::new(&mut ui);
+    perform(&parse(back).expect("valid"), &mut driver).expect("played");
+    ui.settle();
+    assert_eq!(
+        b.scroll_offset().0,
+        0.0,
+        "a negative deltaX scrolls back to the left"
+    );
+}
