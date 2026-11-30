@@ -1813,6 +1813,7 @@ dependencies = [
 name = "fs-components-sound"
 version = "0.1.0"
 dependencies = [
+ "fs-components-core",
  "rodio",
  "tempfile",
 ]

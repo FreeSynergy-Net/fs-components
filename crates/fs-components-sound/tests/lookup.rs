@@ -1,7 +1,7 @@
 //! Pattern: Chain of Responsibility (test) - the lookup over the real test sets (fs-sounds) and over mini sets in a tempdir (CI).
 mod common;
-use common::{FsSource, mini_sets, theme};
-use fs_components_sound::{Lookup, NullPlayer, SoundEvents, SoundLookup};
+use common::{mini_sets, one, theme, two};
+use fs_components_sound::{Lookup, NullPlayer, Origin, SoundEvents, SoundLookup};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -16,15 +16,22 @@ fn real_dir() -> Option<PathBuf> {
     p.join("fs-arcade/index.theme").exists().then_some(p)
 }
 
+/// A hit in a single (system) base directory that overrides nothing.
 fn found(root: &Path, theme: &str, rel: &str) -> Lookup {
+    found_in(root, theme, rel, Origin::System, vec![])
+}
+
+fn found_in(root: &Path, theme: &str, rel: &str, origin: Origin, shadowed: Vec<PathBuf>) -> Lookup {
     Lookup::Found {
         theme: theme.into(),
         path: root.join(theme).join(rel),
+        origin,
+        shadowed,
     }
 }
 
 fn cases(root: &Path) {
-    let src = FsSource::one(root);
+    let src = one(root);
     let l = SoundLookup::new(&src, "stereo");
     assert_eq!(
         l.find("dialog-error", "fs-arcade"),
@@ -34,7 +41,13 @@ fn cases(root: &Path) {
         l.find("button-toggle-on", "fs-arcade"),
         found(root, "fs-minimal", "stereo/button-toggle-on.oga")
     ); // (b) Inherits
-    assert_eq!(l.find("expander-toggle-off", "fs-arcade"), Lookup::Disabled); // (c) .disabled
+    assert!(matches!(
+        l.find("expander-toggle-off", "fs-arcade"),
+        Lookup::Disabled {
+            origin: Origin::System,
+            ..
+        }
+    )); // (c) .disabled
     assert_eq!(
         l.find("x-freesynergy-done-foo", "fs-arcade"),
         found(root, "fs-minimal", "stereo/x-freesynergy-done.oga")
@@ -48,7 +61,7 @@ fn cases(root: &Path) {
 }
 
 fn facade(root: &Path) {
-    let src = FsSource::one(root);
+    let src = one(root);
     let player = NullPlayer::default();
     let table: HashMap<String, String> = [
         ("error", "dialog-error"),
@@ -121,16 +134,28 @@ fn two_base_directories() {
         "[Sound Theme]\nName=u\nInherits=fs-minimal\nDirectories=stereo\n[stereo]\nOutputProfile=stereo\n",
         &["stereo/dialog-error.oga", "stereo/user-only.oga"],
     );
-    let src = FsSource(vec![user.path().to_owned(), sys.path().to_owned()]);
+    let src = two(user.path(), sys.path());
     let l = SoundLookup::new(&src, "stereo");
-    // user directory overrides the system directory
+    // user directory overrides the system directory, and the hit says so (never silently)
     assert_eq!(
         l.find("dialog-error", "fs-arcade"),
-        found(user.path(), "fs-arcade", "stereo/dialog-error.oga")
+        found_in(
+            user.path(),
+            "fs-arcade",
+            "stereo/dialog-error.oga",
+            Origin::User,
+            vec![sys.path().join("fs-arcade/stereo/dialog-error.oga")]
+        )
     );
     assert_eq!(
         l.find("user-only", "fs-arcade"),
-        found(user.path(), "fs-arcade", "stereo/user-only.oga")
+        found_in(
+            user.path(),
+            "fs-arcade",
+            "stereo/user-only.oga",
+            Origin::User,
+            vec![]
+        )
     );
     // the parent theme only exists in the other base directory
     assert_eq!(
@@ -159,7 +184,7 @@ fn unsafe_names_are_refused() {
         "[Sound Theme]\nName=e\nInherits=../fs-minimal\nDirectories=stereo\n[stereo]\nOutputProfile=stereo\n",
         &[],
     );
-    let src = FsSource::one(d.path());
+    let src = one(d.path());
     let l = SoundLookup::new(&src, "stereo");
     for n in [
         "../fs-minimal/stereo/dialog-error",
@@ -179,7 +204,7 @@ fn unsafe_names_are_refused() {
 fn volume_is_clamped() {
     let d = tempfile::tempdir().unwrap();
     mini_sets(d.path());
-    let src = FsSource::one(d.path());
+    let src = one(d.path());
     let (p, table) = (
         NullPlayer::default(),
         HashMap::from([("e".to_owned(), "dialog-error".to_owned())]),
@@ -204,7 +229,7 @@ fn inherits_cycle_ends() {
     };
     theme(d.path(), "a", &ix("b"), &[]);
     theme(d.path(), "b", &ix("a"), &["stereo/in-b.oga"]);
-    let src = FsSource::one(d.path());
+    let src = one(d.path());
     let l = SoundLookup::new(&src, "stereo");
     assert_eq!(l.find("in-b", "a"), found(d.path(), "b", "stereo/in-b.oga"));
     assert_eq!(l.find("nowhere", "a"), Lookup::NotFound);
@@ -225,7 +250,7 @@ fn profile_fallback() {
             "plain/pl.oga",
         ],
     );
-    let src = FsSource::one(d.path());
+    let src = one(d.path());
     let (l51, ls) = (
         SoundLookup::new(&src, "5.1"),
         SoundLookup::new(&src, "stereo"),
@@ -259,7 +284,7 @@ fn freedesktop_is_last() {
         &[],
     );
     theme(d.path(), "lone", IDX, &[]);
-    let src = FsSource::one(d.path());
+    let src = one(d.path());
     let l = SoundLookup::new(&src, "stereo");
     assert_eq!(l.find("bell", "p"), found(d.path(), "q", "stereo/bell.oga")); // parent q before freedesktop, though listed after it
     assert_eq!(
@@ -274,4 +299,49 @@ fn freedesktop_is_last() {
         l.find("only-fd", "no-such-theme"),
         found(d.path(), "freedesktop", "stereo/only-fd.oga")
     ); // unknown theme falls back
+}
+
+#[test]
+fn user_disabled_over_system_is_reported() {
+    let (user, sys) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    mini_sets(sys.path());
+    theme(
+        user.path(),
+        "fs-minimal",
+        IDX,
+        &["stereo/dialog-error.disabled"],
+    );
+    let src = two(user.path(), sys.path());
+    let l = SoundLookup::new(&src, "stereo");
+    // the user switches the sound off: the result is silence, and it says that the user did it
+    assert_eq!(
+        l.find("dialog-error", "fs-minimal"),
+        Lookup::Disabled {
+            origin: Origin::User,
+            shadowed: vec![]
+        }
+    );
+}
+
+/// A source that records which themes were asked for.
+struct Spy(std::cell::RefCell<Vec<String>>);
+
+impl fs_components_sound::ThemeSource for Spy {
+    fn index(&self, theme: &str) -> Option<Box<dyn fs_components_sound::ThemeIndex>> {
+        self.0.borrow_mut().push(theme.to_owned());
+        None
+    }
+    fn locate(&self, _: &str, _: &str) -> Option<fs_components_sound::Located> {
+        None
+    }
+}
+
+#[test]
+fn unsafe_theme_is_never_read() {
+    let spy = Spy(std::cell::RefCell::default());
+    let l = SoundLookup::new(&spy, "stereo");
+    assert_eq!(l.find("bell", "../x"), Lookup::NotFound);
+    assert_eq!(l.find("bell", "a/b"), Lookup::NotFound);
+    // only the final fallback is read, never the unsafe names
+    assert_eq!(*spy.0.borrow(), vec!["freedesktop".to_owned(); 2]);
 }

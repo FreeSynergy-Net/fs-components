@@ -45,11 +45,17 @@ impl<'a> SoundEvents<'a> {
         }
     }
 
+    /// The lookup result for an event with its source (theme, origin, overridden files); `None` for an unknown event.
+    #[must_use]
+    pub fn resolve_hit(&self, event: &str) -> Option<Lookup> {
+        let name = self.sound_name(event)?;
+        Some(self.lookup.find(name, &self.theme))
+    }
+
     /// The file for an event, or `None` (unknown event, silenced, or no sound).
     #[must_use]
     pub fn resolve(&self, event: &str) -> Option<PathBuf> {
-        let name = self.sound_name(event)?;
-        match self.lookup.find(name, &self.theme) {
+        match self.resolve_hit(event)? {
             Lookup::Found { path, .. } => Some(path),
             _ => None,
         }

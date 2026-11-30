@@ -1,8 +1,6 @@
-//! Pattern: Facade (use) - plays one event: `play_event <sounds-dir> <theme> <sound-name>` (the sound name is looked up directly).
-//! The path search below is only an example (one theme, stereo, no Inherits); real code uses `SoundLookup` with a `ThemeSource` adapter.
-//! Placeholder lookup source until fs-components-core `index_theme.rs` lands: see tests/common/mod.rs for the shape of the adapter.
-use fs_components_sound::SoundPlayer;
-use std::path::PathBuf;
+//! Pattern: Facade (use) - plays one sound: `play_event <sounds-dir> <theme> <sound-name>` (the sound name is looked up directly).
+//! The lookup is the production one: `SoundLookup` over a `FolderSource` (`index.theme` read by `fs_components_core::index_theme`).
+use fs_components_sound::{Base, FolderSource, Lookup, Origin, SoundLookup, SoundPlayer};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -10,18 +8,14 @@ fn main() {
         eprintln!("usage: play_event <sounds-dir> <theme> <sound-name>");
         return;
     }
-    // Without the core reader the example takes the file by simple path probing in the named theme only.
-    let file = ["oga", "ogg", "wav"]
-        .iter()
-        .map(|e| {
-            PathBuf::from(&a[1])
-                .join(&a[2])
-                .join("stereo")
-                .join(format!("{}.{e}", a[3]))
-        })
-        .find(|p| p.exists());
-    let Some(file) = file else {
-        return eprintln!("not found in {}/{}/stereo", a[1], a[2]);
+    let source = FolderSource::new(vec![Base {
+        dir: a[1].clone().into(),
+        origin: Origin::User,
+    }]);
+    let file = match SoundLookup::new(&source, "stereo").find(&a[3], &a[2]) {
+        Lookup::Found { path, .. } => path,
+        Lookup::Disabled { .. } => return eprintln!("{}: switched off on purpose", a[3]),
+        Lookup::NotFound => return eprintln!("{}: not found in {}/{}", a[3], a[1], a[2]),
     };
     match fs_components_sound::RodioPlayer::new().and_then(|p| p.play(&file, 0.5)) {
         Ok(()) => std::thread::sleep(std::time::Duration::from_secs(2)),

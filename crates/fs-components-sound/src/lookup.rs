@@ -1,15 +1,24 @@
 //! Pattern: Chain of Responsibility - theme, its parents, `freedesktop`; inside each theme profile, directory, name, extension. First hit stops.
 
-use crate::port::ThemeSource;
+use crate::port::{Origin, ThemeSource};
 use std::path::PathBuf;
 
 /// Result of a lookup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
-    /// A sound file: `theme` is the theme it came from, `path` the full path as located by the [`ThemeSource`].
-    Found { theme: String, path: PathBuf },
-    /// A `.disabled` file was hit first: the sound is switched off on purpose (silence), the search ends.
-    Disabled,
+    /// A sound file: `theme` is the theme it came from, `path` the full path as located by the [`ThemeSource`], `origin` the kind of base directory
+    /// it lies in, `shadowed` the same file in later base directories that it overrides (a user directory never overrides silently).
+    Found {
+        theme: String,
+        path: PathBuf,
+        origin: Origin,
+        shadowed: Vec<PathBuf>,
+    },
+    /// A `.disabled` file was hit first: the sound is switched off on purpose (silence), the search ends. `origin` and `shadowed` as in `Found`.
+    Disabled {
+        origin: Origin,
+        shadowed: Vec<PathBuf>,
+    },
     /// Nothing matched.
     NotFound,
 }
@@ -34,7 +43,8 @@ impl<'a> SoundLookup<'a> {
     /// The theme chain: `theme`, then its parents recursively (depth first, each once), then `freedesktop` last.
     fn chain(&self, theme: &str) -> Vec<String> {
         fn walk(src: &dyn ThemeSource, t: &str, out: &mut Vec<String>) {
-            if out.iter().any(|x| x == t) {
+            // An unsafe theme name is neither read nor followed: its parents are not searched either.
+            if !safe(t) || out.iter().any(|x| x == t) {
                 return;
             }
             out.push(t.to_owned());
@@ -74,11 +84,19 @@ impl<'a> SoundLookup<'a> {
                             } else {
                                 format!("{dir}/{n}.{ext}")
                             };
-                            if let Some(path) = self.source.locate(&t, &rel) {
+                            if let Some(hit) = self.source.locate(&t, &rel) {
                                 return if ext == "disabled" {
-                                    Lookup::Disabled
+                                    Lookup::Disabled {
+                                        origin: hit.origin,
+                                        shadowed: hit.shadowed,
+                                    }
                                 } else {
-                                    Lookup::Found { theme: t, path }
+                                    Lookup::Found {
+                                        theme: t,
+                                        path: hit.path,
+                                        origin: hit.origin,
+                                        shadowed: hit.shadowed,
+                                    }
                                 };
                             }
                         }
