@@ -206,3 +206,27 @@ fn another_range_starts_again_at_the_first_minute() {
 fn hour() -> f32 {
     (Look::new(StyleId::Admin, false).style.heights.row * 1.5).round()
 }
+
+#[test]
+fn a_late_day_start_does_not_scroll_past_the_end_of_the_axis() {
+    let _g = serial();
+    let mut state = week_state();
+    state.day_start = 23 * 60;
+    let g = CalendarGrid::new(
+        state,
+        Arc::new(VecSource(Vec::new())),
+        Arc::new(KeysAsText),
+        Look::new(StyleId::Admin, false),
+    );
+    let mut tree = layout(g.build(W, H), W, H);
+    let offset = shown(&mut tree, W, H);
+    let view = tree
+        .get_absolute_bounds(tree.query_by_id("cal-scroll").unwrap())
+        .unwrap();
+    let last = 24.0 * hour() - view.height;
+    assert!(offset > 0.0, "it did scroll: {offset}");
+    assert!(
+        offset <= last + 1.5,
+        "{offset} is past the end of the axis ({last})"
+    );
+}

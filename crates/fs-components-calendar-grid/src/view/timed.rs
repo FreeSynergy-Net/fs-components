@@ -61,8 +61,10 @@ pub fn timed(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) -
     let avail = (height - geo.head - geo.allday).max(geo.hour);
     // The axis opens at its start once per range and mode; a build after a click (or fresh rows) keeps where the reader scrolled to.
     if grid.start_due.swap(false, Ordering::Relaxed) {
-        grid.scroll
-            .set_scroll_offset(0.0, y_of(first_minute(&state, items), geo.hour));
+        grid.scroll.set_scroll_offset(
+            0.0,
+            y_of(first_minute(&state, items), geo.hour).min((24.0 * geo.hour - avail).max(0.0)),
+        );
     } else {
         // The new node starts at the top: put the offset the reader had (the ref keeps it) back on it.
         grid.scroll.set_scroll_offset(0.0, grid.scroll.scroll_y());

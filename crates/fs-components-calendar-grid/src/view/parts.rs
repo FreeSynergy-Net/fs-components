@@ -64,9 +64,8 @@ pub fn chip(look: &Look, r: Rect, c: &ContentLook, title: &str, selected: bool) 
 }
 
 /// The number of a day; today gets a filled accent circle (and the number stays readable on it).
-pub fn day_number(look: &Look, n: u8, today: bool, weak: bool) -> Div {
+pub fn day_number(look: &Look, n: u8, today: bool, weak: bool, size: f32) -> Div {
     let (s, pal) = (look.style, look.palette());
-    let size = s.text.caption * 1.8;
     let color = if today {
         pal.on_accent
     } else if weak {

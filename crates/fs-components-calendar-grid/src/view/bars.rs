@@ -38,6 +38,7 @@ impl CellPainter for Bars {
             day.day(),
             f.state.today == Some(day),
             day.month() != f.state.anchor.month(),
+            look.style.text.caption * 1.8,
         ))
     }
 

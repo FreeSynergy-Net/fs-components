@@ -20,22 +20,32 @@ use crate::state::GridState;
 /// Most dots under a day (one per item, in the colour of the item).
 const MAX_DOTS: usize = 3;
 
+/// The circle of the day number (today is filled), smaller than in the full grid.
+fn circle(look: &Look) -> f32 {
+    look.style.text.caption * 1.4
+}
+
+/// The size of a dot under a day.
+fn dot(look: &Look) -> f32 {
+    (look.style.text.caption * 0.45).ceil()
+}
+
 /// Number, and a mark under it for a day with items.
 pub struct Marks;
 
 impl CellPainter for Marks {
     fn title_height(&self, look: &Look) -> f32 {
-        (look.style.text.caption * 2.4).ceil()
+        (look.style.text.caption * 2.2).ceil()
     }
 
     fn head_height(&self, look: &Look) -> f32 {
-        (look.style.text.caption * 1.8).ceil()
+        (look.style.text.caption * 1.5).ceil()
     }
 
-    /// Number, a dot and a little air: what a day of the small month needs, not a row of a list.
+    /// What a day of the small month needs: the circle of the number (that of today is the tallest), the gap, a dot and the padding.
     fn min_row(&self, look: &Look) -> f32 {
-        let (caption, xs) = (look.style.text.caption, look.style.spacing.xs);
-        (caption * 1.75 + xs * 1.5).ceil()
+        let xs = look.style.spacing.xs;
+        (circle(look) + dot(look) + xs * 1.5).ceil()
     }
 
     /// The month name between two symbol buttons that page back and forward (the ids and the handle calls are those of the toolbar).
@@ -93,10 +103,11 @@ impl CellPainter for Marks {
             day.day(),
             f.state.today == Some(day),
             day.month() != f.state.anchor.month(),
+            circle(&look),
         ));
         let of_day: Vec<_> = f.items_of(i).take(MAX_DOTS).collect();
         if !of_day.is_empty() {
-            let size = (s.text.caption * 0.45).ceil();
+            let size = dot(&look);
             let mut dots = div()
                 .id(format!("cal-mark-{i}"))
                 .flex_row()

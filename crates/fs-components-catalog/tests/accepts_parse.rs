@@ -264,12 +264,12 @@ fn k7_catalog() {
     );
 }
 
-/// V-3: the contract version is three parts and compared as a `semver::Version`: `0.4` (two parts, the old spelling), `0.4.0` and `0.5.0` (the old contracts) and `0.6.1`
+/// V-3: the contract version is three parts and compared as a `semver::Version`: `0.4` (two parts, the old spelling), `0.4.0` and `0.5.0` and `0.6.0` (the old contracts) and `0.6.1`
 /// are `contract-version`, `0.7.0` reads, and `CONTRACT_VERSION` is the text of the one version the reader holds.
 #[test]
 fn v3_contract_version_is_three_parts() {
     let blocks = [("a.toml", "[block.t]\naccepts = []\n")];
-    for found in ["0.4", "0.4.0", "0.5.0", "0.6.1", "0.3.0", "04.0.0"] {
+    for found in ["0.4", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.3.0", "04.0.0"] {
         let text = format!("[contract]\nversion = \"{found}\"\n");
         let err = BlockCatalog::read(&text, &blocks).unwrap_err();
         assert_eq!(
