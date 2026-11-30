@@ -94,7 +94,8 @@ impl AppWidget {
     /// The style sheet of the shell and all its surfaces; a sheet used by several comes once.
     pub fn styles(&self) -> String {
         let surfaces = self.with_shell(Shell::surfaces);
-        let mut sheets: Vec<String> = vec![STYLES.to_owned()];
+        let mut sheets: Vec<String> =
+            vec![STYLES.to_owned(), crate::command_dialog::STYLES.to_owned()];
         for surface in surfaces {
             let sheet = surface.styles();
             if !sheet.is_empty() && !sheets.contains(&sheet) {

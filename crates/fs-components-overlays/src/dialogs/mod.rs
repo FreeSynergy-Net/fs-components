@@ -24,6 +24,7 @@ pub use alert_dialog::AlertDialog;
 pub use choice::ChoiceDialog;
 pub use choice_option::ChoiceOption;
 pub use confirm::ConfirmDialog;
+pub use frame::{Act, Parts, button, frame};
 pub use input::{InputDialog, OnInput};
 pub use labels::{Labels, TEXTS};
 pub use license::{LicenseDialog, TEXT_HEIGHT as LICENSE_TEXT_HEIGHT};

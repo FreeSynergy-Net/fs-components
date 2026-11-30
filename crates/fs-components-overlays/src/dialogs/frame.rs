@@ -11,10 +11,10 @@ use blinc_layout::div::{Div, div};
 use blinc_layout::prelude::text;
 
 /// What a button or a key does.
-pub(super) type Act = Arc<dyn Fn() + Send + Sync>;
+pub type Act = Arc<dyn Fn() + Send + Sync>;
 
 /// One footer button; its element id is `{id}-{tag}`.
-pub(super) fn button(
+pub fn button(
     id: &str,
     tag: &str,
     word: &str,
@@ -32,7 +32,7 @@ pub(super) fn button(
 }
 
 /// The parts of one dialog.
-pub(super) struct Parts {
+pub struct Parts {
     /// The element id; the parts are `{id}-title`, `{id}-body`, `{id}-footer`.
     pub id: String,
     /// The kind (`confirm`, `choice`, `license`, `alert`), a class `fs-dlg-{kind}`.
@@ -57,7 +57,7 @@ pub(super) struct Parts {
 }
 
 /// The dialog as one element.
-pub(super) fn frame(p: Parts) -> Div {
+pub fn frame(p: Parts) -> Div {
     let mut footer = div().id(format!("{}-footer", p.id)).class("fs-dlg-footer");
     for b in p.footer {
         footer = footer.child(b);
