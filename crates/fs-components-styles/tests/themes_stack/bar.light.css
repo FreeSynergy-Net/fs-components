@@ -1,0 +1,30 @@
+/* Bar (bar) – Theme-Reihe: Gantt-Reihe (Frappe Gantt)
+ * angelehnt an: Frappe Gantt
+ * Herkunft der Zahlenwerte: https://github.com/frappe/gantt   Lizenz der Quelle: MIT
+ * Status: ungeprueft – Haiku-Auszug, Rollenzuordnung eigene Setzung; nur Einzelwerte (Fakten), keine Dateien, Schriften, Logos, Marken.
+ * Art: TEIL-THEME (Overlay), kein vollständiges Theme: keine Block-Einträge
+ * Laden: <id>.css (gemeinsam) + <id>.light.css ODER <id>.dark.css je Schema (Blinc ThemeBundle/`set_css`, :root-Variablen).
+ * Namen: Blinc-Tokens (--background, --surface, …) wo Blinc eines hat; eigene Tokens `--fs-*` (Namen VORGESCHLAGEN, Theme-Tokens jenseits des Blinc-Satzes).
+ */
+/* Bar – light: Gantt-Farben (Vorbild-Werte) */
+:root {
+    --fs-timeline-bar: #FFFFFF;   /* Vorbild-Wert: bar-color */
+    --fs-timeline-bar-border: #FFFFFF;   /* Vorbild-Wert: bar-border */
+    --fs-timeline-bar-progress: #DBDBDB;   /* Vorbild-Wert: progress-color */
+    --fs-timeline-bar-expected: #C4C4E9;   /* Vorbild-Wert: expected-progress */
+    --fs-timeline-arrow: #1F2937;   /* Vorbild-Wert: arrow-color */
+    --fs-timeline-today: #37352F;   /* Vorbild-Wert: today-highlight */
+    --fs-timeline-handle: #37352F;   /* Vorbild-Wert: handle-color */
+    --fs-timeline-grid: #EBEFF2;   /* Vorbild-Wert: border-color */
+    --fs-timeline-row: #FDFDFD;   /* Vorbild-Wert: row-color */
+    --fs-timeline-row-border: #C7C7C7;   /* Vorbild-Wert: row-border-color */
+    --fs-timeline-header: #FFFFFF;   /* Vorbild-Wert: header-background */
+    --fs-timeline-tick: #F3F3F3;   /* Vorbild-Wert: tick-color */
+    --fs-timeline-tick-thick: #EDEDED;   /* Vorbild-Wert: tick-color-thick */
+    --fs-timeline-weekend: #F7F7F7;   /* Vorbild-Wert: weekend-highlight-color */
+    --fs-timeline-weekend-label: #DCDCE4;   /* Vorbild-Wert: weekend-label-color */
+    --fs-timeline-label: #171717;   /* Vorbild-Wert: text-dark */
+    --fs-timeline-label-muted: #7C7C7C;   /* Vorbild-Wert: text-muted */
+    --fs-timeline-label-light: #FFFFFF;   /* Vorbild-Wert: text-light */
+    --fs-timeline-actions: #F3F3F3;   /* Vorbild-Wert: actions-background */
+}

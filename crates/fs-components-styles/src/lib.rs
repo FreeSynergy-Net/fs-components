@@ -33,7 +33,9 @@ pub mod styles;
 pub mod theme_builtin;
 pub mod theme_css;
 pub mod theme_dir;
+pub mod theme_note;
 pub mod theme_registry;
+pub mod theme_stack;
 pub mod theme_tokens;
 mod theme_values;
 pub mod tokens;
@@ -47,14 +49,16 @@ pub use glyph_names::IconContext;
 pub use icons::{Cap, IconSet, Join};
 pub use style::{Builtin, Demand, Provenance, Style, StyleCatalog, StyleId, style};
 pub use theme_builtin::builtin_registry;
-pub use theme_css::{CssThemeError, read_from, read_style, unknown_tokens};
+pub use theme_css::{CssThemeError, read_from, read_style, style_of, unknown_tokens};
 pub use theme_dir::{
     FolderRegistry, SYSTEM_DIR, default_registry, icon_base_dirs, registry_from, registry_of,
     user_dir,
 };
+pub use theme_note::{Below, StackNote};
 pub use theme_registry::{
     Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry,
 };
+pub use theme_stack::{DEFAULT_BOTTOM, Stacked, ThemeStack, read_stack};
 pub use tokens::{Heights, Palette, Radii, Spacing, Type};
 
 #[cfg(test)]
