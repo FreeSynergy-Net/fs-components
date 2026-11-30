@@ -173,12 +173,19 @@ fn the_parts_of_a_theme_come_from_one_layer() {
         ":root { --space-1: 7px; }",
     );
     let layered = Layered { system, user };
-    let s = read(&layered, &["admin", "soft"]);
+    // without a source the system's soft is taken; the user's is named, and only its own parts (none) go with it
+    let sys = read(&layered, &["admin", "soft"]);
+    assert_eq!(
+        sys.style.spacing.xs,
+        read(&full(), &["admin", "soft"]).style.spacing.xs
+    );
+    let s = read(&layered, &["admin", "soft@user"]);
+    assert_eq!(s.layers, ["admin", "soft@user"]);
     assert_eq!(s.common[1], ":root { --space-1: 7px; }");
     assert_eq!(
         (s.light[1].as_str(), s.dark[1].as_str()),
         ("", ""),
-        "the system's soft.light is not mixed in"
+        "the system's soft.light is not mixed in the user's soft"
     );
     assert_eq!(s.style.spacing.xs, 7.0);
     assert_eq!(s.style.radii.control, 8.0);
@@ -207,7 +214,7 @@ fn a_part_in_another_folder_is_told_not_dropped_in_silence() {
         ":root { --background: #101010; }",
     );
     let layered = Layered {
-        system: registry(&[("soft", SOFT)]),
+        system: builtin_registry().with(ThemeKind::Style, "soft", SOFT[0]),
         user,
     };
     let s = read(&layered, &["admin", "soft"]);
@@ -219,4 +226,21 @@ fn a_part_in_another_folder_is_told_not_dropped_in_silence() {
         }]
     );
     assert_eq!(s.light[1], "", "the part is not used");
+}
+
+#[test]
+fn a_named_source_that_lacks_the_theme_is_told_and_another_source_word_is_a_bad_name() {
+    let s = read(&full(), &["admin", "soft@user", "soft@other"]);
+    assert_eq!(
+        s.notes,
+        [
+            StackNote::NotFound {
+                name: "soft@user".into()
+            },
+            StackNote::BadName {
+                name: "soft@other".into()
+            }
+        ]
+    );
+    assert_eq!(s.layers, ["admin"]);
 }

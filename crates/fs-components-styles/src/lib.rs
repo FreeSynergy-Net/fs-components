@@ -33,7 +33,9 @@ pub mod styles;
 pub mod theme_builtin;
 pub mod theme_css;
 pub mod theme_dir;
+pub mod theme_kind;
 pub mod theme_note;
+pub mod theme_ref;
 pub mod theme_registry;
 pub mod theme_stack;
 pub mod theme_tokens;
@@ -56,7 +58,8 @@ pub use theme_dir::{
 };
 pub use theme_note::{Below, StackNote};
 pub use theme_registry::{
-    Layered, MemoryRegistry, Origin, ThemeError, ThemeFile, ThemeKind, ThemeRegistry,
+    Layered, MemoryRegistry, Origin, Resolution, ThemeError, ThemeFile, ThemeKind, ThemeRef,
+    ThemeRegistry,
 };
 pub use theme_stack::{DEFAULT_BOTTOM, Stacked, ThemeStack, read_stack};
 pub use tokens::{Heights, Palette, Radii, Spacing, Type};
