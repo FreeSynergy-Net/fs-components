@@ -1699,6 +1699,7 @@ dependencies = [
  "blinc_css",
  "csscolorparser",
  "dirs",
+ "fs-components-words",
 ]
 
 [[package]]

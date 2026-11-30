@@ -36,9 +36,9 @@ impl FolderRegistry {
     }
 }
 
-/// Is `name` a name that stays in its folder (no path, no hidden file)?
+/// Is `name` a name that stays in its folder and in a list (no path, no hidden file, no comma, no blank)?
 fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\'])
+    crate::theme_stack::ThemeStack::is_valid_name(name)
 }
 
 impl FolderRegistry {
@@ -81,7 +81,12 @@ impl ThemeRegistry for FolderRegistry {
 
     fn load(&self, kind: ThemeKind, name: &str) -> Result<ThemeFile, ThemeError> {
         if !plain(name) {
-            return Err(ThemeError::NotFound(name.to_owned()));
+            // A comma or a blank is told (a list of names cannot hold it); a path or a hidden name stays "not found".
+            return Err(if name.contains(|c: char| c == ',' || c.is_whitespace()) {
+                ThemeError::Unreadable(format!("theme name {name:?} has a comma or a blank"))
+            } else {
+                ThemeError::NotFound(name.to_owned())
+            });
         }
         let path = match kind {
             ThemeKind::Style => self.dir(kind).join(format!("{name}.css")),
