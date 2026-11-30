@@ -42,7 +42,11 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
                 .id(format!("cal-agenda-day-{}-{}", day.month(), day.day()))
                 .padding_x_px(s.spacing.xs)
                 .border_bottom(1.0, Look::color(pal.border))
-                .on_click(move |_| g.select_slot(slot))
+                .on_click(move |ctx| {
+                    if ctx.mouse_button == 0 {
+                        g.select_slot(slot);
+                    }
+                })
                 .child(look.text(
                     day_title(&*grid.dates, day, Width::Long),
                     s.text.body,
@@ -97,7 +101,15 @@ fn row(grid: &CalendarGrid, day: Day, it: &GridItem, selected: bool) -> Div {
         .gap_px(s.spacing.s)
         .padding_x_px(s.spacing.s)
         .rounded(s.radii.control.min(4.0))
-        .on_click(move |_| g.select_item(&key))
+        .on_right_click({
+            let (g, key) = (g.clone(), key.clone());
+            move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+        })
+        .on_click(move |ctx| {
+            if ctx.mouse_button == 0 {
+                g.select_item(&key);
+            }
+        })
         .child({
             let mut mark = stripe(&color, 4.0, s.text.caption * 1.4).rounded(2.0);
             if let Some(o) = color.outline {

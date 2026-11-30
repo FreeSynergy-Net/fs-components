@@ -11,12 +11,13 @@
 
 use std::sync::Arc;
 
-use fs_components_core::ask::AskRefused;
-use fs_components_core::form_view::said_or;
-use fs_components_core::form_write::trigger::ACTIVATE;
-use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture, WriteRefused};
-use fs_components_core::menu::{Asks, MenuLine};
-use fs_components_core::overlays::{AskRequest, MenuRequest, Overlays};
+use crate::ask::AskRefused;
+use crate::ask::{AskItem, AskKind};
+use crate::form_view::said_or;
+use crate::form_write::trigger::{ACTIVATE, QUICK_ADD};
+use crate::form_write::{FormWrite, GESTURE_UNBOUND, Gesture, WriteArg, WriteRefused, WriteValue};
+use crate::menu::{Asks, MenuLine};
+use crate::overlays::{AskRequest, MenuRequest, Overlays};
 
 use super::fire::SaidTo;
 use crate::answer::Reason;
@@ -26,6 +27,39 @@ type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
 /// The gesture of a menu line, or `activate` without one.
 fn gesture_of(entry: Option<&str>) -> Gesture<'_> {
     entry.map_or_else(|| Gesture::new(ACTIVATE), Gesture::menu_entry)
+}
+
+/// The field of the refusal, if the host named one (the parameter `field`), for the dialog that stays open.
+fn refused_at(refused: WriteRefused) -> AskRefused {
+    AskRefused {
+        field: refused
+            .params
+            .iter()
+            .find(|(k, _)| k == "field")
+            .map(|(_, v)| v.clone()),
+        reason: refused.code,
+    }
+}
+
+/// Start the fields of `items` that carry the name of an argument of `preset` with its value (a date field takes the day of a date and
+/// time).
+fn prefill(items: &mut [AskItem], preset: &[WriteArg]) {
+    for item in items {
+        match item {
+            AskItem::Group(group) => prefill(&mut group.items, preset),
+            AskItem::Field(field) => {
+                let Some(arg) = preset.iter().find(|a| a.name == field.name) else {
+                    continue;
+                };
+                field.default = vec![match (&field.kind, &arg.value) {
+                    (AskKind::Date, WriteValue::Time(t)) => {
+                        WriteValue::Time(t.chars().take(10).collect())
+                    }
+                    (_, v) => v.clone(),
+                }];
+            }
+        }
+    }
 }
 
 /// What the way needs; cheap to clone.
@@ -82,15 +116,38 @@ impl Flow {
                                 flow.after(name.as_deref().unwrap_or(ACTIVATE), undoable);
                                 Ok(())
                             }
-                            Err(refused) => Err(AskRefused {
-                                field: refused
-                                    .params
-                                    .iter()
-                                    .find(|(k, _)| k == "field")
-                                    .map(|(_, v)| v.clone()),
-                                reason: refused.code,
-                            }),
+                            Err(refused) => Err(refused_at(refused)),
                         }
+                    }),
+                    on_cancel: Arc::new(|| {}),
+                });
+            }
+        }
+    }
+
+    /// The trigger `quick-add` (no record): the host's question first, its fields that carry the name of a `preset` argument start with that
+    /// value (the day or the time the reader clicked, as a default, so the dialog sends them with the rest); nothing asked: fire with the
+    /// preset at once.
+    pub(super) fn add(&self, origin: &str, preset: &[WriteArg]) {
+        let gesture = Gesture::new(QUICK_ADD);
+        match self.write.ask_of(gesture, None) {
+            Err(refused) => self.say_reason("", &refused),
+            Ok(None) => {
+                if let Err(refused) = self.write.fire(gesture, None, preset) {
+                    self.say_reason("", &refused);
+                }
+            }
+            Ok(Some(mut ask)) => {
+                prefill(&mut ask.items, preset);
+                let flow = self.clone();
+                self.overlays.ask(AskRequest {
+                    origin: origin.to_owned(),
+                    ask,
+                    on_submit: Arc::new(move |args| {
+                        flow.write
+                            .fire(gesture.answered(), None, &args)
+                            .map(drop)
+                            .map_err(refused_at)
                     }),
                     on_cancel: Arc::new(|| {}),
                 });

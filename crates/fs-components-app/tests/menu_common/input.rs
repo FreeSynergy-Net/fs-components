@@ -38,6 +38,24 @@ impl Harness {
         self.frame();
     }
 
+    /// Press and release the right button on the middle of an element, then run a frame (the context menu).
+    pub fn right_click(&mut self, id: &str) {
+        let (x, y) = self.centre(id);
+        let moved = self.router.on_mouse_move(&self.tree, x, y);
+        self.send(moved, x, y);
+        let down = self
+            .router
+            .on_mouse_down(&self.tree, x, y, MouseButton::Right);
+        self.send(down, x, y);
+        let up = self
+            .router
+            .on_mouse_up(&self.tree, x, y, MouseButton::Right);
+        self.send(up, x, y);
+        // the window remembers the last button globally
+        blinc_layout::event_handler::set_current_mouse_button(0);
+        self.frame();
+    }
+
     /// Press and release at a point, with no frame in between.
     pub fn press_at(&mut self, (x, y): (f32, f32)) {
         let moved = self.router.on_mouse_move(&self.tree, x, y);

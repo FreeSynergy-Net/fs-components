@@ -23,11 +23,6 @@
 use crate::keys::{Key, KeyEvent};
 use crate::sortable_list::Command;
 
-/// DOM code of the `F10` key.
-const F10: u32 = 121;
-/// DOM code of the context menu key.
-const MENU_KEY: u32 = 93;
-
 /// How the card stands, as far as the keys are concerned.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
@@ -57,9 +52,7 @@ pub enum Step {
     Refuse,
 }
 
-pub(crate) fn is_menu(e: &KeyEvent) -> bool {
-    e.key == Key::Other(MENU_KEY) || (e.shift && e.key == Key::Other(F10))
-}
+pub(crate) use fs_components_core::keys::is_menu;
 
 /// What `e` means to a card in `mode`.
 pub fn step(mode: Mode, e: &KeyEvent) -> Step {

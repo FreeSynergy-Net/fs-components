@@ -35,6 +35,7 @@ pub mod spans;
 pub mod state;
 pub mod texts;
 pub mod view;
+pub mod write_events;
 
 // One `Day` and one `Moment` for every calendar: the ones of the shared core.
 pub use calendar_core::{Day, MINUTES_PER_DAY, Moment};

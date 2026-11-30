@@ -27,6 +27,7 @@ pub mod landmark;
 pub mod live;
 pub mod picture;
 pub mod roving;
+pub mod row_commands;
 pub mod softwrap;
 pub mod source_error;
 pub mod states;

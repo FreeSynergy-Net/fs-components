@@ -12,16 +12,16 @@
 
 use std::sync::Arc;
 
-use fs_components_core::form_write::trigger::{ACTIVATE, MENU};
-use fs_components_core::form_write::{
-    FormWrite, GESTURE_AMBIGUOUS, GESTURE_UNBOUND, Gesture, WriteRefused,
+use crate::form_write::trigger::{ACTIVATE, MENU, QUICK_ADD};
+use crate::form_write::{
+    FormWrite, GESTURE_AMBIGUOUS, GESTURE_UNBOUND, Gesture, WriteArg, WriteRefused,
 };
 
 use super::RowEvents;
 use super::flow::Flow;
 use crate::answer::Reason;
-use fs_components_core::form_view::DrawCtx;
-use fs_components_core::overlays::Overlays;
+use crate::form_view::DrawCtx;
+use crate::overlays::Overlays;
 
 type Say = Arc<dyn Fn(&str) -> String + Send + Sync>;
 /// Opens the menu of a row: the key, the position (window coordinates) and the lines to offer.
@@ -155,6 +155,19 @@ impl RowEvents for FireRow {
     fn refused(&self, key: &str, reason: &Reason) {
         if let Some(said) = &self.said {
             said(key, reason);
+        }
+    }
+}
+
+impl FireRow {
+    /// The trigger `quick-add` (the slot of the same name, no record): ask what the host asks, with the fields named like the
+    /// arguments of `preset` (`start`, `end`, `all-day`) starting at their value; `origin` is the element the focus goes back to.
+    /// Without overlays the host gets the preset at once.
+    pub fn quick_add(&self, origin: &str, preset: &[WriteArg]) {
+        if let Some(flow) = self.flow() {
+            flow.add(origin, preset);
+        } else {
+            let _ = self.write.fire(Gesture::new(QUICK_ADD), None, preset);
         }
     }
 }
