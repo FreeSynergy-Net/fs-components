@@ -22,8 +22,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         Box::new(MountedEditor(Arc::new(Wiring::new(input, &ctx))))
     }
 }
@@ -31,11 +33,13 @@ impl FormView for View {
 /// The editor with its draft; kept by the host over a rebuild, so what was typed stays.
 pub(super) struct MountedEditor(pub(super) Arc<Wiring>);
 
-impl Mounted for MountedEditor {
+impl BlincMounted for MountedEditor {
     fn build(&self, width: f32, height: f32) -> Div {
         draw::build(&self.0, width, height)
     }
+}
 
+impl Mounted for MountedEditor {
     fn refresh(&self, input: FormInput) {
         self.0.load(input);
     }

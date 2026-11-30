@@ -107,7 +107,11 @@ impl Rig {
     }
 
     /// The element of a mounted form view (what `views()` gives the host) instead of a bare board; `bench` is then a stand-in.
-    pub fn mounted(view: Arc<dyn fs_components_core::form_view::Mounted>, w: f32, h: f32) -> Self {
+    pub fn mounted(
+        view: Arc<dyn fs_components_core::form_view::BlincMounted>,
+        w: f32,
+        h: f32,
+    ) -> Self {
         let stand_in = BoardBench::new(Arc::new(sample()), fs_components_kanban::Labels::default());
         Rig::over(stand_in, Arc::new(move |w, h| view.build(w, h)), w, h)
     }

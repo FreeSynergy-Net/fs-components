@@ -31,8 +31,10 @@ impl FormView for View {
     fn widget(&self) -> &'static str {
         WIDGET
     }
+}
 
-    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn Mounted> {
+impl BlincFormView for View {
+    fn mount(&self, input: FormInput, ctx: DrawCtx) -> Box<dyn BlincMounted> {
         let rows = rows_of(&input, &ctx);
         Box::new(MountedRows(Arc::new(Mutex::new(Held {
             ctx,
@@ -158,7 +160,7 @@ impl MountedRows {
     }
 }
 
-impl Mounted for MountedRows {
+impl BlincMounted for MountedRows {
     fn build(&self, width: f32, height: f32) -> Div {
         let events = self.events();
         let mut sections = self.held().rows.sections.clone();
@@ -191,7 +193,9 @@ impl Mounted for MountedRows {
             .h(height)
             .child(scroll().w_full().h_full().content(page))
     }
+}
 
+impl Mounted for MountedRows {
     fn refresh(&self, input: FormInput) {
         let mut held = self.held();
         held.rows = rows_of(&input, &held.ctx);

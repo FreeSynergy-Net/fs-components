@@ -16,6 +16,7 @@ pub mod fit;
 pub mod flow;
 pub mod focus;
 pub mod form_view;
+mod form_view_blinc;
 pub mod icon;
 pub mod icon_export;
 pub mod icon_kind;
