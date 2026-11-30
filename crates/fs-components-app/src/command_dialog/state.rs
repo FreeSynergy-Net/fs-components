@@ -105,7 +105,7 @@ impl Entry {
 
     /// The arguments of this field: one per value that is given. A locked field is not written. A field that came with values (an edit)
     /// is written only when it was changed (the contract of an update: only changed fields go); a prefilled field the reader emptied is
-    /// sent as one empty text, which says "clear it". A field without values at the start (a new record) sends what is given.
+    /// sent as `WriteValue::Clear` (for every kind: one way, see `WriteValue`). A field without values at the start (a new record) sends what is given.
     pub fn args(&self) -> Vec<WriteArg> {
         if self.field.locked.is_some() {
             return Vec::new();
@@ -120,7 +120,7 @@ impl Entry {
             return Vec::new();
         }
         let values = if now.is_empty() && !started.is_empty() {
-            vec![WriteValue::Text(String::new())]
+            vec![WriteValue::Clear]
         } else {
             now
         };

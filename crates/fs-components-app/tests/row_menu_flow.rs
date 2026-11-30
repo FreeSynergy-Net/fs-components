@@ -114,9 +114,6 @@ fn the_focus_goes_back_to_the_row() {
     r.h.settle();
     r.h.click("ask-ok");
     r.h.settle();
-    assert!(
-        r.focused.lock().unwrap().iter().any(|id| id == "row-t1"),
-        "{:?}",
-        r.focused
-    );
+    // the menu gives it back when it closes, the dialog when it is done: the row, twice, nothing else
+    assert_eq!(*r.focused.lock().unwrap(), ["row-t1", "row-t1"]);
 }

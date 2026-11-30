@@ -142,7 +142,7 @@ pub fn rig_with(record: &str, style: StyleId, dark: bool, empty: bool) -> Rig {
         vec![Screen::new("a", "A", Arc::new(Page(sheet(style), empty)))],
     )
     .unwrap();
-    let h = Harness::new(app, 700.0, 800.0);
+    let h = Harness::new(app, 700.0, 1100.0);
     let log = Log::default();
     let host = Arc::new(Host {
         log: Arc::clone(&log),

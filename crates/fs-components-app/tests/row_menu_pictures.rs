@@ -18,7 +18,7 @@ use fs_components_styles::StyleId;
 use row_common::ask_common::menu_common::composed;
 use row_common::{Rig, rig_with, task_ask};
 
-const SIZE: (u32, u32) = (700, 800);
+const SIZE: (u32, u32) = (700, 1100);
 
 fn dark() -> bool {
     std::env::var("FS_RENDER_SCHEME").is_ok_and(|v| v == "dark")

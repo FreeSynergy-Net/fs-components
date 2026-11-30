@@ -298,3 +298,28 @@ fn a_text_keeps_to_its_length_bounds() {
         "six characters are over 4"
     );
 }
+
+#[test]
+fn a_prefilled_field_the_reader_emptied_is_sent_as_clear() {
+    // an optional field with a value; the reader takes it away: the host must hear "no value any more", for any kind
+    let ask = CommandAsk {
+        title: "Edit".to_owned(),
+        items: vec![AskItem::Field(AskField {
+            values: vec![WriteValue::Text("a note".to_owned())],
+            ..AskField::new("note", AskKind::Text, "Note")
+        })],
+        confirm: None,
+    };
+    let mut r = rig(ask, StyleId::Admin, false, SIZE);
+    r.h.click("ask-f-note-0");
+    for _ in 0.."a note".len() {
+        r.press(8); // Backspace
+    }
+    r.h.click("ask-ok");
+    let sent = args(&r.submitted(), 0);
+    assert_eq!(
+        sent,
+        vec![("note".to_owned(), WriteValue::Clear)],
+        "{sent:?}"
+    );
+}
