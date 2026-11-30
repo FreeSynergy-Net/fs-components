@@ -11,13 +11,15 @@ pub mod ask_common;
 use std::sync::{Arc, Mutex};
 
 use ask_common::menu_common::Harness;
-use ask_common::{delete_person, edit_person, say, sheet};
+use ask_common::{delete_person, say, sheet};
 use blinc_layout::div::div;
 use blinc_layout::text::text;
 use fs_components_app::{AppWidget, AskEnv, AskWords, BlincOverlays, Element, Screen, Surface};
 use fs_components_fields::Look;
-use fs_components_form::ask::CommandAsk;
-use fs_components_form::form_write::{FormWrite, Gesture, WriteArg, WriteDone, WriteRefused};
+use fs_components_form::ask::{AskField, AskGroup, AskItem, AskKind, CommandAsk};
+use fs_components_form::form_write::{
+    FormWrite, Gesture, WriteArg, WriteDone, WriteRefused, WriteValue,
+};
 use fs_components_form::menu::{Asks, MenuLine};
 use fs_components_styles::StyleId;
 use fs_components_widgets::row_commands::{FireRow, Outcome, RowCommands};
@@ -92,7 +94,7 @@ impl FormWrite for Host {
         Ok(match gesture.entry {
             // a delete that can be taken back (`t2`) asks nothing
             Some("task.delete") if record == Some("t2") => None,
-            Some("task.edit") => Some(edit_person()),
+            Some("task.edit") => Some(task_ask("Edit task", true)),
             Some("task.delete") if !gesture.answered => Some(delete_person()),
             _ => None,
         })
@@ -126,6 +128,7 @@ pub struct Rig {
     pub host: Arc<Host>,
     pub undone: Arc<Mutex<u32>>,
     pub focused: Arc<Mutex<Vec<String>>>,
+    pub overlays: BlincOverlays,
 }
 
 pub fn rig(record: &str) -> Rig {
@@ -147,16 +150,19 @@ pub fn rig_with(record: &str, style: StyleId, dark: bool, empty: bool) -> Rig {
     });
     let (undone, focused) = (Arc::new(Mutex::new(0)), Arc::new(Mutex::new(Vec::new())));
     let (u, f) = (Arc::clone(&undone), Arc::clone(&focused));
-    let overlays = BlincOverlays::new(Arc::new(|k: &str| k.to_owned()))
-        .with_dialogs(
-            AskEnv::new(Look::new(style, dark))
-                .say(say())
-                .words(AskWords::default()),
-        )
-        .with_undo(Arc::new(move || *u.lock().unwrap() += 1))
-        .with_focus(Arc::new(move |id| f.lock().unwrap().push(id.to_owned())));
+    let overlays = BlincOverlays::new(Arc::new(|k: &str| match k {
+        "menu.refused.no-right" => "Only the owner may delete".to_owned(),
+        other => other.to_owned(),
+    }))
+    .with_dialogs(
+        AskEnv::new(Look::new(style, dark))
+            .say(say())
+            .words(AskWords::default()),
+    )
+    .with_undo(Arc::new(move || *u.lock().unwrap() += 1))
+    .with_focus(Arc::new(move |id| f.lock().unwrap().push(id.to_owned())));
     let fire = FireRow::new(host.clone(), Arc::new(|c: &str| c.to_owned()))
-        .with_overlays(Arc::new(overlays));
+        .with_overlays(Arc::new(overlays.clone()));
     let row = RowCommands::new(format!("row-{record}"), record, Arc::new(fire));
     Rig {
         h,
@@ -165,6 +171,7 @@ pub fn rig_with(record: &str, style: StyleId, dark: bool, empty: bool) -> Rig {
         host,
         undone,
         focused,
+        overlays,
     }
 }
 
@@ -176,5 +183,49 @@ impl Rig {
     }
     pub fn logged(&self) -> Vec<String> {
         self.log.lock().unwrap().clone()
+    }
+}
+
+fn field(name: &str, kind: AskKind, label: &str) -> AskField {
+    AskField::new(name, kind, label)
+}
+
+/// The dialog of a task: a title, a group "When" with two days, a priority 0..9 and a note. `edit` fills the values of a record
+/// (sample data); otherwise it is empty ("New task").
+pub fn task_ask(title: &str, edit: bool) -> CommandAsk {
+    let mut task = field("title", AskKind::Text, "Title");
+    task.required = true;
+    let mut priority = field("priority", AskKind::Integer, "Priority");
+    priority.min = Some(0.0);
+    priority.max = Some(9.0);
+    let mut items = [
+        task,
+        field("start", AskKind::Date, "Start"),
+        field("due", AskKind::Date, "Due"),
+        priority,
+        field("note", AskKind::Multiline, "Note"),
+    ];
+    if edit {
+        let text = |t: &str| vec![WriteValue::Text(t.to_owned())];
+        items[0].values = text("Buy milk");
+        items[1].values = vec![WriteValue::Time("2026-12-03".to_owned())];
+        items[2].values = vec![WriteValue::Time("2026-12-05".to_owned())];
+        items[3].values = vec![WriteValue::Number(3.0)];
+        items[4].values = text("Oat milk, two bottles");
+    }
+    let [task, start, due, priority, note] = items;
+    CommandAsk {
+        title: title.to_owned(),
+        items: vec![
+            AskItem::Field(task),
+            AskItem::Group(AskGroup {
+                title: "When".to_owned(),
+                hint: None,
+                items: vec![AskItem::Field(start), AskItem::Field(due)],
+            }),
+            AskItem::Field(priority),
+            AskItem::Field(note),
+        ],
+        confirm: None,
     }
 }
