@@ -52,6 +52,13 @@ pub enum StackNote {
         /// The cause.
         error: CssThemeError,
     },
+    /// A `.light` or `.dark` part lies in another folder than the common part of its theme (for example only `soft.light.css` in the user folder); it is not used.
+    PartElsewhere {
+        /// The theme.
+        theme: String,
+        /// `light` or `dark`.
+        part: String,
+    },
     /// A theme sets names no table knows; all names of the theme in one note.
     UnknownTokens {
         /// The name.
@@ -71,6 +78,7 @@ impl StackNote {
             Self::DefaultBelow { .. } => "theme.stack.default-incomplete",
             Self::NotFound { .. } => "theme.stack.not-found",
             Self::BadName { .. } => "theme.stack.bad-name",
+            Self::PartElsewhere { .. } => "theme.stack.part-elsewhere",
             Self::Refused { .. } => "theme.stack.refused",
             Self::UnknownTokens { .. } => "theme.stack.unknown-tokens",
         }
@@ -89,6 +97,9 @@ impl StackNote {
                 }
             }
             Self::NotFound { name } | Self::BadName { name } => Args::new().text("name", name),
+            Self::PartElsewhere { theme, part } => {
+                Args::new().text("theme", theme).text("part", part)
+            }
             Self::Refused { theme, error } => {
                 let (cause, detail) = match error {
                     CssThemeError::Parse(d) => ("parse", d.clone()),
@@ -147,6 +158,10 @@ pub const ENGLISH: &[(&str, &str)] = &[
         "Theme {theme} cannot be read ({cause}: {detail}): skipped.",
     ),
     (
+        "theme.stack.part-elsewhere",
+        "The {part} part of theme {theme} lies in another folder than the theme: not used.",
+    ),
+    (
         "theme.stack.unknown-tokens",
         "Theme {theme} sets {count, plural, one {a name} other {# names}} nobody knows: {tokens}.",
     ),
@@ -173,6 +188,10 @@ pub const GERMAN: &[(&str, &str)] = &[
     (
         "theme.stack.refused",
         "Theme {theme} ist nicht lesbar ({cause}: {detail}): übersprungen.",
+    ),
+    (
+        "theme.stack.part-elsewhere",
+        "Der {part}-Teil des Themes {theme} liegt in einem anderen Ordner als das Theme: nicht benutzt.",
     ),
     (
         "theme.stack.unknown-tokens",

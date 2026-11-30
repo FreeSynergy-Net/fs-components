@@ -104,7 +104,11 @@ fn load_part(
 }
 
 /// The three parts of one theme from one registry; a missing `.light` or `.dark` is empty, a missing common part is `NotFound`.
-fn read_layer(reg: &dyn ThemeRegistry, name: &str) -> Result<Layer, StackNote> {
+fn read_layer(
+    reg: &dyn ThemeRegistry,
+    name: &str,
+    notes: &mut Vec<StackNote>,
+) -> Result<Layer, StackNote> {
     if !ThemeStack::is_valid_name(name) {
         return Err(StackNote::BadName { name: name.into() });
     }
@@ -122,7 +126,12 @@ fn read_layer(reg: &dyn ThemeRegistry, name: &str) -> Result<Layer, StackNote> {
                 texts[i] = f.text;
             }
             Ok(None) if i == 0 => return Err(StackNote::NotFound { name: name.into() }),
-            Ok(Some(_) | None) => {}
+            // Told, not dropped in silence: the part of another folder is not used (the system's own part is not used either).
+            Ok(Some(_)) => notes.push(StackNote::PartElsewhere {
+                theme: name.into(),
+                part: suffix.trim_start_matches('.').to_owned(),
+            }),
+            Ok(None) => {}
             Err(e) => return Err(refused(CssThemeError::Registry(e))),
         }
     }
@@ -156,7 +165,7 @@ pub fn read_stack(registry: &dyn ThemeRegistry, stack: &ThemeStack) -> Stacked {
     let mut notes = Vec::new();
     let mut layers: Vec<Layer> = Vec::new();
     for name in stack.names() {
-        match read_layer(registry, name) {
+        match read_layer(registry, name, &mut notes) {
             Ok(layer) => layers.push(layer),
             Err(note) => notes.push(note),
         }
@@ -192,7 +201,7 @@ pub fn read_stack(registry: &dyn ThemeRegistry, stack: &ThemeStack) -> Stacked {
                     theme: l.name.clone(),
                     missing: missing_in(&light, &dark),
                 });
-                let base = read_layer(&builtin_registry(), DEFAULT_BOTTOM)
+                let base = read_layer(&builtin_registry(), DEFAULT_BOTTOM, &mut Vec::new())
                     .unwrap_or_else(|_| unreachable!("the default theme is built in"));
                 layers.insert(0, base);
                 below = Some(why);
