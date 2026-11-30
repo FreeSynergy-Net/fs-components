@@ -23,10 +23,10 @@ blinc_theme = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.
 
 # fs-types: the basic types and the type description, from its own repository (ADR 0093). The only source of the name in the tree; the
 # values (e-mail, phone, `ValueProblem`) and the Cap'n Proto code of the types are in it, so nothing here needs fs-interfaces.
-fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "cf1b18d76ea6271cc54f5c0bb6f0520806df27cb", version = "0.0.8" }
-# fs-records and fs-conformance are crates of the fs-types repository: the same rev (cf1b18d7), so the lock holds ONE source.
-fs-records = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "cf1b18d76ea6271cc54f5c0bb6f0520806df27cb", version = "0.0.8" }
-fs-conformance = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "cf1b18d76ea6271cc54f5c0bb6f0520806df27cb", version = "0.0.8" }
+fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
+# fs-records and fs-conformance are crates of the fs-types repository: the same rev (ddd9e136), so the lock holds ONE source.
+fs-records = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
+fs-conformance = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
 
 # semver reads every version and need of the catalog (one rule, V-3): same crate and version as fs-types.
 semver = "1.0.28"
