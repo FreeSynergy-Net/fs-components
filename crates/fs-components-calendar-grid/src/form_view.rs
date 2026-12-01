@@ -17,7 +17,10 @@ use fs_components_core::keys::Key;
 use fs_components_fields::{Look, Say};
 
 use crate::colour_notice::{faint_count, lines as colour_lines, notice as colour_notice};
-use crate::place::{agenda_days_of, agenda_empty_days_of, day_start_of, mode_of, variant_of, week_numbers_of, week_start_of};
+use crate::place::{
+    agenda_days_of, agenda_empty_days_of, day_start_of, mode_of, variant_of, week_numbers_of,
+    week_start_of,
+};
 use crate::write_events::WriteEvents;
 use crate::{CalendarGrid, GridItem, GridState, Moment, VecSource};
 

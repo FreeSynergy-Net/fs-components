@@ -26,7 +26,9 @@ fn the_place_sets_the_span_and_bad_words_are_the_default() {
 
 #[test]
 fn empty_days_are_off_unless_the_place_says_true() {
-    let of = |v: &str| agenda_empty_days_of(&PlaceInfo::default().with_option("view.agenda-empty-days", v));
+    let of = |v: &str| {
+        agenda_empty_days_of(&PlaceInfo::default().with_option("view.agenda-empty-days", v))
+    };
     assert!(!agenda_empty_days_of(&PlaceInfo::default()));
     assert!(of("true"));
     assert!(!of("false") && !of("yes"));
@@ -37,7 +39,11 @@ fn the_span_sets_the_days_shown_and_the_step() {
     let a = d(2026, 11, 10);
     assert_eq!(shown_days_in(Mode::Agenda, a, 0, 7).len(), 7);
     assert_eq!(shown_days_in(Mode::Agenda, a, 0, 0).len(), 1, "never empty");
-    assert_eq!(shown_days_in(Mode::Month, a, 0, 7).len(), 42, "other modes ignore it");
+    assert_eq!(
+        shown_days_in(Mode::Month, a, 0, 7).len(),
+        42,
+        "other modes ignore it"
+    );
     assert_eq!(step_in(Mode::Agenda, a, true, 7), a.add_days(7));
     let mut s = GridState::new(Mode::Agenda, a);
     assert_eq!(s.days().len(), 30);

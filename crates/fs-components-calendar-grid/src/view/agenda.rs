@@ -54,11 +54,11 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
                 )),
         );
         if of_day.is_empty() {
-            list = list.child(
-                div()
-                    .padding_x_px(s.spacing.s)
-                    .child(look.text(grid.say.say("calendar-empty"), s.text.caption, pal.text_weak)),
-            );
+            list = list.child(div().padding_x_px(s.spacing.s).child(look.text(
+                grid.say.say("calendar-empty"),
+                s.text.caption,
+                pal.text_weak,
+            )));
         }
         for it in of_day {
             list = list.child(row(
