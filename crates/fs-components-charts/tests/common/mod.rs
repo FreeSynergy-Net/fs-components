@@ -109,6 +109,19 @@ pub fn render(
     dir: &Path,
     name: &str,
 ) -> Picture {
+    render_with(view, width, height, dark, dir, name, None)
+}
+
+/// As `render`, with the mark number `hover` hovered.
+pub fn render_with(
+    view: &ChartView,
+    width: u32,
+    height: u32,
+    dark: bool,
+    dir: &Path,
+    name: &str,
+    hover: Option<usize>,
+) -> Picture {
     // The framework keeps theme and reactive state in process-wide singletons: one at a time.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let _guard = ONE_AT_A_TIME
@@ -149,7 +162,7 @@ pub fn render(
         .w(width as f32)
         .h(height as f32)
         .bg(bg)
-        .child(view.build(width as f32, height as f32));
+        .child(view.build_hovering(width as f32, height as f32, hover));
     let mut tree = RenderTree::from_element(&ui);
     let vars = ThemeState::get().to_css_variable_map();
     let css = bundle.css_sources.iter().fold(String::new(), |mut acc, s| {

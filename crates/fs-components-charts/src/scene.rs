@@ -4,6 +4,8 @@
 //! draws it with the theme's colours. A plugin could return the same description and let the host
 //! draw it (charts.md, "interface proposal"). Pure data: tested with exact numbers, no GUI.
 
+use crate::pointer::{MarkRef, Ring, hit_index};
+
 /// Which colour a shape wants; the view maps it to a theme colour.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +200,10 @@ pub struct Hit {
     pub area: [f32; 4],
     /// The datum as text, `field: value` per line.
     pub text: String,
+    /// Which data row the mark stands for (what a `ChartIntent` carries).
+    pub mark: MarkRef,
+    /// The real shape of a ring sector (pie, donut); `None` for boxes.
+    pub ring: Option<Ring>,
 }
 
 /// A whole chart.
@@ -227,19 +233,6 @@ impl Scene {
     /// The datum under a point, nearest centre first when marks overlap; for tooltips and for
     /// reading a chart by pointing. `slack` widens every mark's box by that many pixels.
     pub fn hit_at(&self, x: f32, y: f32, slack: f32) -> Option<&Hit> {
-        self.hits
-            .iter()
-            .filter(|h| {
-                x >= h.area[0] - slack
-                    && x <= h.area[0] + h.area[2] + slack
-                    && y >= h.area[1] - slack
-                    && y <= h.area[1] + h.area[3] + slack
-            })
-            .min_by(|a, b| {
-                let d = |h: &Hit| {
-                    (x - h.area[0] - h.area[2] / 2.0).hypot(y - h.area[1] - h.area[3] / 2.0)
-                };
-                d(a).total_cmp(&d(b))
-            })
+        hit_index(&self.hits, x, y, slack).map(|i| &self.hits[i])
     }
 }
