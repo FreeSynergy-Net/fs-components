@@ -6,6 +6,7 @@ use super::cats::Cats;
 use super::describe;
 use crate::data::{Datum, Prepared};
 use crate::labels::Labels;
+use crate::pointer::MarkRef;
 use crate::scene::{Dash, Hit, Shape};
 use crate::spec::{Channel, Spec};
 
@@ -50,6 +51,12 @@ impl Ctx<'_> {
         Hit {
             area,
             text: describe::text(self.spec, d, &self.data.zones, self.labels),
+            mark: MarkRef {
+                row: d.row,
+                series: self.series_of(d),
+                values: describe::pairs(self.spec, d, &self.data.zones, self.labels),
+            },
+            ring: None,
         }
     }
 }

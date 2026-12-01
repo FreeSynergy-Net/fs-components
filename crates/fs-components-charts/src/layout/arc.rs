@@ -8,6 +8,7 @@
 
 use super::ctx::Ctx;
 use super::stack::{Entry, stack};
+use crate::pointer::Ring;
 use crate::scene::{Item, Paint, Scene};
 use crate::spec::{Channel, StackMode};
 
@@ -49,7 +50,14 @@ pub fn draw(c: &Ctx<'_>, plot: [f32; 4], out: &mut Scene) {
         let mid = f64::midpoint(start, end) as f32;
         let r = f32::midpoint(inner, outer);
         let p = [centre[0] + r * mid.sin(), centre[1] - r * mid.cos()];
-        out.hits
-            .push(c.hit(&c.data.data[i], [p[0] - 4.0, p[1] - 4.0, 8.0, 8.0]));
+        let mut hit = c.hit(&c.data.data[i], [p[0] - 4.0, p[1] - 4.0, 8.0, 8.0]);
+        hit.ring = Some(Ring {
+            centre,
+            inner,
+            outer,
+            start: start as f32,
+            end: end as f32,
+        });
+        out.hits.push(hit);
     }
 }
