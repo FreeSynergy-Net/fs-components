@@ -17,7 +17,7 @@ use fs_components_core::keys::Key;
 use fs_components_fields::{Look, Say};
 
 use crate::colour_notice::{faint_count, lines as colour_lines, notice as colour_notice};
-use crate::place::{day_start_of, mode_of, variant_of, week_numbers_of, week_start_of};
+use crate::place::{agenda_days_of, agenda_empty_days_of, day_start_of, mode_of, variant_of, week_numbers_of, week_start_of};
 use crate::write_events::WriteEvents;
 use crate::{CalendarGrid, GridItem, GridState, Moment, VecSource};
 
@@ -56,6 +56,8 @@ impl View {
         let mut state = GridState::new(mode_of(&ctx.place), today);
         state.today = Some(today);
         state.week_numbers = week_numbers_of(&ctx.place);
+        state.agenda_days = agenda_days_of(&ctx.place);
+        state.agenda_empty_days = agenda_empty_days_of(&ctx.place);
         state.variant = variant_of(&ctx.place);
         state.week_start = week_start_of(&ctx.place, &*ctx.dates);
         state.day_start = day_start_of(&ctx.place);

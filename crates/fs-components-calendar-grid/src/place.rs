@@ -71,3 +71,23 @@ pub fn day_start_of(place: &PlaceInfo) -> u16 {
         .and_then(crate::start::parse_minute)
         .unwrap_or(crate::start::DAY_START_DEFAULT)
 }
+
+/// The name of the agenda span in `PlaceInfo::options`: a number of days.
+pub const AGENDA_DAYS: &str = "view.agenda-days";
+
+/// The name of the switch that lists days without items in the agenda: `true` or `false`.
+pub const AGENDA_EMPTY_DAYS: &str = "view.agenda-empty-days";
+
+/// How many days the agenda shows: a whole number from 1 to 366 of the place, else the default (30).
+pub fn agenda_days_of(place: &PlaceInfo) -> u16 {
+    place
+        .option(AGENDA_DAYS)
+        .and_then(|w| w.parse::<u16>().ok())
+        .filter(|n| (1..=366).contains(n))
+        .unwrap_or(crate::layout::AGENDA_DAYS)
+}
+
+/// Whether the agenda lists days without items: `true`; nothing set or any other word is the default, off.
+pub fn agenda_empty_days_of(place: &PlaceInfo) -> bool {
+    place.option(AGENDA_EMPTY_DAYS) == Some("true")
+}

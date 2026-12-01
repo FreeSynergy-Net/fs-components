@@ -40,14 +40,14 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 ## Unsupported (named, not built)
 
 - Drag to create/move/resize an item (no gesture API used; resize/long-press avoided on purpose).
-- Year view. (The agenda is a mode of the grid: the next 30 days as a list by day, days without items left out.) (Week numbers: month only, ISO 8601, switch `view.week-numbers`; not in the week and day views. `compact` has no small form of the week and the day: they draw as the full grid. The small month has no toolbar and no way to pick a month except PageUp/PageDown and `CalendarGrid::navigate`; a slim header is the host's.)
+- Year view. (The agenda is a mode of the grid: the next days as a list by day; `view.agenda-days` sets the span, default 30, 1 to 366, and the buttons step by it; `view.agenda-empty-days=true` lists days without items too, default off.) (Week numbers: month only, ISO 8601, switch `view.week-numbers`; not in the week and day views. `compact` has no small form of the week and the day: they draw as the full grid. The small month has a slim head with the month name and the buttons `cal-prev`/`cal-next` (same `navigate` as the toolbar and PageUp/PageDown); it has no jump to a chosen month or year.)
 - Initial scroll position of the time axis (starts at 00:00; the Blinc scroll offset is not set).
 - Locale formats: hour labels are `HH:00` and the year/"+N" are plain numbers; month and weekday names come from `Say`.
 - Days of 23 or 25 hours (daylight saving): the axis is always 24 hours of 60 minutes, and an item's minutes are the caller's wall-clock minutes; the host must cut or place such days itself.
 - Recurrence, time zones, working-hours shading: the host expands and localises.
 - Per-style icon shapes, glass/backdrop effects (only colours, radii, spacing, fonts of the style).
 - Buttons are `blinc_cn` buttons; their height is cn's, not the style's.
-- Overlap lanes use 30-minute minimum height for lane choice only; a very long title is clipped, not wrapped.
+- Overlap lanes use 30-minute minimum height for lane choice only; a very long title is clipped, not wrapped (open: no ellipsis or tooltip yet).
 
 ## Item colour (KG7)
 

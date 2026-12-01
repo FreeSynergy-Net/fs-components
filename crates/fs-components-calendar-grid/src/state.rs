@@ -5,7 +5,7 @@
 
 use fs_components_widgets::Key;
 
-use crate::layout::{shown_days, step};
+use crate::layout::{AGENDA_DAYS, shown_days_in, step_in};
 use crate::model::{Mode, Nav, Slot, Variant};
 use crate::{Day, MINUTES_PER_DAY, Moment};
 
@@ -45,6 +45,10 @@ pub struct GridState {
     pub variant: Variant,
     /// Minute of the day the time axis opens at when nothing is earlier (`view.day-start`, the start of the working day).
     pub day_start: u16,
+    /// How many days the agenda shows and steps by (`view.agenda-days`, default 30).
+    pub agenda_days: u16,
+    /// The agenda lists days without items too, with the word "nothing planned" (`view.agenda-empty-days`, default off).
+    pub agenda_empty_days: bool,
 }
 
 impl GridState {
@@ -62,6 +66,8 @@ impl GridState {
             week_numbers: false,
             variant: Variant::Full,
             day_start: crate::start::DAY_START_DEFAULT,
+            agenda_days: AGENDA_DAYS,
+            agenda_empty_days: false,
         }
     }
 
@@ -72,14 +78,14 @@ impl GridState {
 
     /// The days shown.
     pub fn days(&self) -> Vec<Day> {
-        shown_days(self.mode, self.anchor, self.week_start)
+        shown_days_in(self.mode, self.anchor, self.week_start, self.agenda_days)
     }
 
     /// Apply a navigation message.
     pub fn navigate(&mut self, nav: Nav) {
         self.anchor = match nav {
-            Nav::Previous => step(self.mode, self.anchor, false),
-            Nav::Next => step(self.mode, self.anchor, true),
+            Nav::Previous => step_in(self.mode, self.anchor, false, self.agenda_days),
+            Nav::Next => step_in(self.mode, self.anchor, true, self.agenda_days),
             Nav::Today => self.today.unwrap_or(self.anchor),
         };
     }

@@ -1,4 +1,4 @@
-//! The agenda: the items of the next days as a list by day, days without items left out.
+//! The agenda: the items of the next days as a list by day; days without items are left out unless `agenda_empty_days` is set.
 //!
 //! Pattern: View function — the days and items come from the state and the source; the title of each day is the CLDR name of
 //! `DrawCtx.dates` (`Dienstag, 10. November`), the words ("all day", "nothing planned") are the catalog's. A click on a day
@@ -30,10 +30,10 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
             .iter()
             .filter(|it| it.start.day <= day && day <= it.last_day())
             .collect();
-        if of_day.is_empty() {
+        if of_day.is_empty() && !state.agenda_empty_days {
             continue;
         }
-        any = true;
+        any |= !of_day.is_empty();
         of_day.sort_by_key(|it| (!it.all_day, it.start.minute));
         let today = state.today == Some(day);
         let (g, slot) = (grid.clone(), Slot { day, minute: None });
@@ -53,6 +53,13 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
                     if today { pal.accent_text } else { pal.text },
                 )),
         );
+        if of_day.is_empty() {
+            list = list.child(
+                div()
+                    .padding_x_px(s.spacing.s)
+                    .child(look.text(grid.say.say("calendar-empty"), s.text.caption, pal.text_weak)),
+            );
+        }
         for it in of_day {
             list = list.child(row(
                 grid,
@@ -62,7 +69,7 @@ pub fn agenda(grid: &CalendarGrid, items: &[GridItem], width: f32, height: f32) 
             ));
         }
     }
-    if !any {
+    if !any && !state.agenda_empty_days {
         list = list.child(look.text(grid.say.say("calendar-empty"), s.text.body, pal.text_weak));
     }
     div()
