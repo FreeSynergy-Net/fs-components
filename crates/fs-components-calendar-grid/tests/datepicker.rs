@@ -8,6 +8,9 @@ mod ui;
 
 use std::sync::{Arc, Mutex};
 
+mod support;
+use support::texts_under;
+
 use fs_components_calendar_grid::datepicker::{Typed, read_typed, shown};
 use fs_components_calendar_grid::texts::Chain;
 use fs_components_calendar_grid::{DatePicker, Day, Slot};
@@ -147,5 +150,31 @@ fn the_words_of_the_picker_are_in_both_catalogs() {
         let say = Chain::new(Arc::new(KeysAsText), &Locale::parse(tag).unwrap());
         assert_eq!(say.say("datepicker-open"), word);
         assert_eq!(say.shown("Tue", 2026), "Tue 2026");
+    }
+}
+
+#[test]
+fn the_head_of_the_month_says_the_month_in_the_language() {
+    let _g = serial();
+    for (tag, name) in [("de", "November 2026"), ("en", "November 2026")] {
+        let locale = Locale::parse(tag).unwrap();
+        let dir = DateDir::new(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../fs-components-mf2/tests/data/packed"),
+        );
+        let p = DatePicker::new(
+            "dp",
+            Some(d(2026, 11, 10)),
+            None,
+            Look::new(StyleId::Admin, false),
+            Arc::new(KeysAsText),
+            &locale,
+            date_names(&dir, &locale),
+            None,
+        );
+        p.popover().open();
+        let tree = layout(p.build(), 600.0, 330.0);
+        let head = texts_under(&tree, "cal-mini-title");
+        assert!(head.iter().any(|t| t == name), "{tag}: {head:?}");
     }
 }

@@ -55,7 +55,7 @@ impl CellPainter for Marks {
             let g = grid.clone();
             button_sized(symbol, ButtonSize::Small, id, move || g.navigate(n))
         };
-        let name = month_title(&*grid.dates, state.anchor, Width::Medium);
+        let name = month_title(&*grid.dates, state.anchor, Width::Long);
         Some(
             div()
                 .id("cal-mini-title")
