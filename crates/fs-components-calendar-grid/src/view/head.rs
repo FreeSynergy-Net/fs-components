@@ -7,8 +7,10 @@ use fs_components_fields::Look;
 use fs_components_words::Width;
 
 use super::parts::{Pieces, at, bar_text, chip, item_look};
+use super::preview;
 use super::timed::{Geo, LABEL_W};
 use crate::Day;
+use crate::drag::day_slot;
 use crate::handle::CalendarGrid;
 use crate::layout::Rect;
 use crate::model::{GridItem, Slot};
@@ -70,6 +72,10 @@ pub fn allday(
             minute: None,
         };
         let g = grid.clone();
+        let (g_down, g_move, g_end) = (grid.clone(), grid.clone(), grid.clone());
+        let (shown_down, shown_move, col_w) = (days.to_vec(), days.to_vec(), geo.col);
+        let origin = std::sync::Arc::new(std::sync::Mutex::new(0.0_f32));
+        let origin_down = std::sync::Arc::clone(&origin);
         let r = Rect {
             x: LABEL_W + i as f32 * geo.col,
             y: 0.0,
@@ -79,6 +85,21 @@ pub fn allday(
         let mut cell = at(r)
             .id(format!("cal-allday-{i}"))
             .border(1.0, Look::color(pal.border))
+            .on_mouse_down(move |ctx| {
+                if ctx.mouse_button == 0 {
+                    *origin_down
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = ctx.local_x;
+                    g_down.drag_begin(day_slot(&shown_down, i, ctx.local_x, 0.0, col_w));
+                }
+            })
+            .on_drag(move |ctx| {
+                let x = *origin
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                g_move.drag_point(day_slot(&shown_move, i, x, ctx.drag_delta_x, col_w));
+            })
+            .on_drag_end(move |_| g_end.drag_end())
             .on_click(move |ctx| {
                 if ctx.mouse_button == 0 {
                     g.select_slot(slot);
@@ -119,5 +140,5 @@ pub fn allday(
             }),
         );
     }
-    row
+    row.child(preview::allday_layer(grid))
 }

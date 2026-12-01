@@ -6,6 +6,7 @@
 use blinc_layout::div::{Div, div};
 
 use super::painter::{Frame, painter_for};
+use super::preview::{self, PreviewGeo};
 use super::week_numbers;
 use crate::handle::CalendarGrid;
 use crate::layout::{Rect, month_row_height};
@@ -93,5 +94,13 @@ fn cells(
     for i in 0..days.len() {
         root = root.child(painter.cell(&f, i));
     }
-    painter.over(&f, root)
+    grid.set_preview_geo(PreviewGeo::Month {
+        days: days.clone(),
+        cw: f.cw,
+        ch,
+        head,
+        width,
+        high: ch * 6.0 + head,
+    });
+    painter.over(&f, root).child(preview::month_layer(grid))
 }

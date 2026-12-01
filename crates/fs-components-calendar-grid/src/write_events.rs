@@ -11,7 +11,13 @@ use fs_components_core::form_view::DrawCtx;
 use fs_components_core::form_write::{WriteArg, WriteValue};
 use fs_components_core::row_commands::{FireRow, RowCommands};
 
+use fs_components_core::answer::{Answer, Reason};
+use fs_components_core::form_write::trigger::QUICK_ADD;
+use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture};
+use fs_components_core::overlays::Overlays;
+
 use crate::GridEvents;
+use crate::drag::{CreateIntent, DragIntent, DragKind, local_date_time, unsupported};
 use crate::model::Slot;
 use crate::view::parts::item_id;
 
@@ -21,6 +27,9 @@ const NEW_MINUTES: u16 = 60;
 /// What the grid tells the write port of the window.
 pub struct WriteEvents {
     fire: Arc<FireRow>,
+    write: Arc<dyn FormWrite>,
+    say: Arc<dyn Fn(&str) -> String + Send + Sync>,
+    overlays: Arc<dyn Overlays>,
 }
 
 impl WriteEvents {
@@ -28,6 +37,9 @@ impl WriteEvents {
     pub fn new(ctx: &DrawCtx) -> Self {
         Self {
             fire: Arc::new(FireRow::in_window(ctx)),
+            write: ctx.write.clone(),
+            say: ctx.say.clone(),
+            overlays: ctx.overlays.clone(),
         }
     }
 
@@ -38,7 +50,25 @@ impl WriteEvents {
 
 /// An RFC 8984 `LocalDateTime` (JSCalendar §5.1: `start` is always one; a whole day is `T00:00:00` with `all-day`): `day` at minute `m`.
 fn local(day: crate::Day, m: u16) -> String {
-    format!("{day}T{:02}:{:02}:00", m / 60, m % 60)
+    local_date_time(crate::Moment { day, minute: m })
+}
+
+/// The arguments of `quick-add` for a drag over a range: the same three names as a click, so the host and its dialog need nothing new
+/// (`end` is the last day for a whole-day range, exclusive for a timed one; `time-zone` only when the host told the grid one).
+pub fn preset_of(create: &CreateIntent) -> Vec<WriteArg> {
+    let arg = |name: &str, value: WriteValue| WriteArg {
+        name: name.to_owned(),
+        value,
+    };
+    let mut args = vec![
+        arg("start", WriteValue::Time(create.start_local())),
+        arg("end", WriteValue::Time(create.end_local())),
+        arg("all-day", WriteValue::Flag(create.all_day)),
+    ];
+    if let Some(zone) = &create.time_zone {
+        args.push(arg("time-zone", WriteValue::Text(zone.clone())));
+    }
+    args
 }
 
 /// The arguments of `quick-add` for a free `slot`: a day cell or the all-day row is one whole day; `end` is that same day, the LAST day
@@ -88,5 +118,33 @@ impl GridEvents for WriteEvents {
 
     fn quick_add(&self, slot: Slot) {
         self.fire.quick_add("cal-root", &preset(slot));
+    }
+
+    /// Only `create` is built: the drag goes over the trigger `quick-add` (the host's action for a new item), so the place that binds it
+    /// takes the gesture. A place that does not bind it says `unsupported`, as does every gesture that is not built yet.
+    fn may_drag(&self, kind: DragKind) -> Result<(), Reason> {
+        if kind != DragKind::Create {
+            return Err(unsupported());
+        }
+        match self.write.may_fire(Gesture::new(QUICK_ADD), None) {
+            Ok(()) => Ok(()),
+            Err(r) if r.code == GESTURE_UNBOUND => Err(unsupported()),
+            Err(r) => Err(Reason::new(r.code.clone(), (self.say)(&r.code))),
+        }
+    }
+
+    fn drag(&self, intent: &DragIntent) -> Answer {
+        match intent {
+            DragIntent::Create(create) => {
+                // With the overlays of the window the host's dialog opens, starting with the range; the host may still refuse there.
+                self.fire.quick_add("cal-root", &preset_of(create));
+                Answer::Accepted
+            }
+            _ => Answer::Refused(unsupported()),
+        }
+    }
+
+    fn drag_refused(&self, reason: &Reason) {
+        self.overlays.toast(reason.said(), false);
     }
 }

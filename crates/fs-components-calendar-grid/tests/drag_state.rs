@@ -1,0 +1,368 @@
+//! The create-drag without a window: the range maths, the state machine and what the handle tells the host.
+//!
+//! Pattern: Table test + Fake (a host that records what it was told and answers as the test says). No graphics adapter needed.
+#![allow(clippy::pedantic)]
+
+mod support;
+
+use std::sync::{Arc, Mutex};
+
+use fs_components_calendar_grid::drag::{
+    DRAG_UNSUPPORTED, Drag, Moved, Piece, Span, day_slot, local_date_time, month_cell, month_rows,
+    timed_slot,
+};
+use fs_components_calendar_grid::{
+    CalendarGrid, Day, DragIntent, DragKind, GridEvents, GridState, Mode, NoEvents, Slot, VecSource,
+};
+use fs_components_core::answer::{Answer, Reason};
+use fs_components_fields::{KeysAsText, Look};
+use fs_components_styles::StyleId;
+use fs_components_widgets::Key;
+use support::{at, d};
+
+fn timed(day: Day, minute: u16) -> Slot {
+    Slot {
+        day,
+        minute: Some(minute),
+    }
+}
+
+fn whole(day: Day) -> Slot {
+    Slot { day, minute: None }
+}
+
+#[test]
+fn a_timed_range_runs_from_the_first_slot_to_the_end_of_the_last_whichever_way_it_was_drawn() {
+    let day = d(2026, 12, 1);
+    let down = Span::between(timed(day, 540), timed(day, 630), 30);
+    let up = Span::between(timed(day, 630), timed(day, 540), 30);
+    assert_eq!(down, up, "drawn upwards is the same range");
+    assert_eq!(down.start, at(day, 540));
+    assert_eq!(down.end, at(day, 660), "the slot under the pointer is in");
+    assert!(!down.all_day);
+    let one = Span::between(timed(day, 600), timed(day, 600), 15);
+    assert_eq!((one.start, one.end), (at(day, 600), at(day, 615)));
+}
+
+#[test]
+fn a_range_over_midnight_continues_on_the_next_day_in_pieces() {
+    let (a, b) = (d(2026, 12, 1), d(2026, 12, 2));
+    let span = Span::between(timed(a, 22 * 60), timed(b, 60), 30);
+    assert_eq!(span.end, at(b, 90));
+    assert_eq!(
+        span.pieces(),
+        vec![
+            Piece {
+                day: a,
+                from: 1320,
+                to: 1440
+            },
+            Piece {
+                day: b,
+                from: 0,
+                to: 90
+            }
+        ]
+    );
+    let late = Span::between(timed(a, 1410), timed(a, 1410), 30);
+    assert_eq!(
+        late.end,
+        at(b, 0),
+        "ending at midnight is no piece of the next day"
+    );
+    assert_eq!(late.pieces().len(), 1);
+}
+
+#[test]
+fn a_range_over_day_cells_is_whole_days_and_ends_on_the_last_day() {
+    let span = Span::between(whole(d(2026, 11, 13)), whole(d(2026, 11, 11)), 30);
+    assert!(span.all_day);
+    assert_eq!(span.start, at(d(2026, 11, 11), 0));
+    assert_eq!(span.end, at(d(2026, 11, 13), 0), "the last day, inclusive");
+    assert_eq!(span.pieces().len(), 3);
+}
+
+#[test]
+fn the_local_date_time_is_rfc_8984() {
+    assert_eq!(
+        local_date_time(at(d(2026, 12, 1), 9 * 60 + 5)),
+        "2026-12-01T09:05:00"
+    );
+}
+
+#[test]
+fn the_pointer_is_put_on_the_raster_and_kept_inside_the_grid() {
+    let days: Vec<Day> = (0..7).map(|i| d(2026, 11, 30).add_days(i)).collect();
+    // 60 px an hour, 30-minute raster, columns 100 wide; pressed in column 2 at (10, 100) = 01:40 -> 01:30
+    let at0 = timed_slot(&days, 2, (10.0, 100.0), (0.0, 0.0), 100.0, 60.0, 30);
+    assert_eq!((at0.day, at0.minute), (days[2], Some(90)));
+    let right = timed_slot(&days, 2, (10.0, 100.0), (150.0, 200.0), 100.0, 60.0, 30);
+    assert_eq!(
+        (right.day, right.minute),
+        (days[3], Some(300)),
+        "10+150 = column 3"
+    );
+    let left = timed_slot(&days, 2, (10.0, 100.0), (-50.0, -500.0), 100.0, 60.0, 30);
+    assert_eq!(
+        (left.day, left.minute),
+        (days[1], Some(0)),
+        "never above midnight"
+    );
+    let far = timed_slot(&days, 2, (10.0, 100.0), (9000.0, 99999.0), 100.0, 60.0, 30);
+    assert_eq!(
+        (far.day, far.minute),
+        (days[6], Some(1410)),
+        "never past the last column or minute"
+    );
+    assert_eq!(day_slot(&days, 0, 5.0, -50.0, 100.0).day, days[0]);
+    // the month: 7 x 6 cells of 100 x 80
+    assert_eq!(
+        month_cell(8, 7, 6, (10.0, 10.0), (0.0, 0.0), (100.0, 80.0)),
+        8
+    );
+    assert_eq!(
+        month_cell(8, 7, 6, (10.0, 10.0), (210.0, 90.0), (100.0, 80.0)),
+        17
+    );
+    assert_eq!(
+        month_cell(8, 7, 6, (10.0, 10.0), (-900.0, -900.0), (100.0, 80.0)),
+        0
+    );
+    assert_eq!(
+        month_cell(8, 7, 6, (10.0, 10.0), (900.0, 900.0), (100.0, 80.0)),
+        41
+    );
+}
+
+#[test]
+fn a_month_range_is_one_rectangle_per_week_row() {
+    let first = d(2026, 10, 26); // a Monday
+    let days: Vec<Day> = (0..42).map(|i| first.add_days(i)).collect();
+    let span = Span::between(whole(d(2026, 11, 5)), whole(d(2026, 11, 10)), 30); // Thu .. Tue
+    assert_eq!(month_rows(&span, &days, 7), vec![(1, 3, 6), (2, 0, 1)]);
+}
+
+#[test]
+fn a_press_without_a_move_is_a_click_and_a_drag_swallows_the_click_after_it() {
+    let day = d(2026, 12, 1);
+    let mut drag = Drag::default();
+    drag.begin(timed(day, 600));
+    assert_eq!(drag.point(timed(day, 600)), Moved::Same);
+    assert_eq!(drag.span(30), None, "nothing to draw before it moved");
+    assert_eq!(drag.release(30), None, "a click gives no range");
+    assert!(
+        !drag.take_click_suppression(),
+        "and its click is not swallowed"
+    );
+
+    drag.begin(timed(day, 600));
+    assert_eq!(drag.point(timed(day, 660)), Moved::First);
+    assert_eq!(drag.point(timed(day, 720)), Moved::Changed);
+    assert_eq!(drag.point(timed(day, 720)), Moved::Same);
+    assert!(drag.span(30).is_some());
+    assert_eq!(drag.release(30).map(|s| s.end), Some(at(day, 750)));
+    assert!(drag.take_click_suppression());
+    assert!(!drag.take_click_suppression(), "once");
+}
+
+#[test]
+fn escape_gives_the_drag_up_and_nothing_is_left() {
+    let day = d(2026, 12, 1);
+    let mut drag = Drag::default();
+    assert!(!drag.cancel(), "nothing to give up");
+    drag.begin(timed(day, 600));
+    drag.point(timed(day, 720));
+    assert!(drag.cancel());
+    assert_eq!(drag.span(30), None);
+    assert_eq!(
+        drag.release(30),
+        None,
+        "the pointer going up later gives no range"
+    );
+    assert!(
+        drag.take_click_suppression(),
+        "the click that follows it is swallowed"
+    );
+}
+
+/// A host that records what it was told and answers as told.
+#[derive(Default)]
+struct Host {
+    heard: Mutex<Vec<String>>,
+    allow: bool,
+    answer: Option<Answer>,
+}
+
+impl Host {
+    fn say(&self, line: String) {
+        self.heard.lock().unwrap().push(line);
+    }
+    fn heard(&self) -> Vec<String> {
+        self.heard.lock().unwrap().clone()
+    }
+}
+
+impl GridEvents for Host {
+    fn select_slot(&self, s: Slot) {
+        self.say(format!("slot {:?}", s.minute));
+    }
+    fn may_drag(&self, _kind: DragKind) -> Result<(), Reason> {
+        if self.allow {
+            Ok(())
+        } else {
+            Err(Reason::new("no-right", "You may not add here."))
+        }
+    }
+    fn drag(&self, intent: &DragIntent) -> Answer {
+        if let DragIntent::Create(c) = intent {
+            self.say(format!(
+                "create {} -> {} all-day={} zone={:?}",
+                c.start_local(),
+                c.end_local(),
+                c.all_day,
+                c.time_zone
+            ));
+        }
+        self.answer.clone().unwrap_or(Answer::Accepted)
+    }
+    fn drag_refused(&self, reason: &Reason) {
+        self.say(format!("refused {} / {}", reason.code, reason.text));
+    }
+}
+
+fn week(events: Arc<dyn GridEvents>) -> CalendarGrid {
+    CalendarGrid::new(
+        GridState::new(Mode::Week, d(2026, 12, 1)),
+        Arc::new(VecSource(Vec::new())),
+        Arc::new(KeysAsText),
+        Look::new(StyleId::Admin, false),
+    )
+    .with_time_zone("Europe/Berlin")
+    .events(events)
+}
+
+#[test]
+fn the_host_hears_the_range_once_when_the_pointer_goes_up() {
+    let host = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    let g = week(host.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(timed(day, 540));
+    g.drag_point(timed(day, 600));
+    g.drag_point(timed(day, 630));
+    assert!(
+        host.heard().is_empty(),
+        "nothing is told while the pointer is down"
+    );
+    g.drag_end();
+    assert_eq!(
+        host.heard(),
+        vec![
+            "create 2026-12-01T09:00:00 -> 2026-12-01T11:00:00 all-day=false zone=Some(\"Europe/Berlin\")"
+        ]
+    );
+    // the click that comes after the mouse-up is no quick add
+    g.select_slot(timed(day, 630));
+    assert_eq!(host.heard().len(), 1, "the click after a drag is swallowed");
+    g.select_slot(timed(day, 630));
+    assert_eq!(host.heard().len(), 2, "the next click is a click again");
+}
+
+#[test]
+fn a_press_without_a_move_tells_the_host_no_drag() {
+    let host = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    let g = week(host.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(timed(day, 540));
+    g.drag_end();
+    assert!(host.heard().is_empty());
+}
+
+#[test]
+fn a_host_that_does_not_take_the_gesture_ends_the_drag_with_its_reason() {
+    let host = Arc::new(Host::default());
+    let g = week(host.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(timed(day, 540));
+    g.drag_point(timed(day, 600));
+    g.drag_point(timed(day, 660));
+    g.drag_end();
+    assert_eq!(
+        host.heard(),
+        vec!["refused no-right / You may not add here."]
+    );
+}
+
+#[test]
+fn a_host_that_refuses_at_the_end_is_heard_and_the_range_was_still_reported() {
+    let host = Arc::new(Host {
+        allow: true,
+        answer: Some(Answer::Refused(Reason::new("busy", ""))),
+        ..Host::default()
+    });
+    let g = week(host.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(whole(day));
+    g.drag_point(whole(day.add_days(2)));
+    g.drag_end();
+    let heard = host.heard();
+    assert_eq!(heard.len(), 2);
+    assert!(heard[0].starts_with("create 2026-12-01T00:00:00 -> 2026-12-03T00:00:00 all-day=true"));
+    assert_eq!(
+        heard[1], "refused busy / busy",
+        "no sentence: the code is said, never nothing"
+    );
+}
+
+#[test]
+fn escape_cancels_and_the_host_hears_nothing() {
+    let host = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    let g = week(host.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(timed(day, 540));
+    g.drag_point(timed(day, 660));
+    assert!(g.key(Key::Escape), "the grid used the key");
+    g.drag_end();
+    assert!(host.heard().is_empty());
+    assert!(!g.key(Key::Escape), "no drag: Escape is not the grid's");
+}
+
+#[test]
+fn a_host_that_built_nothing_says_unsupported_by_default() {
+    struct Said(Mutex<Vec<Reason>>);
+    impl GridEvents for Said {
+        fn drag_refused(&self, r: &Reason) {
+            self.0.lock().unwrap().push(r.clone());
+        }
+    }
+    // the defaults: nothing built, additive
+    assert!(NoEvents.may_drag(DragKind::Create).is_err());
+    assert!(matches!(
+        NoEvents.drag(&DragIntent::Create(fs_components_calendar_grid::CreateIntent::new(
+            Span::between(whole(d(2026, 12, 1)), whole(d(2026, 12, 1)), 30),
+            None
+        ))),
+        Answer::Refused(r) if r.code == DRAG_UNSUPPORTED
+    ));
+    let said = Arc::new(Said(Mutex::default()));
+    let g = week(said.clone());
+    let day = d(2026, 12, 1);
+    g.drag_begin(timed(day, 540));
+    g.drag_point(timed(day, 600));
+    g.drag_end();
+    let all = said.0.lock().unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].code, DRAG_UNSUPPORTED);
+    assert_eq!(
+        all[0].text, "Dragging to create is not available here.",
+        "worded by the catalog"
+    );
+}

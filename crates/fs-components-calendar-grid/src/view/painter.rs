@@ -8,6 +8,7 @@ use fs_components_fields::Look;
 
 use super::parts::at;
 use crate::Day;
+use crate::drag::month_cell;
 use crate::handle::CalendarGrid;
 use crate::layout::{Rect, cell_rect};
 use crate::model::{GridItem, Slot};
@@ -48,8 +49,29 @@ impl Frame<'_> {
     /// The bare cell `i`: place, id and the click that selects its day (the painter adds its own look).
     pub fn base_cell(&self, i: usize) -> Div {
         let (g, slot) = (self.grid.clone(), self.slot(i));
+        let (g_down, g_move, g_end) = (self.grid.clone(), self.grid.clone(), self.grid.clone());
+        let (days, days_move, cell) = (self.days.to_vec(), self.days.to_vec(), (self.cw, self.ch));
+        let origin = std::sync::Arc::new(std::sync::Mutex::new((0.0_f32, 0.0_f32)));
+        let origin_down = std::sync::Arc::clone(&origin);
         at(self.rect(i))
             .id(format!("cal-cell-{i}"))
+            .on_mouse_down(move |ctx| {
+                if ctx.mouse_button == 0 {
+                    let local = (ctx.local_x, ctx.local_y);
+                    *origin_down
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = local;
+                    g_down.drag_begin(day_of(&days, i, local, (0.0, 0.0), cell));
+                }
+            })
+            .on_drag(move |ctx| {
+                let local = *origin
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let delta = (ctx.drag_delta_x, ctx.drag_delta_y);
+                g_move.drag_point(day_of(&days_move, i, local, delta, cell));
+            })
+            .on_drag_end(move |_| g_end.drag_end())
             .on_click(move |ctx| {
                 if ctx.mouse_button == 0 {
                     g.select_slot(slot);
@@ -63,6 +85,14 @@ impl Frame<'_> {
         self.items
             .iter()
             .filter(move |it| it.start.day <= day && day <= it.last_day())
+    }
+}
+
+/// The day cell a month drag is over (the cells are 7 wide and 6 high, as the grid lays them out).
+fn day_of(days: &[Day], i: usize, local: (f32, f32), delta: (f32, f32), cell: (f32, f32)) -> Slot {
+    Slot {
+        day: days[month_cell(i, 7, 6, local, delta, cell).min(days.len() - 1)],
+        minute: None,
     }
 }
 
