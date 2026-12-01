@@ -189,11 +189,11 @@ fn form_knows_when_it_is_dirty_and_clears_a_refusal_on_edit() {
     assert!(!form.is_dirty());
     form.set("name", 0, "Ada L");
     assert!(form.is_dirty());
-    form.refuse(vec![fs_types::RecordIssue {
-        field: "name".into(),
-        index: 0,
-        problem: RecordProblem::Value(TypeProblem::Empty),
-    }]);
+    form.refuse(vec![fs_types::RecordIssue::new(
+        "name",
+        0,
+        RecordProblem::Value(TypeProblem::Empty),
+    )]);
     assert_eq!(
         form.visible_issues().len(),
         1,
