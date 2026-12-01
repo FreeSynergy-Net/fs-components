@@ -48,7 +48,7 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 - Recurrence, time zones, working-hours shading: the host expands and localises.
 - Per-style icon shapes, glass/backdrop effects (only colours, radii, spacing, fonts of the style).
 - Buttons are `blinc_cn` buttons; their height is cn's, not the style's.
-- Overlap lanes use 30-minute minimum height for lane choice only; a very long title is cut to the width of the block with an ellipsis (`fit_text` of the list widgets, one line, not wrapped); the full title stays in the label for the screen reader. Open: no tooltip with the full title on hover.
+- Overlap lanes use 30-minute minimum height for lane choice only; a very long title is cut to the width of the block with an ellipsis (`fit_text` of the list widgets, one line, not wrapped); the full title is the `aria-label` of the block (screen reader), whatever is shown. Open: no tooltip with the full title on hover.
 
 ## Drag (K1): interface first, `create`, `move` and `resize` built
 

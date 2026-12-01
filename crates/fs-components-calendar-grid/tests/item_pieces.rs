@@ -79,6 +79,11 @@ fn a_timed_bar_says_the_time_before_the_title_on_its_first_day_only() {
     // the month cell is narrow: the title may end with an ellipsis, the time stays first
     assert!(poster[0].starts_with("10:00 Plakat"), "{poster:?}");
     assert_eq!(
+        ui::attr(&tree, "cal-item-poster", "aria-label").as_deref(),
+        Some("10:00 Plakat abholen"),
+        "the screen reader gets the whole title, whatever is shown"
+    );
+    assert_eq!(
         texts_under(&tree, "cal-item-camp"),
         ["Camp"],
         "all-day: the title"
