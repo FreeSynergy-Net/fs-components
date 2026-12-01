@@ -1,0 +1,20 @@
+name: probe-package
+on:
+  push:
+    branches: [unreviewed/probe-package-012]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FreeSynergy-Net/fs-release/actions/setup-rust@c629b3090cee8905602cceb3df828ad3a15061fa
+      - name: package
+        shell: bash
+        run: |
+          rustc --version
+          cargo --version
+          cargo package --locked --target-dir "$RUNNER_TEMP/pk" -p fs-components-words -p fs-components-mf2 -p fs-settings
+          echo "cargo package rc=$?"
+          ls "$RUNNER_TEMP/pk/package"/*.crate
