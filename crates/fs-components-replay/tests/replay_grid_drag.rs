@@ -3,7 +3,7 @@
 //! `on_drag_end` of the pressed node, and the host hears the intent. Not a real OS window: the claim is "replay, headless".
 //!
 //! Pattern: none (tests). Needs a graphics adapter and the feature `headless`; without an adapter the tests say so and return.
-//! The pictures (mid-drag) go to `FS_REPLAY_SHOTS` (default `/srv/FreeSynergy/.scratch/sonnet/c2/bilder/grid-drag`), local only.
+//! The pictures (mid-drag) go to `FS_REPLAY_SHOTS` when set, else to a temporary directory of the process (not kept).
 #![cfg(feature = "headless")]
 #![allow(clippy::pedantic)]
 
@@ -25,11 +25,15 @@ const H: f32 = 800.0;
 /// Blinc keeps theme and reactive state in process-wide singletons: one surface at a time.
 static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Where the pictures go: `FS_REPLAY_SHOTS` when set (to keep them), else a directory of this process under the system temp dir (the
+/// tests still draw and still check, the pictures are only not kept). Never a path of one machine.
 fn shots() -> PathBuf {
-    let dir = std::env::var("FS_REPLAY_SHOTS")
-        .unwrap_or_else(|_| "/srv/FreeSynergy/.scratch/sonnet/c2/bilder/grid-drag".into());
-    std::fs::create_dir_all(&dir).ok();
-    PathBuf::from(dir)
+    let dir = std::env::var_os("FS_REPLAY_SHOTS").map_or_else(
+        || std::env::temp_dir().join(format!("fs-replay-grid-drag-{}", std::process::id())),
+        PathBuf::from,
+    );
+    std::fs::create_dir_all(&dir).expect("picture directory");
+    dir
 }
 
 fn surface(g: &CalendarGrid) -> Option<Headless> {
