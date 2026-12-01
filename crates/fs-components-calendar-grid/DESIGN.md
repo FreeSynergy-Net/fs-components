@@ -42,7 +42,6 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 ## Unsupported (named, not built)
 
 - Drag gestures: create, move and resize are built (section Drag). Not built: auto-scroll at the edge while dragging, drag between the all-day row and the time axis (a block is carried by its own kind of slot), resizing the START of an item, keyboard way of the three gestures. Mouse in the window: proven by the replay test `replay_grid_drag` of `fs-components-replay` (headless, a described input played through `HeadlessDriver`: create, move, resize at the grip, Escape; not a real OS window with a real mouse).
-- Drag to RESIZE an item: the intent exists (`ResizeIntent`, K1 step 3) and every host answers `unsupported` (`GridEvents::may_drag`/`drag` default); no gesture yet. Drag to CREATE and to MOVE are built (next section). Not tried in a real window with a real mouse: the state, the layout and the offscreen pictures are tested; Blinc's `on_mouse_down`/`on_drag`/`on_drag_end` delivery and the focus of the root for Escape are not.
 - Initial scroll position of the time axis (starts at 00:00; the Blinc scroll offset is not set).
 - Locale formats: hour labels are `HH:00` and the year/"+N" are plain numbers; month and weekday names come from `Say`.
 - Days of 23 or 25 hours (daylight saving): the axis is always 24 hours of 60 minutes, and an item's minutes are the caller's wall-clock minutes; the host must cut or place such days itself.
