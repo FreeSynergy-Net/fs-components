@@ -32,7 +32,12 @@ impl Surface for Page {
     }
 
     fn styles(&self) -> String {
-        format!("{}{}", fs_components_widgets::styles(), self.0)
+        format!(
+            "{}{}{}",
+            fs_components_widgets::styles(),
+            fs_components_fields::field_styles(),
+            self.0
+        )
     }
 }
 

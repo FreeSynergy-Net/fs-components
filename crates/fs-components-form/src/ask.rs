@@ -52,6 +52,14 @@ pub enum AskKind {
     Link,
     /// Keywords.
     Keywords,
+    /// A colour, chosen from a palette of chips. The options are `(value, name)`: the value is what is written (a CSS colour, RFC 8984
+    /// `color`, or a palette name `color-0` to `color-6` of the theme), the name is the word of the colour. No options = the default
+    /// palette of the dialog. A module declares it either as `choices` of a parameter (the options) or as a parameter named `color` with
+    /// no choices (the default palette); the host maps both to this kind (`kind_of` of `fs-forms-run`: `Color`).
+    Color {
+        /// The options, value first, then the word; empty = the default palette.
+        palette: Vec<(String, String)>,
+    },
 }
 
 /// One field of the dialog.

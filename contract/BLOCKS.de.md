@@ -2,7 +2,7 @@
 
 Erzeugt aus `contract/blocks/*.toml` mit `contract/render`. Nicht von Hand ändern.
 
-Vertragsversion: **0.8.0**
+Vertragsversion: **0.9.0**
 
 ## Allgemeine Bausteine (68)
 
@@ -32,7 +32,7 @@ Vertragsversion: **0.8.0**
 | `dialog` | aria `dialog` | `root`, `backdrop`, `title`, `body`, `footer`, `close` | `open`, `busy`, `danger` | keine | Ein Fenster über dem Fenster, das eines fragt oder zeigt und wieder geschlossen wird. |
 | `disclosure` | open-ui `disclosure` | `root`, `header`, `mark`, `title`, `panel` | `open`, `hover`, `focus`, `disabled` | keine | Eine Kopfzeile, die zeigt oder verbirgt, was zu ihr gehört (ein Knopf mit aria-expanded und aria-controls). |
 | `drop-zone` | eigener Name | `root`, `text` | `default`, `hover`, `focus`, `over` | keine | Eine Fläche, die gezogene Dateien annimmt und einen Tastaturweg zum selben Ziel hat (Eingabe oder Leertaste öffnet die Dateiauswahl). |
-| `empty-state` | eigener Name | `root`, `icon`, `title`, `text`, `action` | `default` | keine | Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und Aktion. |
+| `empty-state` | eigener Name | `root`, `icon`, `title`, `text`, `action` | `default` | keine | Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und eine oder mehrere Aktionen (die Hauptaktion zuerst; eine kann eine gewählte Auswahl brauchen). |
 | `feed` | aria `feed` | `root`, `article`, `title`, `body` | `current`, `focus`, `busy` | keine | Beiträge hintereinander, die weitergehen; jeder Beitrag hat Titel, Inhalt und seinen Platz im Ganzen. |
 | `form-field` | eigener Name | `root`, `label`, `value`, `input`, `choices`, `hint`, `cell` | `required`, `invalid`, `disabled`, `focus`, `checked` | `display` | Eine Zeile eines Formulars oder einer Detailansicht: Beschriftung, Wert oder Eingabe, Auswahl, Hinweis. Die Variante display ist eine Schlüssel-und-Wert-Zeile (Liste von Angaben: die Beschriftung ist der Schlüssel). |
 | `grid` | aria `grid` | `root`, `head`, `row`, `row-head`, `cell`, `mark`, `edge`, `empty`, `failed` | `selected`, `hover`, `focus`, `current`, `open`, `busy` | `sortable`, `cells-hold`, `headless` | Zeilen und Spalten, durch die man mit Tasten geht: die Listenansicht mit Kopf, Zeilen und Zellen. |

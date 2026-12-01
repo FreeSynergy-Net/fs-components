@@ -18,6 +18,7 @@ pub const STYLES: &str = r"
 .fs-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6); }
 .fs-empty-title { color: var(--text-primary); font-size: var(--text-lg); font-weight: 600; }
 .fs-empty-text { color: var(--text-secondary); font-size: var(--text-sm); }
+.fs-empty-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .fs-skel { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
 .fs-skel-row { display: flex; flex-direction: row; align-items: center; gap: var(--space-3); width: 100%; }
 .fs-skel-bar { background: var(--skeleton-base); border-radius: var(--skeleton-radius); }

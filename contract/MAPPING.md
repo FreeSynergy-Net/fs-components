@@ -4,7 +4,7 @@ Generated from `contract/mapping/*.toml` by `contract/render`. Do not edit. Stat
 
 | Origin | mapped | provisional | remove |
 |---|---|---|---|
-| here | 604 | 311 | 62 |
+| here | 610 | 311 | 62 |
 | coming | 0 | 0 | 0 |
 | external | 0 | 45 | 45 |
 
@@ -256,6 +256,11 @@ Test-only names (outside the contract): 58. Exceptions: 22.
 | `fs-sl-row-grabbed` | `sortable-list.row:grabbed` | block | mapped |
 | `fs-sl-row-locked` | `sortable-list.row:locked` | block | mapped |
 | `fs-sl-title` | `sortable-list.title` | block | mapped |
+| `fs-swatch` | `swatch.root` | block | mapped |
+| `fs-swatch-off` | `swatch.root:disabled` | block | mapped |
+| `fs-swatch-on` | `swatch.root:selected` | block | mapped |
+| `fs-swatch-grid` | `swatch-grid.root` | block | mapped |
+| `fs-swatch-options` | `swatch-grid.root` | block | mapped |
 | `fs-task-card-line` | `task-card.line` | block | mapped |
 | `fs-task-card-mark` | `task-card.mark` | block | mapped |
 | `fs-plan-card` | `task-card.root` | block | provisional |
@@ -557,6 +562,7 @@ Test-only names (outside the contract): 58. Exceptions: 22.
 | `fs-drop-zone` | `drop-zone.root` | general | mapped |
 | `fs-drop-zone-text` | `drop-zone.text` | general | mapped |
 | `fs-drop-zone-over` | `drop-zone:over` | general | mapped |
+| `fs-empty-actions` | `empty-state.action` | general | mapped |
 | `fs-empty-icon` | `empty-state.icon` | general | mapped |
 | `fs-detail-empty` | `empty-state.root` | general | mapped |
 | `fs-empty` | `empty-state.root` | general | mapped |

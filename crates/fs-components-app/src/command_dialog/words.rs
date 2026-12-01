@@ -37,6 +37,8 @@ pub struct Words {
     pub date_hint: String,
     /// The hint in the time part of a date-time input.
     pub time_hint: String,
+    /// The names of the seven colours of the default palette of a colour field (red, orange, yellow, green, blue, purple, gray).
+    pub colors: [String; 7],
 }
 
 /// The two language files of the dialog; `fs_components_mf2::check_pairs(TEXTS)` must be empty (a test asserts it).
@@ -69,6 +71,7 @@ impl Localized for Words {
             locked: t.plain("ask-locked"),
             date_hint: t.plain("ask-date-hint"),
             time_hint: t.plain("ask-time-hint"),
+            colors: std::array::from_fn(|i| t.plain(&format!("ask-color-{i}"))),
         }
     }
 }

@@ -30,6 +30,7 @@ mod glyph_names;
 mod icons;
 pub mod style;
 pub mod styles;
+pub mod swatch_palette;
 pub mod theme_builtin;
 pub mod theme_css;
 pub mod theme_dir;
@@ -50,6 +51,7 @@ pub use glyph::Glyph;
 pub use glyph_names::IconContext;
 pub use icons::{Cap, IconSet, Join};
 pub use style::{Builtin, Demand, Provenance, Style, StyleCatalog, StyleId, style};
+pub use swatch_palette::SWATCH_PALETTE;
 pub use theme_builtin::builtin_registry;
 pub use theme_css::{CssThemeError, read_from, read_style, style_of, unknown_tokens};
 pub use theme_dir::{

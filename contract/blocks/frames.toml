@@ -116,15 +116,17 @@ variants = ["display"]
 
 [block.empty-state]
 # The action of the empty state ("Create new"): the slot name is the trigger of `[[action]]`, the label comes with the action (its own
-# texts, de and en), so no channel and no place attribute of ours. Like `card`, the record of the call is none (nothing is there yet).
+# texts, de and en), so no channel and no place attribute of ours. Since 0.9 the slot takes several bindings (`repeat`): each is one named action,
+# the first is the main one; the description may give an action the condition `needs` = the name of a page scope (`boards`): it is offered
+# only while the page scope has a choice for it, else it is not drawn (the host checks it; the slot only says how many). Like `card`, the record of the call is none (nothing is there yet).
 accepts = [
-  { slot = "activate", kind = "command" },
+  { slot = "activate", kind = "command", repeat = 4 },
 ]
 naming = "own"
 reason = "Neither ARIA nor Open UI names the text a list shows when it has nothing to show."
 scope = "general"
-summary = "What a list or page shows when there is nothing: text, optional icon and action."
-summary_de = "Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und Aktion."
+summary = "What a list or page shows when there is nothing: text, optional icon and one or more actions (the main one first; one may need a chosen scope)."
+summary_de = "Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und eine oder mehrere Aktionen (die Hauptaktion zuerst; eine kann eine gewählte Auswahl brauchen)."
 parts = ["root", "icon", "title", "text", "action"]
 states = ["default"]
 

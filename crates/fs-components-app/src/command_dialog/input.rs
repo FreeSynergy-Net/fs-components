@@ -1,4 +1,4 @@
-//! One input of one value of a field: the component of `fs-components-fields` for the kind, a plain line where the registry has
+//! One input of one value of a field: the component of `fs-components-fields` for the kind, the colour chips, a plain line where the registry has
 //! none (text, number, time), the choice, or the person picker.
 //!
 //! Pattern: Adapter (one `ValueInput` over the several input types) + Strategy by `AskKind` (the mapping to `fields::Kind` stands
@@ -8,6 +8,7 @@
 use std::sync::Arc;
 
 use blinc_layout::div::{Div, div};
+use fs_components_fields::controls::{SWATCH_PALETTE, Segmented, swatch_grid};
 use fs_components_fields::{ChoiceInput, FieldInput, Kind, Look, Say};
 use fs_components_form::ask::AskKind;
 use fs_components_form::form_write::WriteValue;
@@ -43,6 +44,7 @@ enum Parse {
 enum Body {
     Field(FieldInput),
     Choice(ChoiceInput),
+    Swatch(Segmented),
     Plain(SearchField),
     Person(Box<PersonInput>),
 }
@@ -112,6 +114,10 @@ impl ValueInput {
             AskKind::Address => field(Kind::Address, Parse::Text),
             AskKind::Link => field(Kind::Link, Parse::Text),
             AskKind::Keywords => field(Kind::Keywords, Parse::Text),
+            AskKind::Color { palette } => (
+                Body::Swatch(swatch_grid(&palette_of(palette, &ctx.words), &text).id(id)),
+                Parse::Text,
+            ),
             AskKind::Choice { options } => (
                 Body::Choice(choice(options, label, id, &text, ctx)),
                 Parse::Text,
@@ -143,6 +149,7 @@ impl ValueInput {
         match &self.body {
             Body::Field(f) => f.text(),
             Body::Choice(c) => c.text(),
+            Body::Swatch(s) => s.chosen().unwrap_or_default(),
             Body::Plain(p) => p.text(),
             Body::Person(p) => p.text(),
         }
@@ -210,10 +217,23 @@ impl ValueInput {
         match &self.body {
             Body::Field(f) => div().w_full().child(f.build()),
             Body::Choice(c) => div().w_full().child(c.build()),
+            Body::Swatch(s) => div().w_full().child(s.build()),
             Body::Plain(p) => div().id(&self.id).w_full().child(p.build()),
             Body::Person(p) => div().w_full().child(p.build()),
         }
     }
+}
+
+/// The options of a colour field: the ones the module declared, or the default palette (the CSS colour, the word of the colour).
+fn palette_of(palette: &[(String, String)], words: &Words) -> Vec<(String, String)> {
+    if !palette.is_empty() {
+        return palette.to_vec();
+    }
+    SWATCH_PALETTE
+        .iter()
+        .zip(&words.colors)
+        .map(|((_, css), word)| ((*css).to_owned(), word.clone()))
+        .collect()
 }
 
 /// The `Say` of a field input: the caption `field.<type>` is left empty, the dialog draws the word of the field itself (once, also when

@@ -2,7 +2,7 @@
 
 Generated from `contract/blocks/*.toml` by `contract/render`. Do not edit.
 
-Contract version: **0.8.0**
+Contract version: **0.9.0**
 
 ## General blocks (68)
 
@@ -32,7 +32,7 @@ Contract version: **0.8.0**
 | `dialog` | aria `dialog` | `root`, `backdrop`, `title`, `body`, `footer`, `close` | `open`, `busy`, `danger` | none | A window above the window that asks or shows one thing and is closed again. |
 | `disclosure` | open-ui `disclosure` | `root`, `header`, `mark`, `title`, `panel` | `open`, `hover`, `focus`, `disabled` | none | A header that shows or hides what belongs to it (a button with aria-expanded and aria-controls). |
 | `drop-zone` | own name | `root`, `text` | `default`, `hover`, `focus`, `over` | none | An area that takes dragged files and has a keyboard way to the same end (Enter or Space opens the file chooser). |
-| `empty-state` | own name | `root`, `icon`, `title`, `text`, `action` | `default` | none | What a list or page shows when there is nothing: text, optional icon and action. |
+| `empty-state` | own name | `root`, `icon`, `title`, `text`, `action` | `default` | none | What a list or page shows when there is nothing: text, optional icon and one or more actions (the main one first; one may need a chosen scope). |
 | `feed` | aria `feed` | `root`, `article`, `title`, `body` | `current`, `focus`, `busy` | none | Articles one after the other that go on and on; each article has a title, a body and its place in the whole. |
 | `form-field` | own name | `root`, `label`, `value`, `input`, `choices`, `hint`, `cell` | `required`, `invalid`, `disabled`, `focus`, `checked` | `display` | One row of a form or detail view: label, value or input, choices, a hint. The variant display is a key and value row (a list of facts: the label is the key). |
 | `grid` | aria `grid` | `root`, `head`, `row`, `row-head`, `cell`, `mark`, `edge`, `empty`, `failed` | `selected`, `hover`, `focus`, `current`, `open`, `busy` | `sortable`, `cells-hold`, `headless` | Rows and columns the person moves through with keys: the list view with head, rows and cells. |

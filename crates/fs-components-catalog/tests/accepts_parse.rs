@@ -245,7 +245,7 @@ fn k6_block_level() {
 fn k7_catalog() {
     let blocks = [("a.toml", "[block.t]\naccepts = []\n")];
     let old = BlockCatalog::read("[contract]\nversion = \"0.2\"\n", &blocks).unwrap_err();
-    assert_eq!(show(&old), ["ContractVersion[found=0.2,want=0.8.0]"]);
+    assert_eq!(show(&old), ["ContractVersion[found=0.2,want=0.9.0]"]);
     let none = BlockCatalog::read("[contract]\nstatus = \"draft\"\n", &blocks).unwrap_err();
     assert_eq!(
         show(&none),
@@ -265,7 +265,7 @@ fn k7_catalog() {
 }
 
 /// V-3: the contract version is three parts and compared as a `semver::Version`: `0.4` (two parts, the old spelling), `0.4.0` and `0.5.0` and `0.6.0` and `0.7.0` (the old contracts) and `0.6.1`
-/// are `contract-version`, `0.8.0` reads, and `CONTRACT_VERSION` is the text of the one version the reader holds.
+/// are `contract-version`, `0.9.0` reads, and `CONTRACT_VERSION` is the text of the one version the reader holds.
 #[test]
 fn v3_contract_version_is_three_parts() {
     let blocks = [("a.toml", "[block.t]\naccepts = []\n")];
@@ -276,9 +276,9 @@ fn v3_contract_version_is_three_parts() {
         let err = BlockCatalog::read(&text, &blocks).unwrap_err();
         assert_eq!(
             show(&err),
-            [format!("ContractVersion[found={found},want=0.8.0]")]
+            [format!("ContractVersion[found={found},want=0.9.0]")]
         );
     }
-    assert!(BlockCatalog::read("[contract]\nversion = \"0.8.0\"\n", &blocks).is_ok());
-    assert_eq!(fs_components_catalog::CONTRACT_VERSION, "0.8.0");
+    assert!(BlockCatalog::read("[contract]\nversion = \"0.9.0\"\n", &blocks).is_ok());
+    assert_eq!(fs_components_catalog::CONTRACT_VERSION, "0.9.0");
 }

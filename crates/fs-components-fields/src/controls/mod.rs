@@ -1,4 +1,4 @@
-//! The controls `switch` and `segmented`: a person sets one value with one gesture.
+//! The controls `switch`, `segmented` and `swatch-grid`: a person sets one value with one gesture.
 //!
 //! Pattern: State (a pure value per control) + Observer (`Live` draws it again) + Adapter (`activatable`: the one place that makes
 //! an element a tab stop and joins the keyboard and the pointer without doubling a press). A control owns no wording: the labels
@@ -6,10 +6,13 @@
 
 mod segmented;
 mod styles;
+mod swatch;
 mod switch;
 
+pub use fs_components_styles::SWATCH_PALETTE;
 pub use segmented::{Segment as SegmentOption, Segmented};
 pub use styles::STYLES;
+pub use swatch::{colour_of, swatch_grid};
 pub use switch::{Switch, SwitchState};
 
 use std::sync::Arc;

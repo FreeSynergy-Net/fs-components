@@ -24,6 +24,8 @@ pub struct Segment {
     pub label: String,
     /// Cannot be chosen.
     pub disabled: bool,
+    /// A colour chip instead of a word: the colour drawn; the label is then the name of the colour (a tip and the accessible name).
+    pub chip: Option<[u8; 3]>,
 }
 
 type OnChange = Arc<dyn Fn(&str) + Send + Sync>;
@@ -66,9 +68,20 @@ impl Segmented {
             key: key.to_owned(),
             label: label.to_owned(),
             disabled,
+            chip: None,
         });
         let first = self.segments.iter().position(|s| !s.disabled);
         *self.slot() = first;
+        self
+    }
+
+    /// Add a colour chip (see [`super::SwatchGrid`]); `rgb` is the colour, `label` its name. The group is then drawn as a grid of chips.
+    #[must_use]
+    pub(super) fn chip(mut self, key: &str, label: &str, rgb: [u8; 3]) -> Self {
+        self = self.segment(key, label, false);
+        if let Some(last) = Arc::make_mut(&mut self.segments).last_mut() {
+            last.chip = Some(rgb);
+        }
         self
     }
 
@@ -147,7 +160,11 @@ impl Segmented {
         let inner = self.clone();
         let root = div()
             .id(&self.id)
-            .class("fs-seg")
+            .class(if self.chips() {
+                "fs-swatch-grid"
+            } else {
+                "fs-seg"
+            })
             .attr("role", "radiogroup")
             .child(self.live.region("segments", move || inner.render()));
         if self.disabled {
@@ -170,7 +187,25 @@ impl Segmented {
         )
     }
 
+    /// Is this a grid of colour chips (the segments carry a colour)?
+    fn chips(&self) -> bool {
+        self.segments.iter().any(|s| s.chip.is_some())
+    }
+
     fn render(&self) -> Div {
+        if self.chips() {
+            let this = self.clone();
+            let pick: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |key| {
+                this.choose(key);
+            });
+            return super::swatch::render(
+                &self.id,
+                &self.segments,
+                *self.slot(),
+                self.disabled,
+                &pick,
+            );
+        }
         let at = *self.slot();
         let mut row = div().class("fs-seg-options");
         for (i, segment) in self.segments.iter().enumerate() {

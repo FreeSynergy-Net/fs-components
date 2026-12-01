@@ -31,4 +31,11 @@ pub const STYLES: &str = r"
 .fs-seg-disabled .fs-seg-label { color: var(--text-tertiary); }
 .fs-seg-disabled .fs-seg-on { background: color-mix(in srgb, var(--text-primary) 8%, var(--surface)); border-color: var(--control-border); }
 .fs-seg-disabled .fs-seg-on:hover { background: color-mix(in srgb, var(--text-primary) 8%, var(--surface)); }
+.fs-swatch-grid { display: flex; flex-direction: row; align-self: flex-start; border-radius: var(--radius-default); }
+.fs-swatch-grid:focus { outline-width: 2px; outline-color: var(--border-focus); outline-offset: 2px; }
+.fs-swatch-options { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--space-2); }
+.fs-swatch { width: 24px; height: 24px; border-radius: var(--radius-full); border-width: 2px; border-color: var(--control-border); cursor: pointer; }
+.fs-swatch:hover { border-color: var(--text-secondary); }
+.fs-swatch-on { border-width: 3px; border-color: var(--text-primary); }
+.fs-swatch-off { opacity: 0.5; cursor: default; }
 ";
