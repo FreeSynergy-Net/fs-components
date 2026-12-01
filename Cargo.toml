@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
@@ -21,12 +21,12 @@ blinc_noto_emoji = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-bli
 blinc_recorder = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
 blinc_theme = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
 
-# fs-types: the basic types and the type description, from its own repository (ADR 0093). The only source of the name in the tree; the
+# fs-types: the basic types and the type description, from the registry `freesynergy` (ADR 0093, fs-release docs/crate-index.md). The only source of the name in the tree; the
 # values (e-mail, phone, `ValueProblem`) and the Cap'n Proto code of the types are in it, so nothing here needs fs-interfaces.
-fs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
-# fs-records and fs-conformance are crates of the fs-types repository: the same rev (ddd9e136), so the lock holds ONE source.
-fs-records = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
-fs-conformance = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136b316d79dd2f8d0de7964fcbc24f195e0", version = "0.0.8" }
+fs-types = { version = "0.1.0", registry = "freesynergy" }
+# fs-records and fs-conformance are crates of the fs-types repository: the same version of the same registry, so the lock holds ONE source.
+fs-records = { version = "0.1.0", registry = "freesynergy" }
+fs-conformance = { version = "0.1.0", registry = "freesynergy" }
 
 # semver reads every version and need of the catalog (one rule, V-3): same crate and version as fs-types.
 semver = "1.0.28"
