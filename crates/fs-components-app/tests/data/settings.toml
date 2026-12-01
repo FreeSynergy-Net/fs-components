@@ -1,0 +1,66 @@
+version = "0.1"
+
+[[setting]]
+owner = "fs.open"
+key = "fs.open.when-open"
+schema = { type = "string", enum = ["ask", "switch", "tab", "window"], default = "ask" }
+group = "open"
+
+[[setting]]
+owner = "fs.rpc"
+key = "fs.rpc.single.ask"
+schema = { type = "boolean", default = true }
+group = "system"
+
+[[setting]]
+owner = "fs.mcp"
+key = "fs.mcp.enabled"
+schema = { type = "boolean", default = false }
+group = "ai"
+place = "device"
+human-only = true
+
+# The look. The lists of names are NOT here: `enum-from` names the source, the reader fills the list when it is handed the source
+# (`CatalogFile::fill`, ChoiceSource of fs-settings). The default stands first, then the names of the source; an empty source offers only the default.
+# `color-scheme` is no resource of the registry: a fixed list of three words.
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.theme"
+enum-from = "resource:theme"
+schema = { type = "string", default = "admin" }
+group = "look"
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.color-scheme"
+schema = { type = "string", enum = ["system", "light", "dark"], default = "system" }
+group = "look"
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.icon-set"
+enum-from = "resource:icon-set"
+schema = { type = "string", default = "style" }
+group = "look"
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.font"
+enum-from = "resource:font"
+schema = { type = "string", default = "default" }
+group = "look"
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.motion"
+enum-from = "resource:motion"
+schema = { type = "string", default = "default" }
+group = "look"
+
+[[setting]]
+owner = "fs.look"
+key = "fs.look.sound"
+enum-from = "resource:sound"
+schema = { type = "string", default = "default" }
+group = "look"
