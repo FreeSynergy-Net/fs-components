@@ -100,11 +100,11 @@ fn review_11_removing_a_slot_moves_the_marks_of_the_slots_after_it() {
     );
     form.set("emails", 1, "still bad");
     assert_eq!(form.visible_issues().len(), 1);
-    form.refuse(vec![fs_types::RecordIssue {
-        field: "emails".into(),
-        index: 2,
-        problem: RecordProblem::Value(TypeProblem::Empty),
-    }]);
+    form.refuse(vec![fs_types::RecordIssue::new(
+        "emails",
+        2,
+        RecordProblem::Value(TypeProblem::Empty),
+    )]);
     form.remove_value("emails", 0);
     let shown = form.visible_issues();
     assert!(
@@ -134,10 +134,12 @@ fn third_3_a_refusal_on_a_slot_that_is_not_there_points_at_the_last_slot_and_doe
         &fields,
         &values(&[("name", &["x"]), ("emails", &["a@b.test"])]),
     );
-    let issue = |index| fs_types::RecordIssue {
-        field: "emails".into(),
-        index,
-        problem: RecordProblem::Value(TypeProblem::Character),
+    let issue = |index| {
+        fs_types::RecordIssue::new(
+            "emails",
+            index,
+            RecordProblem::Value(TypeProblem::Character),
+        )
     };
     form.refuse(vec![issue(7), issue(7)]);
     let shown = form.visible_issues();
