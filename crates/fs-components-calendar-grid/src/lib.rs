@@ -23,6 +23,7 @@
 pub mod axis;
 pub mod calendar_core;
 pub mod colour_notice;
+pub mod datepicker;
 pub mod drag;
 mod drag_carried;
 mod drag_machine;
@@ -46,6 +47,7 @@ pub mod write_events;
 // One `Day` and one `Moment` for every calendar: the ones of the shared core.
 pub use calendar_core::{Day, MINUTES_PER_DAY, Moment};
 pub use drag::{CreateIntent, DragIntent, DragKind, MoveIntent, ResizeIntent};
+pub use datepicker::{DatePicker, DateSink};
 pub use handle::CalendarGrid;
 pub use model::{GridItem, Mode, Nav, Slot, Tone, Variant};
 pub use source::{GridEvents, GridSource, NoEvents, VecSource};
