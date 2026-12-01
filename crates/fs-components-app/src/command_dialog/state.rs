@@ -33,6 +33,11 @@ pub(super) enum Node {
     },
 }
 
+/// Is this node a field that is not drawn (state `hidden`)?
+pub(super) fn is_hidden(node: &Node) -> bool {
+    matches!(node, Node::Field(e) if e.field.hidden)
+}
+
 pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -114,6 +119,16 @@ impl Entry {
             .iter()
             .filter_map(ValueInput::value)
             .collect();
+        if self.field.hidden {
+            // a hidden (context-bound) field is not an edit of the reader: its value always goes with the submit
+            return now
+                .into_iter()
+                .map(|value| WriteArg {
+                    name: self.field.name.clone(),
+                    value,
+                })
+                .collect();
+        }
         let forms = |values: &[WriteValue]| values.iter().map(text_of).collect::<Vec<_>>();
         let started = &self.field.values;
         if !started.is_empty() && forms(started) == forms(&now) {
@@ -140,7 +155,7 @@ impl Entry {
 
     /// The sentence that stops a submit, if any: required and empty, or a value the input cannot take.
     pub fn problem(&self, ctx: &Ctx) -> Option<String> {
-        if self.field.locked.is_some() {
+        if self.field.locked.is_some() || self.field.hidden {
             return None;
         }
         let inputs = lock(&self.inputs);
@@ -222,9 +237,10 @@ fn share(kind: &AskKind) -> Option<f32> {
 }
 
 /// The width of each node when `nodes` are two or more short fields (a start, an end, an all-day switch): they stand in ONE row.
-pub(super) fn row_widths(nodes: &[Node]) -> Option<Vec<f32>> {
+pub(super) fn row_widths<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> Option<Vec<f32>> {
     let widths: Option<Vec<f32>> = nodes
-        .iter()
+        .into_iter()
+        .filter(|n| !is_hidden(n))
         .map(|n| match n {
             Node::Field(e) => share(&e.field.kind),
             Node::Group { .. } => None,
@@ -240,6 +256,9 @@ pub(super) fn estimate(nodes: &[Node], control: f32) -> f32 {
         .iter()
         .map(|n| match n {
             Node::Field(e) => {
+                if e.field.hidden {
+                    return 0.0;
+                }
                 let values = count(lock(&e.inputs).len());
                 let tall = match e.field.kind {
                     AskKind::Multiline => 4.0 * control,
@@ -249,7 +268,7 @@ pub(super) fn estimate(nodes: &[Node], control: f32) -> f32 {
                 let add = if e.field.repeats { control } else { 0.0 };
                 30.0 + values * (tall + 18.0) + add + 16.0
             }
-            Node::Group { nodes, .. } if row_widths(nodes).is_some() => {
+            Node::Group { nodes, .. } if row_widths(nodes.iter()).is_some() => {
                 // one row: as high as the highest field
                 70.0 + nodes
                     .iter()

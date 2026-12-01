@@ -16,7 +16,9 @@ use fs_components_form::form_write::WriteArg;
 
 use super::env::Env;
 use super::input::Ctx;
-use super::state::{Entry, Node, entries, estimate, lock, nodes, reason, refuse, row_widths};
+use super::state::{
+    Entry, Node, entries, estimate, is_hidden, lock, nodes, reason, refuse, row_widths,
+};
 
 /// The tree of groups and fields. Cheap to clone; clones share the inputs.
 #[derive(Clone)]
@@ -130,7 +132,7 @@ impl FieldGroups {
                     .id(format!("{}-general", self.id)),
             );
         }
-        for node in self.nodes.iter() {
+        for node in self.nodes.iter().filter(|n| !is_hidden(n)) {
             column = column.child(self.node(node));
         }
         column
@@ -158,7 +160,8 @@ impl FieldGroups {
                 if let Some(hint) = hint {
                     group = group.child(text(hint.clone()).class("fs-ask-hint"));
                 }
-                let widths = row_widths(nodes);
+                let nodes: Vec<&Node> = nodes.iter().filter(|n| !is_hidden(n)).collect();
+                let widths = row_widths(nodes.iter().copied());
                 let mut body = div().class(if widths.is_some() {
                     "fs-ask-row-body"
                 } else {

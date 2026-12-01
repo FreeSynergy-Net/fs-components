@@ -20,4 +20,5 @@ pub mod key;
 pub mod load_state;
 pub mod menu;
 pub mod overlays;
+pub mod page_scope;
 pub mod place_info;

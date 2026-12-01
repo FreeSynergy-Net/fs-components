@@ -5,6 +5,7 @@
 //! whole is the Parameter Object of a dialog. No toolkit type: the dialog that draws it lives in the toolkit part.
 
 use crate::form_write::{WriteRefused, WriteValue};
+use crate::page_scope::PageScope;
 
 /// The kind of a field; it mirrors the field kinds of `fs-components-fields` one to one (the mapping stands once, in the toolkit part).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -79,6 +80,11 @@ pub struct AskField {
     pub max: Option<f64>,
     /// `Some` = drawn but not writable, the reason is said (JSON Schema `readOnly`).
     pub locked: Option<WriteRefused>,
+    /// `context-bound`: the name of the scope (`boards`, `calendars`) whose chosen record is this parameter's value; `None` = a
+    /// field like any other. [`CommandAsk::bind_scope`] fills the value from the host's `PageScope`.
+    pub context: Option<String>,
+    /// Not drawn at all; the value stays and is sent with the submit (state `hidden` of the block `command-dialog`).
+    pub hidden: bool,
 }
 
 impl AskField {
@@ -97,6 +103,8 @@ impl AskField {
             min: None,
             max: None,
             locked: None,
+            context: None,
+            hidden: false,
         }
     }
 }
@@ -122,6 +130,14 @@ pub enum AskItem {
 }
 
 impl AskItem {
+    /// The fields of this item and of every group below it, in drawing order, to change.
+    fn fields_mut(&mut self) -> Vec<&mut AskField> {
+        match self {
+            Self::Field(field) => vec![field],
+            Self::Group(group) => group.items.iter_mut().flat_map(Self::fields_mut).collect(),
+        }
+    }
+
     /// The fields of this item and of every group below it, in drawing order.
     #[must_use]
     pub fn fields(&self) -> Vec<&AskField> {
@@ -157,6 +173,19 @@ impl CommandAsk {
     #[must_use]
     pub fn fields(&self) -> Vec<&AskField> {
         self.items.iter().flat_map(AskItem::fields).collect()
+    }
+
+    /// Fill every `context`-bound field from the choice the host keeps for its scope: the value is set and the field is hidden
+    /// (the value is still sent). A scope with no choice leaves the field as it is, drawn and to be filled by the reader, so a
+    /// required value is never lost behind a hidden field.
+    pub fn bind_scope(&mut self, scope: &dyn PageScope) {
+        for field in self.items.iter_mut().flat_map(AskItem::fields_mut) {
+            let Some(iri) = field.context.as_deref().and_then(|name| scope.chosen(name)) else {
+                continue;
+            };
+            field.values = vec![WriteValue::Text(iri)];
+            field.hidden = true;
+        }
     }
 }
 

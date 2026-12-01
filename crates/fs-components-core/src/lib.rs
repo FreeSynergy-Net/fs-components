@@ -39,4 +39,6 @@ pub mod text;
 pub use blinc_layout::prelude::ElementBuilder as Element;
 
 // The neutral part of the form contract lives in `fs-components-form` (no toolkit); every module keeps its old path here.
-pub use fs_components_form::{ask, clock, form_read, form_write, menu, overlays, place_info};
+pub use fs_components_form::{
+    ask, clock, form_read, form_write, menu, overlays, page_scope, place_info,
+};
