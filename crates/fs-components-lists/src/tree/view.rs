@@ -8,9 +8,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use blinc_layout::div::{Div, div};
 use blinc_layout::prelude::text;
 
-use super::model::{Outcome, State};
+use super::intent::{TreeEvents, TreeIntent, from_outcome};
+use super::model::{KEY_STAR, Outcome, State};
 use crate::Element;
-use crate::keys::{Handled, KeyEvent, bind_keys};
+use crate::keys::{Handled, Key, KeyEvent, bind_keys};
 use crate::live::Live;
 use crate::tree_view::TreeNode;
 
@@ -27,6 +28,7 @@ pub struct Tree {
     state: Arc<Mutex<State>>,
     live: Live,
     on_pick: Option<OnPick>,
+    events: Option<Arc<dyn TreeEvents>>,
 }
 
 impl Tree {
@@ -38,6 +40,7 @@ impl Tree {
             state: Arc::new(Mutex::new(State::new(top))),
             live: Live::new(),
             on_pick: None,
+            events: None,
         }
     }
 
@@ -59,6 +62,13 @@ impl Tree {
     #[must_use]
     pub fn on_pick(mut self, handler: impl Fn(&str) + Send + Sync + 'static) -> Self {
         self.on_pick = Some(Arc::new(handler));
+        self
+    }
+
+    /// Tell the host every intent (select, toggle, activate, menu). Additive: `on_pick` keeps working beside it.
+    #[must_use]
+    pub fn on_intent(mut self, events: impl TreeEvents + 'static) -> Self {
+        self.events = Some(Arc::new(events));
         self
     }
 
@@ -91,21 +101,32 @@ impl Tree {
 
     /// A press of the keyboard.
     pub fn press(&self, event: KeyEvent) -> Handled {
-        let (outcome, key) = {
+        // `*` is Shift+8 on a US keyboard (the code table is US) or the numpad key.
+        let key = match event.key {
+            Key::Other(56) if event.shift => Key::Other(KEY_STAR),
+            other => other,
+        };
+        let (outcome, key, intents) = {
             let mut state = self.slot();
-            let outcome = state.press(event.key);
-            let key = match outcome {
-                Outcome::Picked(n) => Some(state.key_of(n).to_owned()),
-                _ => None,
-            };
-            (outcome, key)
+            let outcome = state.press(key);
+            let (key, intents) = from_outcome(&state, outcome, key);
+            (outcome, key, intents)
         };
         if outcome == Outcome::Ignored {
             return false;
         }
         self.live.refresh_now();
         self.said(key);
+        self.tell(&intents);
         true
+    }
+
+    fn tell(&self, intents: &[TreeIntent]) {
+        if let Some(events) = &self.events {
+            for i in intents {
+                events.on_intent(i);
+            }
+        }
     }
 
     fn click(&self, node: usize) {
@@ -115,6 +136,7 @@ impl Tree {
             state.key_of(node).to_owned()
         };
         self.live.refresh_now();
+        self.tell(&[TreeIntent::Select(key.clone())]);
         self.said(Some(key));
     }
 

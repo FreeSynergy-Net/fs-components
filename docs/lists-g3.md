@@ -15,6 +15,6 @@ Decisions: every widget of the bundle is ONE tab stop with a cursor mark (`fs-op
 
 The existing big list (`list_view`, virtual rows, 100 000 rows) and the chat list (`message_list`) keep their own code; the new grid and feed are for lists that fit on a page (a follow-up card: give `list_view` the grid roles).
 
-Limits (honest): no type-ahead in listbox and tree, no Shift range, no `*` in the tree; the head cells of the grid are not on the cursor's way; grid cells are text (a cell that holds controls needs a tab stop of its own); no sorting, no editing, no virtual scrolling; the feed leaves Ctrl+Home and Ctrl+End (leave the feed) to the host.
+Limits (honest): no type-ahead in listbox and tree, no Shift range, `*` in the tree opens the closed siblings (Shift+8 or numpad); the head cells of the grid are not on the cursor's way; grid cells are text (a cell that holds controls needs a tab stop of its own); no sorting, no editing, no virtual scrolling; the feed leaves Ctrl+Home and Ctrl+End (leave the feed) to the host.
 
 Pictures: `tests/g3_pictures.rs` draws the six scenes in the Admin style, light and dark (`bilder/g3-1/`). Contrast: `tests/g3_contrast.rs` reads the colour pairs from the sheets, measures them in all five styles, light and dark (4.5:1 text, 3:1 edges and rings), and pins the intended token of every rule.

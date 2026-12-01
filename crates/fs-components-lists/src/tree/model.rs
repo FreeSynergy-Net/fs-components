@@ -6,6 +6,11 @@
 use crate::keys::Key;
 use crate::tree_view::TreeNode;
 
+/// The key code of the numpad `*` (and what `Tree::press` makes of Shift+8).
+pub const KEY_STAR: u32 = 106;
+/// The key code of the menu key.
+pub const KEY_MENU: u32 = 93;
+
 struct Node {
     key: String,
     label: String,
@@ -27,6 +32,10 @@ pub enum Outcome {
     Closed(usize),
     /// This node was picked.
     Picked(usize),
+    /// `*`: all closed siblings of this node opened (`State::last_opened` names them; none if all were open).
+    Siblings(usize),
+    /// The menu key on this node.
+    Menu(usize),
 }
 
 /// One visible item as the view draws it.
@@ -54,6 +63,7 @@ pub struct State {
     roots: Vec<usize>,
     cursor: Option<usize>,
     picked: Option<usize>,
+    opened: Vec<usize>,
 }
 
 impl State {
@@ -64,6 +74,7 @@ impl State {
             roots: Vec::new(),
             cursor: None,
             picked: None,
+            opened: Vec::new(),
         };
         state.roots = top.iter().map(|n| state.add(n, None)).collect();
         state.cursor = state.roots.first().copied();
@@ -185,6 +196,26 @@ impl State {
         self.picked = Some(node);
     }
 
+    /// The nodes the last `*` opened.
+    pub fn last_opened(&self) -> &[usize] {
+        &self.opened
+    }
+
+    fn open_siblings(&mut self, at: usize) -> Outcome {
+        let siblings = match self.nodes[at].parent {
+            Some(p) => self.nodes[p].children.clone(),
+            None => self.roots.clone(),
+        };
+        self.opened = siblings
+            .into_iter()
+            .filter(|&s| !self.nodes[s].children.is_empty() && !self.nodes[s].open)
+            .collect();
+        for &s in &self.opened {
+            self.nodes[s].open = true;
+        }
+        Outcome::Siblings(at)
+    }
+
     /// What a key does.
     pub fn press(&mut self, key: Key) -> Outcome {
         let Some(at) = self.cursor else {
@@ -224,6 +255,8 @@ impl State {
                 }
                 _ => Outcome::Ignored,
             },
+            Key::Other(KEY_STAR) => self.open_siblings(at),
+            Key::Other(KEY_MENU) => Outcome::Menu(at),
             Key::Enter | Key::Space | Key::Activate => {
                 self.picked = Some(at);
                 Outcome::Picked(at)
