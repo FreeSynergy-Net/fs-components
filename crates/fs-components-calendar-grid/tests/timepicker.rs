@@ -262,3 +262,28 @@ fn the_list_scrolls_to_the_marked_time_and_stops_at_the_ends() {
         assert!((shown - want).abs() < 1.0, "{minute}: {shown}");
     }
 }
+
+#[test]
+fn enter_keeps_the_typed_time_unless_an_arrow_moved_the_mark() {
+    let _g = serial();
+    let log: Log = Log::default();
+    let p = picker(None, &log);
+    p.popover().open();
+    p.typed("10:07");
+    p.choose_marked(); // Enter: the typed time stands, it is not rounded to 10:00
+    assert_eq!(p.value(), Some(10 * 60 + 7));
+    assert_eq!(p.text(), "10:07");
+    assert!(!p.popover().is_open());
+    assert_eq!(heard(&log), ["10:07"]);
+    p.popover().open();
+    p.typed("10:07");
+    p.step(1); // the mark is walked: 10:07 marks 10:00, one further is 10:15
+    p.choose_marked();
+    assert_eq!(p.value(), Some(10 * 60 + 15));
+    assert_eq!(heard(&log), ["10:07", "10:07", "10:15"]);
+    p.popover().open();
+    p.step(-1);
+    p.typed("11:11"); // typing after the walk: the typed time stands again
+    p.choose_marked();
+    assert_eq!(p.value(), Some(11 * 60 + 11));
+}

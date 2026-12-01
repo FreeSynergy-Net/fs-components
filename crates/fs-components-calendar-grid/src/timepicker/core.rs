@@ -2,6 +2,7 @@
 //!
 //! Pattern: Mediator — one place that knows the field, the popover, the list and the host; a choice goes through it once.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use blinc_layout::selector::ScrollRef;
@@ -24,6 +25,8 @@ pub(crate) struct Core {
     pub(super) value: Mutex<Option<u16>>,
     /// The entry that is marked in the list (the one Enter takes), or none.
     pub(super) cursor: Mutex<Option<usize>>,
+    /// Whether an arrow moved the mark after the last typing or choice: only then Enter takes the marked entry, else the typed time stands.
+    pub(super) walked: AtomicBool,
     pub(super) sink: Option<Arc<dyn TimeSink>>,
     pub(super) field: Live,
     pub(super) list: Live,
@@ -61,6 +64,7 @@ impl Core {
 
     /// The reader typed `text`: a time is chosen and marked in the list, an empty field clears, anything else waits.
     pub(super) fn typed(&self, text: &str) {
+        self.walked.store(false, Ordering::Relaxed);
         match read_typed(text) {
             Typed::Time(minute) => {
                 self.set(Some(minute));
@@ -90,25 +94,33 @@ impl Core {
         if !self.popover.is_open() {
             self.popover.open();
         }
+        self.walked.store(true, Ordering::Relaxed);
         self.put_cursor(Some(step_from(self.cursor(), self.value(), delta)));
         self.show_cursor();
     }
 
     /// Home and End: the mark goes to the first or the last entry.
     pub(super) fn jump(&self, last: bool) {
+        self.walked.store(true, Ordering::Relaxed);
         self.put_cursor(Some(if last { ENTRIES - 1 } else { 0 }));
         self.show_cursor();
     }
 
-    /// Enter: the marked entry is chosen (nothing is marked: nothing happens).
+    /// Enter: the marked entry is chosen when an arrow moved the mark; otherwise the time as typed stands (`10:07` stays `10:07`)
+    /// and the list closes.
     pub(super) fn choose_cursor(&self) {
-        if let Some(i) = self.cursor() {
-            self.choose(i);
+        match self.cursor() {
+            Some(i) if self.walked.load(Ordering::Relaxed) => self.choose(i),
+            _ => {
+                self.popover.close();
+                self.ask(&self.field_id);
+            }
         }
     }
 
     /// The reader chose entry `i`: remember it, tell the host, write it in the field, close the popover.
     pub(super) fn choose(&self, i: usize) {
+        self.walked.store(false, Ordering::Relaxed);
         let minute = entry(i);
         self.set(Some(minute));
         self.put_cursor(Some(i));

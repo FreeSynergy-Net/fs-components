@@ -66,6 +66,7 @@ impl TimePicker {
         let core = Arc::new(Core {
             value: Mutex::new(value),
             cursor: Mutex::new(value.map(model::nearest)),
+            walked: std::sync::atomic::AtomicBool::new(false),
             sink,
             field: Live::new(),
             list: Live::new(),
@@ -126,7 +127,7 @@ impl TimePicker {
         self.core.step(delta);
     }
 
-    /// Enter: choose the marked entry (nothing marked: nothing happens).
+    /// Enter: choose the marked entry if an arrow moved the mark since the last typing; else the typed time stands and the list closes.
     pub fn choose_marked(&self) {
         self.core.choose_cursor();
     }
