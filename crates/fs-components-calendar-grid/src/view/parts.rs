@@ -110,6 +110,7 @@ pub fn chip(look: &Look, r: Rect, c: &ContentLook, title: &str, selected: bool) 
         c.outline.map(|o| (1.0, o))
     };
     let mut d = at(r)
+        .attr("aria-label", title)
         .overflow_clip()
         .flex_row()
         .items_center()
@@ -172,7 +173,10 @@ mod tests {
         let long = "Überprüfung für Ärzte, 日本語のとても長い題名";
         for w in [-5.0, 0.0, 1.0, 12.0, 40.0, 90.0] {
             let shown = chip_title(long, w, 4.0, SIZE);
-            assert!(shown.is_char_boundary(shown.len()));
+            assert!(
+                long.starts_with(shown.trim_end_matches('\u{2026}')),
+                "{shown}"
+            );
             assert!(shown.chars().count() <= long.chars().count() + 1);
         }
     }
