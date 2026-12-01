@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+publish = ["freesynergy"]
 
 [features]
 # `compile` = the old way: `.mf2` sources are compiled at run time (`Mf2Texts::new`, `check_pairs`). It pulls the parser and the
@@ -14,7 +15,7 @@ default = ["compile"]
 compile = ["mf2/compile"]
 
 [dependencies]
-fs-components-words = { path = "../fs-components-words", version = "0.1.1", registry = "freesynergy" }
+fs-components-words = { path = "../fs-components-words", version = "0.1.2", registry = "freesynergy" }
 # The runtime set: texts + numbers + dates by ICU4X from a data table (no `compile`, no data crates).
 mf2 = { version = "=3.0.0", features = ["host-std", "number", "host-std-datetime-icu"] }
 # The reader of packed catalogs and manifests (no writer) and the date table of a language (`with_server_data`, no axum).
