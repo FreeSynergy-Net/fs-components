@@ -19,3 +19,8 @@ calendar-drag-unsupported = Das geht hier nicht.
 # Der Datumswaehler: der Ausloeser benennt das Popup, `datepicker-shown` ist der Tagestitel mit Jahr in der Reihenfolge der Sprache.
 datepicker-open = Datum wählen
 datepicker-shown = {$title} {$year}
+
+# Der Zeitwaehler: der Ausloeser benennt das Popup, der Hinweis steht im leeren Feld, die Liste hat einen Namen fuer den Screenreader.
+timepicker-open = Uhrzeit wählen
+timepicker-hint = HH:MM
+timepicker-list = Uhrzeiten

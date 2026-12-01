@@ -41,6 +41,9 @@ pub const KEYS: &[&str] = &[
     "calendar-colour-faint",
     "calendar-drag-unsupported",
     "datepicker-open",
+    "timepicker-open",
+    "timepicker-hint",
+    "timepicker-list",
     "datepicker-shown",
 ];
 
