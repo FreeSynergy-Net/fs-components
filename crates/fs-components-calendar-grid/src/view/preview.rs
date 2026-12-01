@@ -10,7 +10,7 @@ use fs_components_fields::Look;
 use super::parts::at;
 use crate::Day;
 use crate::axis::y_of;
-use crate::drag::{Piece, Span, month_rows};
+use crate::drag::{Span, month_rows};
 use crate::handle::CalendarGrid;
 use crate::layout::Rect;
 
@@ -49,11 +49,6 @@ pub(crate) enum PreviewGeo {
         /// Height of the cells with the head.
         high: f32,
     },
-}
-
-/// `HH:MM` of a minute.
-fn clock(m: u16) -> String {
-    format!("{:02}:{:02}", (m / 60) % 24, m % 60)
 }
 
 /// One rectangle of the preview: the ground of a chosen slot and the edge of the accent.
@@ -103,7 +98,7 @@ pub(crate) fn timed_layer(grid: &CalendarGrid) -> Div {
         })
         .id("cal-drag-layer")
         .pointer_events_none();
-        let Some(span) = span_of(&me).filter(|s| !s.all_day) else {
+        let Some(span) = span_of(&me).filter(|s| !s.by_day) else {
             return layer;
         };
         for (n, p) in span.pieces().into_iter().enumerate() {
@@ -120,16 +115,16 @@ pub(crate) fn timed_layer(grid: &CalendarGrid) -> Div {
                 &me,
                 r,
                 format!("cal-drag-{n}"),
-                Some(piece_label(&p)),
+                Some(piece_label(&span)),
             ));
         }
         layer
     }))
 }
 
-/// The time the piece shows: the clock of the start and of the end of the span on that day.
-fn piece_label(p: &Piece) -> String {
-    format!("{} - {}", clock(p.from), clock(p.to % 1440))
+/// The time every piece shows: the clock of the start and of the end of the WHOLE span (a range over midnight says the same on both days).
+fn piece_label(span: &Span) -> String {
+    format!("{} - {}", span.start.clock(), span.end.clock())
 }
 
 /// The layer in the all-day row of the week (all-day spans only).
@@ -155,13 +150,13 @@ pub(crate) fn allday_layer(grid: &CalendarGrid) -> Div {
         })
         .id("cal-drag-allday-layer")
         .pointer_events_none();
-        let Some(span) = span_of(&me).filter(|s| s.all_day) else {
+        let Some(span) = span_of(&me).filter(|s| s.by_day) else {
             return layer;
         };
         let shown: Vec<usize> = days
             .iter()
             .enumerate()
-            .filter(|(_, d)| **d >= span.start.day && **d <= span.end.day)
+            .filter(|(_, d)| **d >= span.start.day && **d <= span.last_day())
             .map(|(i, _)| i)
             .collect();
         if let (Some(first), Some(last)) = (shown.first(), shown.last()) {

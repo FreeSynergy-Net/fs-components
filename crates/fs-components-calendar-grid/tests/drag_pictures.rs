@@ -25,14 +25,22 @@ const H: f32 = 700.0;
 
 struct Yes;
 impl GridEvents for Yes {
-    fn may_drag(&self, _: fs_components_calendar_grid::DragKind) -> Result<(), Reason> {
+    fn may_drag(
+        &self,
+        _: fs_components_calendar_grid::DragKind,
+        _: Option<&str>,
+    ) -> Result<(), Reason> {
         Ok(())
     }
 }
 
 struct No;
 impl GridEvents for No {
-    fn may_drag(&self, _: fs_components_calendar_grid::DragKind) -> Result<(), Reason> {
+    fn may_drag(
+        &self,
+        _: fs_components_calendar_grid::DragKind,
+        _: Option<&str>,
+    ) -> Result<(), Reason> {
         Err(Reason::new("no-right", "no"))
     }
 }
@@ -140,6 +148,12 @@ fn the_previews_are_drawn_light_and_dark() {
         for (mode, name, from, to) in [
             (
                 Mode::Week,
+                "week_same_day",
+                slot(2, Some(13 * 60)),
+                slot(2, Some(14 * 60 + 30)),
+            ),
+            (
+                Mode::Week,
                 "week",
                 slot(2, Some(13 * 60)),
                 slot(3, Some(15 * 60 + 30)),
@@ -171,4 +185,111 @@ fn dragged(mode: Mode, from: Slot, to: Slot) -> CalendarGrid {
     g.drag_begin(from);
     g.drag_point(to);
     g
+}
+
+#[test]
+fn the_label_of_a_preview_reads_the_start_and_the_end_of_the_whole_range() {
+    let _g = serial();
+    let g = dragged(
+        Mode::Week,
+        slot(2, Some(13 * 60)),
+        slot(2, Some(14 * 60 + 30)),
+    );
+    let tree = lay(&g);
+    assert_eq!(
+        support::texts_under(&tree, "cal-drag-0"),
+        vec!["13:00 - 15:00".to_owned()]
+    );
+    // over midnight both pieces say the same, not "13:00 - 00:00"
+    let g = dragged(Mode::Week, slot(2, Some(22 * 60)), slot(3, Some(60)));
+    let tree = lay(&g);
+    assert_eq!(
+        support::texts_under(&tree, "cal-drag-0"),
+        vec!["22:00 - 01:30".to_owned()]
+    );
+    assert_eq!(
+        support::texts_under(&tree, "cal-drag-1"),
+        vec!["22:00 - 01:30".to_owned()]
+    );
+}
+
+fn carried(mode: Mode, key: &str, from: Slot, to: Slot) -> CalendarGrid {
+    let g = grid(mode, Arc::new(Yes));
+    g.drag_begin_item(key, from);
+    g.drag_point(to);
+    g
+}
+
+#[test]
+fn a_carried_item_shows_where_it_would_lie() {
+    let _g = serial();
+    // "sync" is Wed 10:00-11:00; carried to Thu 14:00 (pressed at 10:30, let go at 14:30)
+    let g = carried(
+        Mode::Week,
+        "sync",
+        slot(2, Some(10 * 60 + 30)),
+        slot(3, Some(14 * 60 + 30)),
+    );
+    let tree = lay(&g);
+    let col = tree
+        .get_absolute_bounds(tree.query_by_id("cal-col-3").unwrap())
+        .unwrap();
+    let b = tree
+        .get_absolute_bounds(tree.query_by_id("cal-drag-0").expect("the preview"))
+        .unwrap();
+    let hour = (col.height / 24.0).round();
+    assert!((b.x - col.x).abs() < 1.5);
+    assert!((b.y - (col.y + 14.0 * hour)).abs() < 1.5, "{b:?}");
+    assert!(
+        (b.height - hour).abs() < 1.5,
+        "the length stays one hour: {b:?}"
+    );
+    assert_eq!(
+        support::texts_under(&tree, "cal-drag-0"),
+        vec!["14:00 - 15:00".to_owned()]
+    );
+    for dark in [false, true] {
+        ui::set_dark(dark);
+        let tone = if dark { "dark" } else { "light" };
+        let tree = lay(&g);
+        let b = tree
+            .get_absolute_bounds(tree.query_by_id("cal-drag-0").unwrap())
+            .unwrap();
+        let img = draw_tree(
+            &tree,
+            W as u32,
+            H as u32,
+            &format!("grid_drag_move_week_{tone}.png"),
+        );
+        let rect = (b.x as u32, b.y as u32, b.width as u32, b.height as u32);
+        assert!(ui::ink(&img, rect, ui::background(&img)) > 200);
+    }
+    ui::set_dark(false);
+}
+
+#[test]
+fn a_carried_item_in_the_month_and_the_all_day_row_moves_by_days() {
+    let _g = serial();
+    // the month: a timed item shown on its day moves to another day cell; whole-day preview
+    let g = carried(Mode::Month, "sync", slot(2, None), slot(9, None));
+    let tree = lay(&g);
+    assert!(
+        tree.query_by_id("cal-drag-0").is_some(),
+        "one block on the day it would lie"
+    );
+    assert!(tree.query_by_id("cal-drag-1").is_none());
+    let img = {
+        ui::set_dark(false);
+        draw_tree(&tree, W as u32, H as u32, "grid_drag_move_month_light.png")
+    };
+    let b = tree
+        .get_absolute_bounds(tree.query_by_id("cal-drag-0").unwrap())
+        .unwrap();
+    assert!(
+        ui::ink(
+            &img,
+            (b.x as u32, b.y as u32, b.width as u32, b.height as u32),
+            ui::background(&img)
+        ) > 200
+    );
 }

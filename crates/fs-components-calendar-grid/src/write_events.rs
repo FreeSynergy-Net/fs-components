@@ -12,12 +12,12 @@ use fs_components_core::form_write::{WriteArg, WriteValue};
 use fs_components_core::row_commands::{FireRow, RowCommands};
 
 use fs_components_core::answer::{Answer, Reason};
-use fs_components_core::form_write::trigger::QUICK_ADD;
+use fs_components_core::form_write::trigger::{DROP, QUICK_ADD};
 use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture};
 use fs_components_core::overlays::Overlays;
 
 use crate::GridEvents;
-use crate::drag::{CreateIntent, DragIntent, DragKind, local_date_time, unsupported};
+use crate::drag::{CreateIntent, DragIntent, DragKind, MoveIntent, local_date_time, unsupported};
 use crate::model::Slot;
 use crate::view::parts::item_id;
 
@@ -51,6 +51,31 @@ impl WriteEvents {
 /// An RFC 8984 `LocalDateTime` (JSCalendar §5.1: `start` is always one; a whole day is `T00:00:00` with `all-day`): `day` at minute `m`.
 fn local(day: crate::Day, m: u16) -> String {
     local_date_time(crate::Moment { day, minute: m })
+}
+
+/// The arguments of the slot `drop` for a moved item: the new `start` and `end` (the same values as the item is read with: a timed end is
+/// exclusive, an all-day end is the last day).
+pub fn drop_args(m: &MoveIntent) -> Vec<WriteArg> {
+    let arg = |name: &str, value: String| WriteArg {
+        name: name.to_owned(),
+        value: WriteValue::Time(value),
+    };
+    vec![
+        arg("start", m.new_start_local()),
+        arg("end", m.new_end_local()),
+    ]
+}
+
+/// A refusal of the port as a reason in the reader's words; a gesture no action binds is `unsupported`.
+fn refused(
+    say: &dyn Fn(&str) -> String,
+    r: &fs_components_core::form_write::WriteRefused,
+) -> Reason {
+    if r.code == GESTURE_UNBOUND {
+        unsupported()
+    } else {
+        Reason::new(r.code.clone(), say(&r.code))
+    }
 }
 
 /// The arguments of `quick-add` for a drag over a range: the same three names as a click, so the host and its dialog need nothing new
@@ -120,17 +145,19 @@ impl GridEvents for WriteEvents {
         self.fire.quick_add("cal-root", &preset(slot));
     }
 
-    /// Only `create` is built: the drag goes over the trigger `quick-add` (the host's action for a new item), so the place that binds it
-    /// takes the gesture. A place that does not bind it says `unsupported`, as does every gesture that is not built yet.
-    fn may_drag(&self, kind: DragKind) -> Result<(), Reason> {
-        if kind != DragKind::Create {
-            return Err(unsupported());
-        }
-        match self.write.may_fire(Gesture::new(QUICK_ADD), None) {
-            Ok(()) => Ok(()),
-            Err(r) if r.code == GESTURE_UNBOUND => Err(unsupported()),
-            Err(r) => Err(Reason::new(r.code.clone(), (self.say)(&r.code))),
-        }
+    /// `create` goes over the trigger `quick-add` (the host's action for a new item), `move` over `drop` (the slot of the block: `start`,
+    /// `end`) for the item; `may_fire` is asked first. A place that does not bind the trigger says `unsupported`, as does every gesture that
+    /// is not built yet.
+    fn may_drag(&self, kind: DragKind, key: Option<&str>) -> Result<(), Reason> {
+        let gesture = match kind {
+            DragKind::Create => Gesture::new(QUICK_ADD),
+            DragKind::Move => Gesture::new(DROP),
+            DragKind::Resize => return Err(unsupported()),
+        };
+        let record = if kind == DragKind::Move { key } else { None };
+        self.write
+            .may_fire(gesture, record)
+            .map_err(|r| refused(&*self.say, &r))
     }
 
     fn drag(&self, intent: &DragIntent) -> Answer {
@@ -139,6 +166,15 @@ impl GridEvents for WriteEvents {
                 // With the overlays of the window the host's dialog opens, starting with the range; the host may still refuse there.
                 self.fire.quick_add("cal-root", &preset_of(create));
                 Answer::Accepted
+            }
+            DragIntent::Move(m) => {
+                match self
+                    .write
+                    .fire(Gesture::new(DROP), Some(&m.key), &drop_args(m))
+                {
+                    Ok(_) => Answer::Accepted,
+                    Err(r) => Answer::Refused(refused(&*self.say, &r)),
+                }
             }
             _ => Answer::Refused(unsupported()),
         }

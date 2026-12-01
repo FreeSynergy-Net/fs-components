@@ -7,6 +7,7 @@ mod bars;
 mod body;
 mod grid;
 mod head;
+mod item_drag;
 mod keys;
 mod marks;
 mod month;

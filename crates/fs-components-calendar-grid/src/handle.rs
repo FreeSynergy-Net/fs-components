@@ -15,7 +15,7 @@ use fs_components_widgets::Key;
 use fs_components_widgets::live::Live;
 use fs_components_words::{DateNames, Locale};
 
-use crate::drag::{CreateIntent, Drag, DragIntent, DragKind, Moved};
+use crate::drag::{Carried, CreateIntent, Drag, DragIntent, MoveIntent, Moved, Outcome};
 use crate::model::{Mode, Nav, Slot};
 use crate::source::{GridEvents, GridSource, NoEvents};
 use crate::state::{GridState, KeyOutcome};
@@ -164,6 +164,9 @@ impl CalendarGrid {
 
     /// The reader chose an item.
     pub fn select_item(&self, key: &str) {
+        if self.drag_lock().take_click_suppression() {
+            return;
+        }
         self.lock().select_item(key);
         self.events.select_item(key);
         self.events.activate_item(key);
@@ -250,7 +253,14 @@ impl CalendarGrid {
         match moved {
             Moved::Same => {}
             Moved::First => {
-                if let Err(reason) = self.events.may_drag(DragKind::Create) {
+                let gesture = self
+                    .drag_lock()
+                    .gesture()
+                    .map(|(k, key)| (k, key.map(str::to_owned)));
+                let asked = gesture.map_or(Ok(()), |(kind, key)| {
+                    self.events.may_drag(kind, key.as_deref())
+                });
+                if let Err(reason) = asked {
                     self.drag_lock().cancel();
                     self.say_refused(&reason);
                 }
@@ -264,12 +274,21 @@ impl CalendarGrid {
     /// A refusal is said, the preview does not come back.
     pub fn drag_end(&self) {
         let snap = self.lock().slot_minutes;
-        let span = self.drag_lock().release(snap);
+        let outcome = self.drag_lock().release(snap);
         self.drag_live.refresh();
-        let Some(span) = span else {
+        let Some(outcome) = outcome else {
             return;
         };
-        let intent = DragIntent::Create(CreateIntent::new(span, self.time_zone.clone()));
+        let zone = self.time_zone.clone();
+        let intent = match outcome {
+            Outcome::Create(span) => DragIntent::Create(CreateIntent::new(span, zone)),
+            Outcome::Move {
+                key,
+                start,
+                end,
+                all_day,
+            } => DragIntent::Move(MoveIntent::new(key, start, end, all_day, zone)),
+        };
         match self.events.drag(&intent) {
             Answer::Accepted => self.live.refresh(),
             Answer::Refused(reason) => self.say_refused(&reason),
@@ -277,6 +296,33 @@ impl CalendarGrid {
             Answer::Ask(question) => {
                 self.say_refused(&Reason::new("calendar-drag-question", question.text));
             }
+        }
+    }
+
+    /// The pointer went down on the item `key` at `at` (a time slot, an all-day cell or a day cell): a drag that carries it to another
+    /// place may start. A press without a move stays a click (activate). An item the source no longer has starts nothing.
+    pub fn drag_begin_item(&self, key: &str, at: Slot) {
+        let state = self.snapshot();
+        if state.is_mini() {
+            return;
+        }
+        let days = state.days();
+        let (Some(&first), Some(&last)) = (days.first(), days.last()) else {
+            return;
+        };
+        let item = self
+            .source
+            .items(first, last)
+            .into_iter()
+            .find(|i| i.key == key);
+        if let Some(i) = item {
+            let carried = Carried {
+                key: i.key,
+                start: i.start,
+                end: i.end,
+                all_day: i.all_day,
+            };
+            self.drag_lock().begin_move(carried, at);
         }
     }
 
