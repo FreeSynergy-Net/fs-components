@@ -538,7 +538,7 @@ dependencies = [
 [[package]]
 name = "blinc_animation"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "slotmap",
@@ -551,7 +551,7 @@ dependencies = [
 [[package]]
 name = "blinc_app"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "anyhow",
  "blinc_animation",
@@ -583,7 +583,7 @@ dependencies = [
 [[package]]
 name = "blinc_cn"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_animation",
  "blinc_core",
@@ -604,7 +604,7 @@ dependencies = [
 [[package]]
 name = "blinc_core"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "rustc-hash 2.1.3",
  "serde",
@@ -617,7 +617,7 @@ dependencies = [
 [[package]]
 name = "blinc_css"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_animation",
  "blinc_core",
@@ -630,7 +630,7 @@ dependencies = [
 [[package]]
 name = "blinc_flow"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "nom 7.1.3",
@@ -639,7 +639,7 @@ dependencies = [
 [[package]]
 name = "blinc_gpu"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "blinc_flow",
@@ -667,7 +667,7 @@ dependencies = [
 [[package]]
 name = "blinc_icons"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "roxmltree",
  "walkdir",
@@ -676,7 +676,7 @@ dependencies = [
 [[package]]
 name = "blinc_image"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "base64",
  "blinc_platform",
@@ -691,7 +691,7 @@ dependencies = [
 [[package]]
 name = "blinc_layout"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "arboard",
  "blinc_animation",
@@ -718,7 +718,7 @@ dependencies = [
 [[package]]
 name = "blinc_macros"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "blinc_flow",
@@ -731,7 +731,7 @@ dependencies = [
 [[package]]
 name = "blinc_noto_emoji"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_text",
  "tracing",
@@ -740,7 +740,7 @@ dependencies = [
 [[package]]
 name = "blinc_paint"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
 ]
@@ -748,7 +748,7 @@ dependencies = [
 [[package]]
 name = "blinc_platform"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -756,7 +756,7 @@ dependencies = [
 [[package]]
 name = "blinc_platform_desktop"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -770,7 +770,7 @@ dependencies = [
 [[package]]
 name = "blinc_recorder"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_animation",
  "blinc_app",
@@ -787,7 +787,7 @@ dependencies = [
 [[package]]
 name = "blinc_router"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_animation",
  "blinc_core",
@@ -800,7 +800,7 @@ dependencies = [
 [[package]]
 name = "blinc_sass"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "grass",
 ]
@@ -808,7 +808,7 @@ dependencies = [
 [[package]]
 name = "blinc_svg"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "resvg",
@@ -820,7 +820,7 @@ dependencies = [
 [[package]]
 name = "blinc_text"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_core",
  "fontdb",
@@ -839,7 +839,7 @@ dependencies = [
 [[package]]
 name = "blinc_theme"
 version = "0.6.0"
-source = "git+https://github.com/FreeSynergy/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
+source = "git+https://github.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3.3#d47854e69a55a0ebba7663dae29012a3511d28be"
 dependencies = [
  "blinc_animation",
  "blinc_core",

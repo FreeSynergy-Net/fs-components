@@ -11,15 +11,15 @@ rust-version = "1.89"
 # Blinc: the one place. Every blinc_* crate comes from the same tag of our fork, so a program that depends on
 # fs-components gets it transitively (Cargo applies [patch] only at the top of a build, so none is used here).
 [workspace.dependencies]
-blinc_animation = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_app = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0", default-features = false }
-blinc_cn = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_css = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_core = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_layout = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_noto_emoji = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_recorder = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
-blinc_theme = { git = "https://github.com/FreeSynergy/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_animation = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_app = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0", default-features = false }
+blinc_cn = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_css = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_core = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_layout = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_noto_emoji = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_recorder = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
+blinc_theme = { git = "https://github.com/FreeSynergy-Net/Blinc", tag = "fs-blinc-3.3", version = "0.6.0" }
 
 # fs-types: the basic types and the type description, from the registry `freesynergy` (ADR 0093, fs-release docs/crate-index.md). The only source of the name in the tree; the
 # values (e-mail, phone, `ValueProblem`) and the Cap'n Proto code of the types are in it, so nothing here needs fs-interfaces.
