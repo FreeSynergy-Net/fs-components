@@ -2,7 +2,7 @@
 //!
 //! Pattern: Facade methods of `BoardBench` (split from `bench.rs`) + Command (the same `place` as the mouse and the menu). The
 //! right to move (`supports(Move)`) is asked of the program before every gesture and a right taken back while a card is held is seen
-//! at once. `load` (reload, sync) asks `supports` with the state lock held, so a host that reads the board from inside it can hang.
+//! at once. `load` (reload, sync) runs through `with_source`: the program is not asked with the state lock held.
 
 use crate::Operation;
 use crate::bench::BoardBench;
@@ -27,7 +27,7 @@ impl BoardBench {
     /// A click on column `column` while a card is held puts the card down there (the click-to-move). Nothing held: nothing happens.
     pub fn click_cell(&self, column: &str) {
         self.sync_rights();
-        let action = self.lock().click_cell(column, self.source.as_ref());
+        let action = self.with_source(|s| s.click_cell(column, self.source.as_ref()));
         self.perform(action);
     }
 

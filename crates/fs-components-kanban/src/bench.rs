@@ -4,11 +4,11 @@
 //! Pattern: Facade + Observer (+ Template method for the view: head, columns, frame, line under the board; Strategy for what
 //! the program decides). Every gesture, key and command ends in a method here; a finished move is a request to the program, its
 //! [`Answer`] becomes the line under the board (and the question or the undo). The workbench never writes, ranks or stores:
-//! after an answer it reads the source again. `load` asks the program (`columns`, `locked`, `generation`, `supports`) with the state lock held; gestures ask `supports` without it (see Known limits in DESIGN.md).
+//! after an answer it reads the source again. The program is asked (`columns`, `can_drop`, `locked`, `generation`, `supports`) through `with_source`, never with the state lock held (see DESIGN.md).
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use blinc_layout::selector::ScrollRef;
 use fs_components_fields::Look;
@@ -145,8 +145,10 @@ impl BoardBench {
         self
     }
 
-    pub(crate) fn lock(&self) -> MutexGuard<'_, BoardState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    pub(crate) fn lock(&self) -> crate::bench_guard::StateGuard<'_> {
+        crate::bench_guard::StateGuard::new(
+            self.state.lock().unwrap_or_else(PoisonError::into_inner),
+        )
     }
 
     /// A copy of the state (what the view draws from).
@@ -181,13 +183,13 @@ impl BoardBench {
 
     /// Read the source again and draw.
     pub fn reload(&self) {
-        self.lock().load(self.source.as_ref());
+        self.with_source(|s| s.load(self.source.as_ref()));
         self.refresh();
     }
 
     /// Reload only if the source says its data changed (call it when the program's feed says so); true if it did.
     pub fn sync(&self) -> bool {
-        let stale = self.lock().is_stale(self.source.as_ref());
+        let stale = self.source.generation() != self.lock().loaded_generation();
         if stale {
             self.reload();
         }
@@ -214,7 +216,7 @@ impl BoardBench {
     /// A key press. True if the board used it (the caller may stop it travelling on).
     pub fn press_key(&self, event: &KeyEvent) -> bool {
         self.sync_rights();
-        let action = self.lock().key(event, self.source.as_ref());
+        let action = self.with_source(|s| s.key(event, self.source.as_ref()));
         let used = action != Action::None;
         self.perform(action);
         used
@@ -228,7 +230,7 @@ impl BoardBench {
             Action::Redraw => self.refresh(),
             Action::Open(card) => self.open(&card),
             Action::Move(request, undo) => {
-                self.move_to(&request, Some(undo));
+                self.move_to(&request, Some(&undo));
             }
             Action::QuickOpen(column) => {
                 self.lock().set_quick(Some(&column));
@@ -252,15 +254,17 @@ impl BoardBench {
     }
 
     /// Ask the program to carry out a move (the card is already at its new place on the screen) and keep or set back by its answer.
-    pub(crate) fn move_to(&self, request: &MoveRequest, undo: Option<MoveRequest>) -> Answer {
+    pub(crate) fn move_to(&self, request: &MoveRequest, undo: Option<&MoveRequest>) -> Answer {
         let answer = self.events.moved(request);
-        self.lock().answered(
-            request,
-            answer.clone(),
-            undo,
-            &self.labels.moved,
-            self.source.as_ref(),
-        );
+        self.with_source(|s| {
+            s.answered(
+                request,
+                answer.clone(),
+                undo.cloned(),
+                &self.labels.moved,
+                self.source.as_ref(),
+            );
+        });
         self.refresh();
         answer
     }

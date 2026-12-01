@@ -75,6 +75,8 @@ pub struct BoardState {
     pub(crate) grab_origin: Option<(Option<String>, usize)>,
     pub(crate) move_menu: bool,
     pub(crate) lane_plan: LanePlan,
+    /// Counts every change taken through the workbench lock (see `BoardBench::with_source`).
+    pub(crate) rev: u64,
 }
 
 impl BoardState {
@@ -129,6 +131,11 @@ impl BoardState {
     /// The source says its data changed since the last load.
     pub fn is_stale(&self, source: &dyn BoardSource) -> bool {
         source.generation() != self.generation
+    }
+
+    /// The number of the data this state was loaded from (what `is_stale` compares with the source's `generation`).
+    pub(crate) fn loaded_generation(&self) -> u64 {
+        self.generation
     }
 
     /// The heads, in order.

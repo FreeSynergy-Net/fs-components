@@ -27,6 +27,7 @@ mod bands;
 mod bench;
 mod bench_click;
 mod bench_foot;
+mod bench_guard;
 mod bench_menu;
 mod board_grid;
 mod card_fit;

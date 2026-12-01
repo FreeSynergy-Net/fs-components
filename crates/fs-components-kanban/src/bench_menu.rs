@@ -5,7 +5,6 @@
 use crate::bench::BoardBench;
 use crate::commands;
 use crate::requests::{ColumnAction, ContextTarget};
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
 impl BoardBench {
     /// The reader asked for a context menu at `at` (window coordinates): the board's lines first, then the program's.
@@ -62,47 +61,34 @@ impl BoardBench {
             self.open(card);
             return true;
         }
-        let action = {
-            let mut state = self.lock();
-            let Some(at) = state.lanes().iter().enumerate().find_map(|(l, lane)| {
+        let Some(action) = self.with_source(|state| {
+            let at = state.lanes().iter().enumerate().find_map(|(l, lane)| {
                 lane.items
                     .iter()
                     .position(|i| i.key == card)
                     .map(|i| (l, i, lane.items.len()))
-            }) else {
-                return false;
-            };
+            })?;
             let column = state.lanes()[at.0].key.clone();
-            let source = Arc::clone(&self.source);
-            match id {
-                commands::UP => state.place(
-                    card,
-                    &column,
-                    at.1.saturating_sub(1),
-                    source.as_ref(),
-                    false,
-                ),
-                commands::DOWN => state.place(
-                    card,
-                    &column,
-                    (at.1 + 1).min(at.2 - 1),
-                    source.as_ref(),
-                    false,
-                ),
-                commands::TOP => state.place(card, &column, 0, source.as_ref(), false),
-                commands::BOTTOM => state.place(card, &column, at.2 - 1, source.as_ref(), false),
-                other => match commands::column_of(other) {
-                    Some(to) => {
-                        let end = state
-                            .lanes()
-                            .iter()
-                            .find(|l| l.key == to)
-                            .map_or(0, |l| l.items.len());
-                        state.place(card, to, end, source.as_ref(), false)
-                    }
-                    None => return false,
-                },
-            }
+            let source = self.source.as_ref();
+            Some(match id {
+                commands::UP => state.place(card, &column, at.1.saturating_sub(1), source, false),
+                commands::DOWN => {
+                    state.place(card, &column, (at.1 + 1).min(at.2 - 1), source, false)
+                }
+                commands::TOP => state.place(card, &column, 0, source, false),
+                commands::BOTTOM => state.place(card, &column, at.2 - 1, source, false),
+                other => {
+                    let to = commands::column_of(other)?;
+                    let end = state
+                        .lanes()
+                        .iter()
+                        .find(|l| l.key == to)
+                        .map_or(0, |l| l.items.len());
+                    state.place(card, to, end, source, false)
+                }
+            })
+        }) else {
+            return false;
         };
         self.perform(action);
         true

@@ -55,7 +55,7 @@ impl BoardBench {
             }
         }
         entry.set_notice(None);
-        self.lock().load(self.source.as_ref());
+        self.with_source(|s| s.load(self.source.as_ref()));
         self.refresh();
     }
 

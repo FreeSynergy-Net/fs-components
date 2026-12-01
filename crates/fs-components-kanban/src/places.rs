@@ -180,14 +180,13 @@ impl BoardBench {
             to.after.as_ref().map(key_of),
             to.before.as_ref().map(key_of),
         );
-        let action = {
-            let mut state = self.lock();
+        let action = self.with_source(|state| {
             let index = state.index_at(&to.column, &key, after.as_deref(), before.as_deref());
             let lanes = (carry.from.lane.clone(), to.lane.clone());
             state.place_in(&key, &to.column, index, lanes, self.source.as_ref(), false)
-        };
+        });
         match action {
-            Action::Move(request, undo) => self.move_to(&request, Some(undo)),
+            Action::Move(request, undo) => self.move_to(&request, Some(&undo)),
             other => {
                 self.perform(other);
                 Answer::Accepted
