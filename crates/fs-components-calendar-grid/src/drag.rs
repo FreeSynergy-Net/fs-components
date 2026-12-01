@@ -87,18 +87,35 @@ pub struct MoveIntent {
     pub key: String,
     /// The new start; the length stays.
     pub new_start: Moment,
-    /// The `timeZone` the value is in, when the host told it.
+    /// The new end: the old end moved by as much (timed: exclusive; all-day: the last day, inclusive).
+    pub new_end: Moment,
+    /// A whole-day item.
+    pub all_day: bool,
+    /// The `timeZone` the values are in, when the host told it.
     pub time_zone: Option<String>,
 }
 
 impl MoveIntent {
-    /// Move `key` to `new_start`.
-    pub fn new(key: impl Into<String>, new_start: Moment, time_zone: Option<String>) -> Self {
+    /// Move `key` to `new_start`, ending at `new_end` (the length is kept by the caller).
+    pub fn new(
+        key: impl Into<String>,
+        new_start: Moment,
+        new_end: Moment,
+        all_day: bool,
+        time_zone: Option<String>,
+    ) -> Self {
         Self {
             key: key.into(),
             new_start,
+            new_end,
+            all_day,
             time_zone,
         }
+    }
+
+    /// `new_end` as a `LocalDateTime`.
+    pub fn new_end_local(&self) -> String {
+        local_date_time(self.new_end)
     }
 
     /// `new_start` as a `LocalDateTime`.
@@ -167,6 +184,8 @@ pub struct Span {
     pub end: Moment,
     /// A whole-day range.
     pub all_day: bool,
+    /// Drawn as whole days (the pointer was over day cells or the all-day row, not over time slots).
+    pub by_day: bool,
 }
 
 /// One rectangle of a [`Span`] on one day: minutes from `from` to `to` (a whole day for an all-day span: `0..1440`).
@@ -201,6 +220,7 @@ impl Span {
                     minute: 0,
                 },
                 all_day: true,
+                by_day: true,
             };
         }
         let to = hi.minute + snap.max(1);
@@ -219,6 +239,16 @@ impl Span {
             start: lo,
             end,
             all_day: false,
+            by_day: false,
+        }
+    }
+
+    /// The last day it touches (a timed range that ends at midnight does not touch the next day).
+    pub fn last_day(&self) -> Day {
+        if self.all_day || self.end.minute > 0 || self.end.day == self.start.day {
+            self.end.day.max(self.start.day)
+        } else {
+            self.end.day.add_days(-1)
         }
     }
 
@@ -300,7 +330,7 @@ pub fn month_cell(
 pub fn month_rows(span: &Span, days: &[Day], cols: usize) -> Vec<(usize, usize, usize)> {
     let mut out: Vec<(usize, usize, usize)> = Vec::new();
     for (i, day) in days.iter().enumerate() {
-        if *day < span.start.day || *day > span.end.day {
+        if *day < span.start.day || *day > span.last_day() {
             continue;
         }
         let (row, col) = (i / cols, i % cols);
@@ -312,17 +342,78 @@ pub fn month_rows(span: &Span, days: &[Day], cols: usize) -> Vec<(usize, usize, 
     out
 }
 
-#[derive(Clone, Copy, Debug)]
+/// The item a move-drag carries: its key and where it lies now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Carried {
+    /// The item (its key in the source).
+    pub key: String,
+    /// Where it starts now.
+    pub start: Moment,
+    /// Where it ends now (timed: exclusive; all-day: the last day).
+    pub end: Moment,
+    /// A whole-day item.
+    pub all_day: bool,
+}
+
+impl Carried {
+    /// The item as it lies after the pointer went from `anchor` to `head`: the same length, moved by the days (and, over time slots,
+    /// the minutes) between the two slots. An all-day item moves by days only.
+    pub fn moved(&self, anchor: Slot, head: Slot) -> (Moment, Moment) {
+        let days = head.day.number() - anchor.day.number();
+        let minutes = match (anchor.minute, head.minute) {
+            (Some(a), Some(h)) if !self.all_day => i64::from(h) - i64::from(a),
+            _ => 0,
+        };
+        let by = days * i64::from(MINUTES_PER_DAY) + minutes;
+        let shift = |m: Moment| {
+            let n = m.day.number() * i64::from(MINUTES_PER_DAY) + i64::from(m.minute) + by;
+            Moment {
+                day: Day::from_number(n.div_euclid(i64::from(MINUTES_PER_DAY))),
+                minute: u16::try_from(n.rem_euclid(i64::from(MINUTES_PER_DAY))).unwrap_or(0),
+            }
+        };
+        (shift(self.start), shift(self.end))
+    }
+}
+
+/// What a drag in progress is for.
+#[derive(Clone, Debug)]
+enum What {
+    Create,
+    Move(Carried),
+}
+
+#[derive(Clone, Debug)]
 struct Active {
     anchor: Slot,
     head: Slot,
     moved: bool,
+    what: What,
 }
 
-/// A create-drag in progress: where it started, where the pointer is now.
+/// What a finished drag meant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// A new item over a range.
+    Create(Span),
+    /// An item to another place (the item moved by at least one slot).
+    Move {
+        /// The item.
+        key: String,
+        /// New start.
+        start: Moment,
+        /// New end.
+        end: Moment,
+        /// A whole-day item.
+        all_day: bool,
+    },
+}
+
+/// A drag in progress: where it started, where the pointer is now, and whether it makes an item or carries one.
 ///
-/// A press without a move is a click: [`Drag::release`] then gives nothing and the click goes its usual way. A drag that moved (and
-/// ended, or was given up with Escape) swallows the click that follows it ([`Drag::take_click_suppression`]).
+/// A press without a move is a click: [`Drag::release`] then gives nothing and the click goes its usual way (an item: activate). A drag
+/// that moved (and ended, or was given up with Escape) swallows the click that follows it ([`Drag::take_click_suppression`]). "Moved" means
+/// the pointer is over another slot than the one it went down on (after Blinc's own drag threshold).
 #[derive(Clone, Debug, Default)]
 pub struct Drag {
     active: Option<Active>,
@@ -330,13 +421,23 @@ pub struct Drag {
 }
 
 impl Drag {
-    /// The pointer went down on `at`.
+    /// The pointer went down on `at`: an item may be made from here.
     pub fn begin(&mut self, at: Slot) {
+        self.start(at, What::Create);
+    }
+
+    /// The pointer went down on the item `item` at `at`: it may be carried to another place.
+    pub fn begin_move(&mut self, item: Carried, at: Slot) {
+        self.start(at, What::Move(item));
+    }
+
+    fn start(&mut self, at: Slot, what: What) {
         self.suppress = false;
         self.active = Some(Active {
             anchor: at,
             head: at,
             moved: false,
+            what,
         });
     }
 
@@ -357,14 +458,33 @@ impl Drag {
         Moved::First
     }
 
-    /// The pointer went up: the range, when the pointer moved at all.
-    pub fn release(&mut self, snap: u16) -> Option<Span> {
+    /// Which gesture is going on, and for a move the key of the item.
+    pub fn gesture(&self) -> Option<(DragKind, Option<&str>)> {
+        self.active.as_ref().map(|a| match &a.what {
+            What::Create => (DragKind::Create, None),
+            What::Move(c) => (DragKind::Move, Some(c.key.as_str())),
+        })
+    }
+
+    /// The pointer went up: what it meant, when the pointer moved at all (a carried item that ended where it began means nothing).
+    pub fn release(&mut self, snap: u16) -> Option<Outcome> {
         let a = self.active.take()?;
         if !a.moved {
             return None;
         }
         self.suppress = true;
-        Some(Span::between(a.anchor, a.head, snap))
+        match &a.what {
+            What::Create => Some(Outcome::Create(Span::between(a.anchor, a.head, snap))),
+            What::Move(c) => {
+                let (start, end) = c.moved(a.anchor, a.head);
+                (start != c.start).then(|| Outcome::Move {
+                    key: c.key.clone(),
+                    start,
+                    end,
+                    all_day: c.all_day,
+                })
+            }
+        }
     }
 
     /// Escape (or a refusal): give the drag up. True when something was given up.
@@ -376,11 +496,21 @@ impl Drag {
         true
     }
 
-    /// The range to draw now (only after the pointer left its first slot).
+    /// The range to draw now (only after the pointer left its first slot): the range being made, or the carried item where it would lie.
     pub fn span(&self, snap: u16) -> Option<Span> {
-        self.active
-            .filter(|a| a.moved)
-            .map(|a| Span::between(a.anchor, a.head, snap))
+        let a = self.active.as_ref().filter(|a| a.moved)?;
+        Some(match &a.what {
+            What::Create => Span::between(a.anchor, a.head, snap),
+            What::Move(c) => {
+                let (start, end) = c.moved(a.anchor, a.head);
+                Span {
+                    start,
+                    end,
+                    all_day: c.all_day,
+                    by_day: c.all_day || a.anchor.minute.is_none() || a.head.minute.is_none(),
+                }
+            }
+        })
     }
 
     /// Is a drag in progress (pressed, moved or not)?
@@ -388,7 +518,7 @@ impl Drag {
         self.active.is_some()
     }
 
-    /// True once after a drag that moved: the click that follows it must not start a quick add.
+    /// True once after a drag that moved: the click that follows it must not start a quick add or activate an item.
     pub fn take_click_suppression(&mut self) -> bool {
         std::mem::take(&mut self.suppress)
     }

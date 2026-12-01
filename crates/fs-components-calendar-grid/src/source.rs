@@ -46,13 +46,13 @@ pub trait GridEvents: Send + Sync {
     fn quick_add(&self, _slot: Slot) {}
     /// The shown range changed through a navigation message; `anchor` is the new day.
     fn navigated(&self, _nav: Nav, _anchor: Day) {}
-    /// May the gesture `kind` be started now? Asked once, when the pointer first leaves the slot it went down on; `Err` = the drag
+    /// May the gesture `kind` be started now (for `Move` on the item `key`)? Asked once, when the pointer first leaves the slot it went down on; `Err` = the drag
     /// does not start, the reason is said ([`GridEvents::drag_refused`]). The default is `unsupported`: a host that has not built the
     /// gesture breaks nothing, and the reader hears why nothing happened.
     ///
     /// # Errors
     /// The reason, in the reader's words (an empty sentence is worded from the catalog by its code).
-    fn may_drag(&self, _kind: DragKind) -> Result<(), Reason> {
+    fn may_drag(&self, _kind: DragKind, _key: Option<&str>) -> Result<(), Reason> {
         Err(drag::unsupported())
     }
     /// The reader let go: this is what the drag meant. The host decides (and may ask the reader first); the grid only reports

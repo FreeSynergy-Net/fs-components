@@ -6,6 +6,7 @@
 use blinc_layout::div::Div;
 use fs_components_fields::Look;
 
+use super::item_drag;
 use super::painter::{CellPainter, Frame};
 use super::parts::{Pieces, at, bar_text, chip, day_number, item_look};
 use crate::layout::Rect;
@@ -68,24 +69,25 @@ impl CellPainter for Bars {
                 let g = grid.clone();
                 let key = it.key.clone();
                 let selected = state.item.as_deref() == Some(it.key.as_str());
+                let bar = chip(
+                    &look,
+                    r,
+                    &item_look(&look, it),
+                    &bar_text(f.days[row * 7 + b.first], it),
+                    selected,
+                )
+                .id(pieces.next(&it.key));
                 root = root.child(
-                    chip(
-                        &look,
-                        r,
-                        &item_look(&look, it),
-                        &bar_text(f.days[row * 7 + b.first], it),
-                        selected,
-                    )
-                    .id(pieces.next(&it.key))
-                    .on_right_click({
-                        let (g, key) = (g.clone(), key.clone());
-                        move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-                    })
-                    .on_click(move |ctx| {
-                        if ctx.mouse_button == 0 {
-                            g.select_item(&key);
-                        }
-                    }),
+                    item_drag::month(bar, grid, &it.key, f.days, (r.x, r.y - f.head), (cw, ch))
+                        .on_right_click({
+                            let (g, key) = (g.clone(), key.clone());
+                            move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                        })
+                        .on_click(move |ctx| {
+                            if ctx.mouse_button == 0 {
+                                g.select_item(&key);
+                            }
+                        }),
                 );
             }
             for (c, n) in hidden.iter().enumerate().filter(|(_, n)| **n > 0) {

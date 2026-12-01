@@ -89,7 +89,13 @@ impl Frame<'_> {
 }
 
 /// The day cell a month drag is over (the cells are 7 wide and 6 high, as the grid lays them out).
-fn day_of(days: &[Day], i: usize, local: (f32, f32), delta: (f32, f32), cell: (f32, f32)) -> Slot {
+pub(super) fn day_of(
+    days: &[Day],
+    i: usize,
+    local: (f32, f32),
+    delta: (f32, f32),
+    cell: (f32, f32),
+) -> Slot {
     Slot {
         day: days[month_cell(i, 7, 6, local, delta, cell).min(days.len() - 1)],
         minute: None,

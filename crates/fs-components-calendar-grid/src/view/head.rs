@@ -6,6 +6,7 @@ use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 use fs_components_words::Width;
 
+use super::item_drag;
 use super::parts::{Pieces, at, bar_text, chip, item_look};
 use super::preview;
 use super::timed::{Geo, LABEL_W};
@@ -120,24 +121,25 @@ pub fn allday(
         };
         let (g, key) = (grid.clone(), it.key.clone());
         let selected = state.item.as_deref() == Some(it.key.as_str());
+        let bar = chip(
+            &look,
+            r,
+            &item_look(&look, it),
+            &bar_text(days[b.first], it),
+            selected,
+        )
+        .id(pieces.next(&it.key));
         row = row.child(
-            chip(
-                &look,
-                r,
-                &item_look(&look, it),
-                &bar_text(days[b.first], it),
-                selected,
-            )
-            .id(pieces.next(&it.key))
-            .on_right_click({
-                let (g, key) = (g.clone(), key.clone());
-                move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-            })
-            .on_click(move |ctx| {
-                if ctx.mouse_button == 0 {
-                    g.select_item(&key);
-                }
-            }),
+            item_drag::all_day(bar, grid, &it.key, days, r.x - LABEL_W, geo.col)
+                .on_right_click({
+                    let (g, key) = (g.clone(), key.clone());
+                    move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+                })
+                .on_click(move |ctx| {
+                    if ctx.mouse_button == 0 {
+                        g.select_item(&key);
+                    }
+                }),
         );
     }
     row.child(preview::allday_layer(grid))

@@ -5,6 +5,7 @@
 use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 
+use super::item_drag;
 use super::parts::{Pieces, at, bar_text, chip, item_look};
 use super::preview::{self, PreviewGeo};
 use super::timed::{Geo, LABEL_W};
@@ -24,7 +25,7 @@ pub fn body(
     items: &[GridItem],
     geo: &Geo,
 ) -> Div {
-    let (look, pal) = (grid.look, grid.look.palette());
+    let pal = grid.look.palette();
     let high = 24.0 * geo.hour;
     remember(grid, days, geo, high);
     let mut root = div().relative().w(geo.width).h(high);
@@ -76,37 +77,7 @@ pub fn body(
                     .id("cal-slot"),
             );
         }
-        for p in lanes(&day_segments(items, *day), 30) {
-            let it = &items[p.segment.index];
-            let w = geo.col / p.lanes as f32;
-            let r = Rect {
-                x: x + p.lane as f32 * w + 1.0,
-                y: y_of(p.segment.start, geo.hour),
-                w: w - 2.0,
-                h: y_of(p.segment.end - p.segment.start, geo.hour).max(geo.bar),
-            };
-            let (g, key) = (grid.clone(), it.key.clone());
-            let selected = state.item.as_deref() == Some(it.key.as_str());
-            root = root.child(
-                chip(
-                    &look,
-                    r,
-                    &item_look(&look, it),
-                    &bar_text(*day, it),
-                    selected,
-                )
-                .id(pieces.next(&it.key))
-                .on_right_click({
-                    let (g, key) = (g.clone(), key.clone());
-                    move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
-                })
-                .on_click(move |ctx| {
-                    if ctx.mouse_button == 0 {
-                        g.select_item(&key);
-                    }
-                }),
-            );
-        }
+        root = day_items(grid, state, (days, i), items, geo, &mut pieces, root);
         if let Some(now) = state.now
             && now.day == *day
         {
@@ -124,6 +95,60 @@ pub fn body(
         }
     }
     root.child(preview::timed_layer(grid))
+}
+
+/// The blocks of the timed items of column `i`, side by side where they overlap; each one is a drag handle and a click target.
+fn day_items(
+    grid: &CalendarGrid,
+    state: &GridState,
+    (days, i): (&[Day], usize),
+    items: &[GridItem],
+    geo: &Geo,
+    pieces: &mut Pieces,
+    mut root: Div,
+) -> Div {
+    let look = grid.look;
+    let (day, x) = (days[i], LABEL_W + i as f32 * geo.col);
+    for p in lanes(&day_segments(items, day), 30) {
+        let it = &items[p.segment.index];
+        let w = geo.col / p.lanes as f32;
+        let r = Rect {
+            x: x + p.lane as f32 * w + 1.0,
+            y: y_of(p.segment.start, geo.hour),
+            w: w - 2.0,
+            h: y_of(p.segment.end - p.segment.start, geo.hour).max(geo.bar),
+        };
+        let (g, key) = (grid.clone(), it.key.clone());
+        let selected = state.item.as_deref() == Some(it.key.as_str());
+        let block = chip(
+            &look,
+            r,
+            &item_look(&look, it),
+            &bar_text(day, it),
+            selected,
+        )
+        .id(pieces.next(&it.key));
+        root = root.child(
+            item_drag::timed(
+                block,
+                grid,
+                &it.key,
+                days,
+                (r.x - LABEL_W, r.y),
+                (geo.col, geo.hour, state.slot_minutes),
+            )
+            .on_right_click({
+                let (g, key) = (g.clone(), key.clone());
+                move |ctx| g.item_menu(&key, (ctx.mouse_x, ctx.mouse_y))
+            })
+            .on_click(move |ctx| {
+                if ctx.mouse_button == 0 {
+                    g.select_item(&key);
+                }
+            }),
+        );
+    }
+    root
 }
 
 /// Keep the measures of this build for the preview layer.
