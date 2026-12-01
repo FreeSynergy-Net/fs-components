@@ -21,6 +21,10 @@ pub struct Labels {
     pub filter_unsupported: String,
     /// The hint of the field of `suggest`.
     pub suggest: String,
+    /// The trigger while the source is read and there is no option yet.
+    pub loading: String,
+    /// The neutral reason when the source could not be read and gave none.
+    pub failed: String,
 }
 
 /// The two language files; `fs_components_mf2::check_pairs(TEXTS)` must be empty (a test asserts it).
@@ -47,6 +51,8 @@ impl Labels {
             none: t.plain("select-none"),
             filter_unsupported: t.plain("select-filter-unsupported"),
             suggest: t.plain("select-suggest"),
+            loading: t.plain("select-loading"),
+            failed: t.plain("select-failed"),
         }
     }
 }

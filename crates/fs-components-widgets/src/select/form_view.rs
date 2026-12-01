@@ -14,9 +14,10 @@ use blinc_layout::div::{Div, div};
 use fs_components_core::form_read::FormInput;
 use fs_components_core::form_view::prelude::*;
 use fs_components_core::page_scope::{NoScope, PageScope};
+use fs_components_core::states::Load;
 
 use super::form_create::{can_create, entries_of, open};
-use super::{Labels, Props, Select};
+use super::{Labels, Props, Select, Wait};
 
 /// The widget this view is (`widget` of the block `select`).
 pub const WIDGET: &str = "Select";
@@ -78,6 +79,7 @@ impl Held {
         let offers = can_create(ctx);
         let mut select = Select::new(name, &labels, entries_of(input), props)
             .id("select")
+            .waiting(wait_of(input))
             .scope(Arc::clone(scope));
         if offers {
             let (ctx, scope) = (ctx.clone(), Arc::clone(scope));
@@ -114,16 +116,43 @@ impl BlincMounted for MountedSelect {
 }
 
 impl Mounted for MountedSelect {
-    /// New rows: the options change; the choice stays where it is still an option. When the host now allows or forbids `create`, the
-    /// select is made again (the offer is part of how it is built).
+    /// New rows: the options change; the choice stays where it is still an option. While the source is read (or failed) the options
+    /// and the choice stay and the scope is not touched. When the host now allows or forbids `create`, the select is made again (the
+    /// offer is part of how it is built). The held lock is never kept while the scope or a listener is called: a listener may read
+    /// the source again.
     fn refresh(&self, input: FormInput) {
-        let mut held = self.held();
-        if can_create(&held.ctx) == held.offers_create {
-            held.select.set_entries(entries_of(&input));
+        let (select, ctx, scope, same) = {
+            let held = self.held();
+            let same = can_create(&held.ctx) == held.offers_create;
+            (
+                held.select.clone(),
+                held.ctx.clone(),
+                Arc::clone(&held.scope),
+                same,
+            )
+        };
+        if same {
+            match wait_of(&input) {
+                Wait::Ready => select.set_entries(entries_of(&input)),
+                wait => select.set_wait(wait),
+            }
         } else {
-            let (select, offers) = Held::make(&input, &held.ctx, &held.scope);
-            held.select = select;
-            held.offers_create = offers;
+            let (select, offers) = Held::make(&input, &ctx, &scope);
+            let old = {
+                let mut held = self.held();
+                held.offers_create = offers;
+                std::mem::replace(&mut held.select, select)
+            };
+            drop(old); // signs the old select off from the scope, outside the lock
         }
+    }
+}
+
+/// `input.load` as the select knows it: only Loading and Failed hold the choice; Empty, Partial and Ready are answers.
+fn wait_of(input: &FormInput) -> Wait {
+    match &input.load {
+        Load::Loading => Wait::Loading,
+        Load::Failed(why) => Wait::Failed(why.clone()),
+        _ => Wait::Ready,
     }
 }

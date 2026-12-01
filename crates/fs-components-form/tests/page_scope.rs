@@ -11,7 +11,7 @@ fn no_scope_never_chooses_and_never_tells() {
     let scope = NoScope;
     let told = Arc::new(Mutex::new(0));
     let t = Arc::clone(&told);
-    scope.listen(Arc::new(move |_, _| *t.lock().unwrap() += 1));
+    let _keep = scope.listen(Arc::new(move |_, _| *t.lock().unwrap() += 1));
     scope.choose("boards", Some("urn:b1"));
     assert_eq!(scope.chosen("boards"), None);
     assert_eq!(*told.lock().unwrap(), 0);
@@ -34,7 +34,7 @@ fn listeners_hear_each_change_once_and_clones_share() {
     let scope = MemoryScope::default();
     let heard: Arc<Mutex<Heard>> = Arc::default();
     let h = Arc::clone(&heard);
-    scope.listen(Arc::new(move |s, v| {
+    let _keep = scope.listen(Arc::new(move |s, v| {
         h.lock().unwrap().push((s.to_owned(), v.map(str::to_owned)));
     }));
     let other = scope.clone();
@@ -48,4 +48,22 @@ fn listeners_hear_each_change_once_and_clones_share() {
             ("boards".to_owned(), None)
         ]
     );
+}
+
+#[test]
+fn a_dropped_subscription_hears_nothing_more_and_a_listener_may_call_the_scope() {
+    let scope = MemoryScope::default();
+    let told = Arc::new(Mutex::new(0));
+    let (t, again) = (Arc::clone(&told), scope.clone());
+    let guard = scope.listen(Arc::new(move |s, _| {
+        *t.lock().unwrap() += 1;
+        // the listener reads and even chooses inside the call: no lock is held
+        let _ = again.chosen(s);
+        again.choose("other", Some("urn:o"));
+    }));
+    scope.choose("boards", Some("urn:b1"));
+    assert_eq!(*told.lock().unwrap(), 2); // "boards", then its own "other"
+    drop(guard);
+    scope.choose("boards", Some("urn:b2"));
+    assert_eq!(*told.lock().unwrap(), 2);
 }

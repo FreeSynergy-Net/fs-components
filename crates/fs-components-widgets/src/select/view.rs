@@ -7,11 +7,11 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blinc_layout::div::div;
-use fs_components_core::page_scope::{NoScope, PageScope};
+use fs_components_core::page_scope::{NoScope, PageScope, Subscription};
 
 use super::inner::{Act, Inner, Plain};
 use super::labels::Labels;
-use super::model::{Entry, Props, State};
+use super::model::{Entry, Props, State, Wait};
 use crate::Element;
 use crate::live::Live;
 use crate::tooltip::Tooltip;
@@ -31,6 +31,9 @@ pub struct Select {
     live: Live,
     on_change: Option<OnChange>,
     on_create: Option<OnCreate>,
+    /// Signs this select off from the scope when the last clone is gone (the listener holds only a weak reference).
+    #[allow(dead_code, reason = "held for its Drop: it signs the listener off")]
+    hearing: Option<Arc<Subscription>>,
 }
 
 impl Select {
@@ -47,6 +50,7 @@ impl Select {
             live: Live::new(),
             on_change: None,
             on_create: None,
+            hearing: None,
         }
     }
 
@@ -61,12 +65,18 @@ impl Select {
     /// option that is chosen only because it is the only one is written to it. The scope's listener keeps this select in step.
     #[must_use]
     pub fn scope(mut self, scope: Arc<dyn PageScope>) -> Self {
-        let (name, mine) = (self.scope_name.clone(), self.clone());
-        scope.listen(Arc::new(move |changed, iri| {
-            if changed == name {
-                mine.follow(iri);
+        let (name, state, live) = (
+            self.scope_name.clone(),
+            Arc::downgrade(&self.state),
+            self.live,
+        );
+        self.hearing = Some(Arc::new(scope.listen(Arc::new(move |changed, iri| {
+            if changed == name
+                && let Some(state) = state.upgrade()
+            {
+                follow(&state, live, iri);
             }
-        }));
+        }))));
         self.scope = scope;
         match self.scope.chosen(&self.scope_name) {
             Some(iri) if !self.slot().props().multiple => {
@@ -128,7 +138,11 @@ impl Select {
 
     /// New options after the source changed (for instance a record was created: it is chosen with [`Self::choose`]).
     pub fn set_entries(&self, entries: Vec<Entry>) {
-        self.slot().set_entries(entries);
+        {
+            let mut s = self.slot();
+            s.set_wait(Wait::Ready);
+            s.set_entries(entries);
+        }
         self.report();
         self.live.refresh_now();
     }
@@ -142,21 +156,18 @@ impl Select {
         done
     }
 
-    fn follow(&self, iri: Option<&str>) {
-        let done = {
-            let mut s = self.slot();
-            if s.props().multiple {
-                false
-            } else {
-                match iri {
-                    Some(iri) => s.choose(iri),
-                    None => s.clear(),
-                }
-            }
-        };
-        if done {
-            self.live.refresh_now();
-        }
+    /// How far the reading of the source is (`input.load`). While it is on its way or failed, the options and the choice stay as
+    /// they are and the scope is not told; with no option yet nothing is offered to create. Ready again: [`Self::set_entries`].
+    pub fn set_wait(&self, wait: Wait) {
+        self.slot().set_wait(wait);
+        self.live.refresh_now();
+    }
+
+    /// Like [`Self::set_wait`], for a select that is built waiting.
+    #[must_use]
+    pub fn waiting(self, wait: Wait) -> Self {
+        self.slot().set_wait(wait);
+        self
     }
 
     fn report(&self) {
@@ -232,5 +243,23 @@ impl Select {
     pub fn build(&self) -> impl Element + use<> {
         let me = self.clone();
         self.live.region("select", move || me.control())
+    }
+}
+
+/// The scope changed from outside: take the choice over (not with `multiple`), draw again when it changed.
+fn follow(state: &Mutex<State>, live: Live, iri: Option<&str>) {
+    let done = {
+        let mut s = state.lock().unwrap_or_else(PoisonError::into_inner);
+        if s.props().multiple {
+            false
+        } else {
+            match iri {
+                Some(iri) => s.choose(iri),
+                None => s.clear(),
+            }
+        }
+    };
+    if done {
+        live.refresh_now();
     }
 }

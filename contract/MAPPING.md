@@ -4,7 +4,7 @@ Generated from `contract/mapping/*.toml` by `contract/render`. Do not edit. Stat
 
 | Origin | mapped | provisional | remove |
 |---|---|---|---|
-| here | 604 | 311 | 51 |
+| here | 604 | 311 | 62 |
 | coming | 0 | 0 | 0 |
 | external | 0 | 45 | 45 |
 
@@ -716,6 +716,17 @@ Test-only names (outside the contract): 58. Exceptions: 22.
 | `fs-seg-off` | `segmented.segment:disabled` | general | mapped |
 | `fs-seg-on` | `segmented.segment:selected` | general | mapped |
 | `fs-seg-disabled` | `segmented:disabled` | general | mapped |
+| `fs-select-icon` | `select.icon` | general | remove |
+| `fs-select-label` | `select.label` | general | remove |
+| `fs-select-mark` | `select.mark` | general | remove |
+| `fs-select-option` | `select.option` | general | remove |
+| `fs-select` | `select.root` | general | remove |
+| `fs-select-field` | `select.trigger` | general | remove |
+| `fs-select-trigger` | `select.trigger` | general | remove |
+| `fs-select-none` | `select.value` | general | remove |
+| `fs-select-value` | `select.value` | general | remove |
+| `fs-select-empty` | `select:empty` | general | remove |
+| `fs-select-unsupported` | `select:unsupported` | general | remove |
 | `fs-rd-side-body` | `sidebar.body` | general | mapped |
 | `fs-plan-side-count` | `sidebar.count` | general | provisional |
 | `fs-wk-b-head` | `sidebar.head` | general | provisional |

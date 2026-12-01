@@ -18,6 +18,6 @@ mod styles;
 mod view;
 
 pub use labels::{Labels, TEXTS};
-pub use model::{Entry, Mode, Props, State};
+pub use model::{Entry, Mode, Props, State, Wait};
 pub use styles::STYLES;
 pub use view::Select;

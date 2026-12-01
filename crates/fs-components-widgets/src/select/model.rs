@@ -57,9 +57,23 @@ impl Props {
     }
 }
 
+/// How far the reading of the source is (`input.load`): while it is not ready there is no word about "no record yet".
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Wait {
+    /// The source answered (also with nothing).
+    #[default]
+    Ready,
+    /// On its way.
+    Loading,
+    /// Could not be read; the reason in the person's words (empty: the neutral word).
+    Failed(String),
+}
+
 /// What the control draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
+    /// No option yet and the source is loading or failed: no offer to create, the reason instead.
+    Waiting,
     /// No option: the offer to create, or the reason there is none.
     Empty,
     /// One choice from a list (a dropdown).
@@ -77,6 +91,7 @@ pub struct State {
     chosen: Vec<String>,
     props: Props,
     typed: String,
+    wait: Wait,
 }
 
 impl State {
@@ -87,6 +102,7 @@ impl State {
             chosen: Vec::new(),
             props,
             typed: String::new(),
+            wait: Wait::Ready,
         };
         me.settle();
         me
@@ -113,7 +129,9 @@ impl State {
 
     /// What the control draws. `multiple` wins over `suggest`: a typed name is one value.
     pub fn mode(&self) -> Mode {
-        if self.entries.is_empty() {
+        if self.entries.is_empty() && self.wait != Wait::Ready {
+            Mode::Waiting
+        } else if self.entries.is_empty() {
             Mode::Empty
         } else if self.props.multiple {
             Mode::Multiple
@@ -122,6 +140,16 @@ impl State {
         } else {
             Mode::Single
         }
+    }
+
+    /// How far the reading of the source is.
+    pub fn wait(&self) -> &Wait {
+        &self.wait
+    }
+
+    /// Tell how far the reading is. Options and choice stay as they are (a list being read again keeps what the person sees).
+    pub fn set_wait(&mut self, wait: Wait) {
+        self.wait = wait;
     }
 
     /// True when the person asked for `filter` and there is something to filter: the state `unsupported`.

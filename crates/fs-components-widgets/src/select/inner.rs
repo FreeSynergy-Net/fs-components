@@ -13,7 +13,7 @@ use blinc_layout::widgets::text_input::{SharedTextInputData, text_input};
 use fs_components_primitives::FieldData;
 
 use super::labels::Labels;
-use super::model::{Mode, State};
+use super::model::{Mode, State, Wait};
 use crate::disabled::{Disabled, Labels as DisabledLabels, Why};
 use crate::dropdown::dropdown;
 
@@ -78,6 +78,31 @@ fn button(id: String, label: &str, class: &'static str, press: Arc<dyn Fn() + Se
 }
 
 impl Plain {
+    /// The source is read or failed and there is no option: nothing to create, the reason (or the word "loading") instead.
+    fn waiting(id: &str, state: &State, labels: &Labels) -> Div {
+        let (words, busy) = match state.wait() {
+            Wait::Failed(why) if why.is_empty() => (labels.failed.clone(), false),
+            Wait::Failed(why) => (why.clone(), false),
+            Wait::Loading | Wait::Ready => (labels.loading.clone(), true),
+        };
+        let trigger = div()
+            .id(format!("{id}-trigger"))
+            .class("fs-select-trigger")
+            .attr("role", "combobox")
+            .attr("data-wait", if busy { "busy" } else { "failed" })
+            .child(text(words.clone()).class("fs-select-none"));
+        Disabled::new(
+            &format!("{id}-trigger"),
+            Why::Now(words),
+            &DisabledLabels::default(),
+        )
+        .wrap(if busy {
+            trigger.attr("aria-busy", "true")
+        } else {
+            trigger
+        })
+    }
+
     fn single(id: &str, state: &State, labels: &Labels, act: &Act) -> Div {
         let shown = state
             .chosen_one()
@@ -165,6 +190,7 @@ impl Plain {
 impl Inner for Plain {
     fn draw(&self, id: &str, state: &State, labels: &Labels, act: &Act) -> Div {
         match state.mode() {
+            Mode::Waiting => Self::waiting(id, state, labels),
             Mode::Empty => match &act.create {
                 Some(create) => button(
                     format!("{id}-trigger"),
