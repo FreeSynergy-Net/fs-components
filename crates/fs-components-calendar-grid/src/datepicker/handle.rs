@@ -103,7 +103,7 @@ impl DatePicker {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The chosen date in the reader's language (`Dienstag, 10. November, 2026`); empty when none.
+    /// The chosen date in the reader's language (`Dienstag, 10. November 2026`); empty when none.
     pub fn shown(&self) -> String {
         self.value()
             .map_or_else(String::new, |d| shown(self.dates.as_ref(), &self.words, d))
