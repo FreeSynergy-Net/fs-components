@@ -178,3 +178,21 @@ fn the_head_of_the_month_says_the_month_in_the_language() {
         assert!(head.iter().any(|t| t == name), "{tag}: {head:?}");
     }
 }
+
+#[test]
+fn the_keyboard_goes_to_the_month_on_opening_and_to_the_field_after_a_choice() {
+    let _g = serial();
+    let log: Log = Log::default();
+    let asked = Arc::clone(&log);
+    let p = picker(Some(d(2026, 11, 10)), &Log::default()).focus_to(Arc::new(move |id: &str| {
+        asked.lock().unwrap().push(id.to_owned());
+    }));
+    p.open();
+    assert_eq!(heard(&log), ["cal-root"]);
+    p.month().select_slot(Slot {
+        day: d(2026, 12, 3),
+        minute: None,
+    });
+    // closing asks for the trigger, the choice then for the first part of the field
+    assert_eq!(heard(&log), ["cal-root", "dp-trigger", "dp-date-year"]);
+}

@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use blinc_layout::div::{Div, div};
 use fs_components_fields::{FieldInput, Kind, Look, Say};
+use fs_components_widgets::focus::FocusTo;
 use fs_components_widgets::live::Live;
 use fs_components_widgets::popover::{Labels, Popover};
 use fs_components_widgets::{Glyph, Tone, icon_stroked};
@@ -53,8 +54,15 @@ impl DatePicker {
         sink: Option<Arc<dyn DateSink>>,
     ) -> Self {
         let words = Arc::new(Chain::new(Arc::clone(&say), locale));
-        let popover =
-            Popover::new(&Labels::for_locale(locale), &words.say("datepicker-open")).id(id);
+        let focus: Arc<OnceLock<FocusTo>> = Arc::new(OnceLock::new());
+        let back = Arc::clone(&focus);
+        let popover = Popover::new(&Labels::for_locale(locale), &words.say("datepicker-open"))
+            .id(id)
+            .focus_to(move |to| {
+                if let Some(host) = back.get() {
+                    host(to);
+                }
+            });
         let core = Arc::new(Core {
             value: Mutex::new(value),
             sink,
@@ -62,6 +70,8 @@ impl DatePicker {
             popover,
             grid: OnceLock::new(),
             input: Mutex::new(None),
+            focus,
+            field_id: format!("{id}-date-year"),
         });
         let fallback = today.or(value).unwrap_or_else(|| Day::from_number(0));
         let grid = CalendarGrid::new(
@@ -97,6 +107,20 @@ impl DatePicker {
     pub fn shown(&self) -> String {
         self.value()
             .map_or_else(String::new, |d| shown(self.dates.as_ref(), &self.words, d))
+    }
+
+    /// How the host gives the keyboard to an element by id (a widget cannot move it itself, see `FocusTo`). With it: [`DatePicker::open`] puts
+    /// the keyboard on the small month, closing gives it back to the trigger, a choice puts it on the field. Without it nothing is asked.
+    #[must_use]
+    pub fn focus_to(self, host: FocusTo) -> Self {
+        let _ = self.core.focus.set(host);
+        self
+    }
+
+    /// Open the popover and ask the host for the keyboard in the small month (`cal-root`), so the arrows work at once.
+    pub fn open(&self) {
+        self.core.popover.open();
+        self.core.ask("cal-root");
     }
 
     /// The popover (open, close, ask whether it is open).
@@ -136,6 +160,7 @@ impl DatePicker {
                 .items_center()
                 .justify_center()
                 .attr("role", "button")
+                .attr("tabindex", "0")
                 .attr("aria-label", popover.words.say("datepicker-open"))
                 .child(icon_stroked(Glyph::Calendar, 16.0, Tone::Normal, None))
         };
