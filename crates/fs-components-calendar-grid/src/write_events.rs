@@ -17,7 +17,9 @@ use fs_components_core::form_write::{FormWrite, GESTURE_UNBOUND, Gesture};
 use fs_components_core::overlays::Overlays;
 
 use crate::GridEvents;
-use crate::drag::{CreateIntent, DragIntent, DragKind, MoveIntent, local_date_time, unsupported};
+use crate::drag::{
+    CreateIntent, DragIntent, DragKind, MoveIntent, ResizeIntent, local_date_time, unsupported,
+};
 use crate::model::Slot;
 use crate::view::parts::item_id;
 
@@ -64,6 +66,15 @@ pub fn drop_args(m: &MoveIntent) -> Vec<WriteArg> {
         arg("start", m.new_start_local()),
         arg("end", m.new_end_local()),
     ]
+}
+
+/// The arguments of the slot `drop` for an item that ends elsewhere: `start` (unchanged) and the new `end`.
+pub fn resize_args(r: &ResizeIntent) -> Vec<WriteArg> {
+    let arg = |name: &str, value: String| WriteArg {
+        name: name.to_owned(),
+        value: WriteValue::Time(value),
+    };
+    vec![arg("start", r.start_local()), arg("end", r.new_end_local())]
 }
 
 /// A refusal of the port as a reason in the reader's words; a gesture no action binds is `unsupported`.
@@ -151,10 +162,9 @@ impl GridEvents for WriteEvents {
     fn may_drag(&self, kind: DragKind, key: Option<&str>) -> Result<(), Reason> {
         let gesture = match kind {
             DragKind::Create => Gesture::new(QUICK_ADD),
-            DragKind::Move => Gesture::new(DROP),
-            DragKind::Resize => return Err(unsupported()),
+            DragKind::Move | DragKind::Resize => Gesture::new(DROP),
         };
-        let record = if kind == DragKind::Move { key } else { None };
+        let record = if kind == DragKind::Create { None } else { key };
         self.write
             .may_fire(gesture, record)
             .map_err(|r| refused(&*self.say, &r))
@@ -176,7 +186,15 @@ impl GridEvents for WriteEvents {
                     Err(r) => Answer::Refused(refused(&*self.say, &r)),
                 }
             }
-            _ => Answer::Refused(unsupported()),
+            DragIntent::Resize(r) => {
+                match self
+                    .write
+                    .fire(Gesture::new(DROP), Some(&r.key), &resize_args(r))
+                {
+                    Ok(_) => Answer::Accepted,
+                    Err(e) => Answer::Refused(refused(&*self.say, &e)),
+                }
+            }
         }
     }
 

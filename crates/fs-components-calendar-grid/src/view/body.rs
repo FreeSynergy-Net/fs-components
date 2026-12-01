@@ -120,6 +120,7 @@ fn day_items(
         };
         let (g, key) = (grid.clone(), it.key.clone());
         let selected = state.item.as_deref() == Some(it.key.as_str());
+        let id = pieces.next(&it.key);
         let block = chip(
             &look,
             r,
@@ -127,7 +128,9 @@ fn day_items(
             &bar_text(day, it),
             selected,
         )
-        .id(pieces.next(&it.key));
+        .id(id.clone());
+        let measures = (geo.col, geo.hour, state.slot_minutes);
+        let strip = item_drag::grip(true, r, format!("{id}-grip"), grid, &it.key);
         root = root.child(
             item_drag::timed(
                 block,
@@ -147,6 +150,12 @@ fn day_items(
                 }
             }),
         );
+        if let Some(strip) = strip {
+            let base = (r.x - LABEL_W, r.y);
+            root = root.child(item_drag::timed_grip(
+                strip, grid, &it.key, days, base, r.h, measures,
+            ));
+        }
     }
     root
 }

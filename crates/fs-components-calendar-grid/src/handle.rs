@@ -15,7 +15,9 @@ use fs_components_widgets::Key;
 use fs_components_widgets::live::Live;
 use fs_components_words::{DateNames, Locale};
 
-use crate::drag::{Carried, CreateIntent, Drag, DragIntent, MoveIntent, Moved, Outcome};
+use crate::drag::{
+    Carried, CreateIntent, Drag, DragIntent, MoveIntent, Moved, Outcome, ResizeIntent,
+};
 use crate::model::{Mode, Nav, Slot};
 use crate::source::{GridEvents, GridSource, NoEvents};
 use crate::state::{GridState, KeyOutcome};
@@ -288,6 +290,12 @@ impl CalendarGrid {
                 end,
                 all_day,
             } => DragIntent::Move(MoveIntent::new(key, start, end, all_day, zone)),
+            Outcome::Resize {
+                key,
+                start,
+                end,
+                all_day,
+            } => DragIntent::Resize(ResizeIntent::new(key, start, end, all_day, zone)),
         };
         match self.events.drag(&intent) {
             Answer::Accepted => self.live.refresh(),
@@ -302,6 +310,15 @@ impl CalendarGrid {
     /// The pointer went down on the item `key` at `at` (a time slot, an all-day cell or a day cell): a drag that carries it to another
     /// place may start. A press without a move stays a click (activate). An item the source no longer has starts nothing.
     pub fn drag_begin_item(&self, key: &str, at: Slot) {
+        self.begin_item(key, at, Drag::begin_move);
+    }
+
+    /// The pointer went down on the grip at the end of the item `key` at `at`: a drag that moves its end may start (same rules).
+    pub fn drag_begin_grip(&self, key: &str, at: Slot) {
+        self.begin_item(key, at, Drag::begin_resize);
+    }
+
+    fn begin_item(&self, key: &str, at: Slot, begin: fn(&mut Drag, Carried, Slot)) {
         let state = self.snapshot();
         if state.is_mini() {
             return;
@@ -322,7 +339,7 @@ impl CalendarGrid {
                 end: i.end,
                 all_day: i.all_day,
             };
-            self.drag_lock().begin_move(carried, at);
+            begin(&mut self.drag_lock(), carried, at);
         }
     }
 

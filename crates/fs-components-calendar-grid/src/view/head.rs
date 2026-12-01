@@ -121,6 +121,7 @@ pub fn allday(
         };
         let (g, key) = (grid.clone(), it.key.clone());
         let selected = state.item.as_deref() == Some(it.key.as_str());
+        let id = pieces.next(&it.key);
         let bar = chip(
             &look,
             r,
@@ -128,7 +129,10 @@ pub fn allday(
             &bar_text(days[b.first], it),
             selected,
         )
-        .id(pieces.next(&it.key));
+        .id(id.clone());
+        let strip = (!b.cut_right)
+            .then(|| item_drag::grip(false, r, format!("{id}-grip"), grid, &it.key))
+            .flatten();
         row = row.child(
             item_drag::all_day(bar, grid, &it.key, days, r.x - LABEL_W, geo.col)
                 .on_right_click({
@@ -141,6 +145,12 @@ pub fn allday(
                     }
                 }),
         );
+        if let Some(strip) = strip {
+            let base_x = r.x + r.w - item_drag::GRIP - LABEL_W;
+            row = row.child(item_drag::all_day_grip(
+                strip, grid, &it.key, days, base_x, geo.col,
+            ));
+        }
     }
     row.child(preview::allday_layer(grid))
 }
