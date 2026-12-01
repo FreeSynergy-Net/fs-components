@@ -92,8 +92,10 @@ pub mod trigger {
     pub const DROP: &str = "drop";
     /// A new entry right here (column foot, empty calendar cell).
     pub const QUICK_ADD: &str = "quick-add";
+    /// A new record from a choice list (the offer "New ..." of a `select`, also when it is empty).
+    pub const CREATE: &str = "create";
     /// Every trigger word, each once, in kebab case.
-    pub const ALL: [&str; 4] = [ACTIVATE, MENU, DROP, QUICK_ADD];
+    pub const ALL: [&str; 5] = [ACTIVATE, MENU, DROP, QUICK_ADD, CREATE];
 }
 
 /// What the reader did: the trigger word and, at the slot `menu`, the entry of the context menu. A parameter object, so the entry

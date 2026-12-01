@@ -128,7 +128,8 @@ fn the_trigger_list_is_each_word_once_in_kebab_case() {
             trigger::ACTIVATE,
             trigger::MENU,
             trigger::DROP,
-            trigger::QUICK_ADD
+            trigger::QUICK_ADD,
+            trigger::CREATE
         ]
     );
     let mut sorted = trigger::ALL.to_vec();

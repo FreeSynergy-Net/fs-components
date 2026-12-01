@@ -2,9 +2,9 @@
 
 Generated from `contract/blocks/*.toml` by `contract/render`. Do not edit.
 
-Contract version: **0.7.0**
+Contract version: **0.8.0**
 
-## General blocks (66)
+## General blocks (68)
 
 | Block | Name from | Parts | States | Variants | Summary |
 |---|---|---|---|---|---|
@@ -24,6 +24,7 @@ Contract version: **0.7.0**
 | `chip` | own name | `root`, `item`, `label`, `remove` | `current`, `hover`, `focus` | none | A row of small removable labels; Delete or Backspace removes the one under the cursor. |
 | `choice-dialog` | own name | `root`, `list`, `option`, `mark`, `dot`, `label`, `hint` | `default`, `selected`, `hover`, `focus`, `disabled` | none | A dialog that offers a few options, one is picked (arrows, pointer), with a button to take it and one to leave. |
 | `code-editor` | own name | `root`, `gutter`, `line-number`, `fold`, `text`, `active-line`, `selection`, `caret`, `guide`, `diagnostic`, `find`, `minimap`, `minimap-slider`, `bar`, `preview`, `language` | `default`, `focus`, `readonly`, `editing`, `busy`, `invalid`, `disabled` | `plain`, `split` | Source text (Markdown, TOML, code) with line numbers, colours by language, an overview map and an optional live preview. |
+| `command-dialog` | own name | `root`, `body`, `group`, `group-title`, `field`, `label`, `hint`, `value`, `problem`, `fixed`, `person` | `default`, `focus`, `invalid`, `required`, `locked`, `hidden`, `danger`, `busy` | `fields`, `confirm` | The dialog of a command: its parameters as fields in groups, Save and Cancel; or, without fields, a confirmation (danger for delete). A parameter may be `context-bound`: its value comes from the context "active" (e.g. the active calendar or board), is prefilled and hidden (state `hidden`, the value is still sent); the host gives it through `PageScope`. |
 | `confirm-bar` | own name | `root`, `text`, `confirm`, `cancel` | `default`, `busy` | none | The bar that asks once more (really delete?) with the confirming button. |
 | `confirm-dialog` | own name | `root`, `text` | `default`, `danger`, `busy` | none | A dialog that asks once before something cannot be taken back: a text, Cancel and the confirming button. |
 | `context-menu` | own name | `root`, `item`, `submenu` | `default`, `hover`, `focus`, `disabled`, `unsupported`, `open` | none | The menu that opens at the pointer or at the selection for what is selected; role menu, lines are menu items. |
@@ -54,6 +55,7 @@ Contract version: **0.7.0**
 | `searchbox` | aria `searchbox` | `root`, `input`, `icon`, `clear` | `focus`, `busy`, `disabled` | none | A text box that filters or finds; the one search field of every program. |
 | `section` | own name | `root`, `head`, `title`, `body`, `actions`, `footer` | `expanded`, `collapsed` | none | A titled group inside a page (title, content, actions at the end). |
 | `segmented` | own name | `root`, `segment`, `label` | `default`, `selected`, `hover`, `focus`, `disabled` | none | A few exclusive choices in one joined row; exactly one is chosen. |
+| `select` | open-ui `select` | `root`, `trigger`, `value`, `icon`, `input`, `listbox`, `option`, `label`, `mark`, `tag`, `create` | `default`, `hover`, `focus`, `open`, `selected`, `current`, `disabled`, `unsupported`, `busy`, `empty` | `dropdown`, `combobox`, `multiple` | A button that shows the chosen record of a source and opens the list of all of them; the choice is the scope of the page. With none: an offer to create one. Variants by the kind of the source (Forms chooses): a small FIXED list is `dropdown` (select-only); a variable source of records is `combobox` (editable: filter and autocomplete, APG combobox with listbox popup); `multiple` is the combobox with several choices (tags). |
 | `sidebar` | own name | `root`, `inner`, `body`, `head`, `heading`, `section`, `item`, `count`, `title` | `expanded`, `collapsed`, `selected`, `hover`, `disabled` | none | The strip beside the main area: headings, items to go to, a tree or a list. |
 | `skeleton` | open-ui `skeleton` | `root`, `row`, `bar` | `busy` | `line`, `block`, `circle` | Grey bars in the shape of what is coming, shown while it loads; the block is busy. |
 | `slider` | open-ui `slider` | `root`, `track`, `rail`, `fill`, `thumb`, `keys`, `value` | `hover`, `focus`, `active` | none | One value on a scale, set with the keys or the pointer; the thumb is the slider (value, minimum, maximum, words). |

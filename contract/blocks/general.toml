@@ -479,3 +479,20 @@ summary = "A list of items to tick off, with a line to add one; Delete removes, 
 summary_de = "Eine Liste von Einträgen zum Abhaken mit einer Zeile zum Hinzufügen; Entf entfernt, Alt+Hoch und Alt+Runter setzen einen Eintrag um."
 parts = ["root", "item", "box", "text", "remove", "input"]
 states = ["done", "current", "hover", "focus"]
+
+[block.select]
+accepts = [
+  { slot = "options", kind = "records", required = true },
+  { slot = "option-label", kind = "value", basic = ["text"], role = "compact", within = "options", required = true },
+  { slot = "create", kind = "command" },
+]
+forms = ["rows@^1.0.0"]
+naming = "open-ui"
+ref = "select"
+scope = "general"
+widget = "Select"
+summary = "A button that shows the chosen record of a source and opens the list of all of them; the choice is the scope of the page. With none: an offer to create one. Variants by the kind of the source (Forms chooses): a small FIXED list is `dropdown` (select-only); a variable source of records is `combobox` (editable: filter and autocomplete, APG combobox with listbox popup); `multiple` is the combobox with several choices (tags)."
+summary_de = "Ein Knopf, der den gewählten Datensatz einer Quelle zeigt und die Liste aller öffnet; die Wahl ist der Scope der Seite. Ohne Einträge: Angebot, einen anzulegen. Varianten nach Art der Quelle (Forms wählt): eine kleine FESTE Liste ist `dropdown` (nur wählen); eine veränderliche Quelle von Datensätzen ist `combobox` (editierbar: Filter und Autovervollständigung, APG combobox mit Listbox); `multiple` ist die combobox mit Mehrfachauswahl (Tags)."
+parts = ["root", "trigger", "value", "icon", "input", "listbox", "option", "label", "mark", "tag", "create"]
+states = ["default", "hover", "focus", "open", "selected", "current", "disabled", "unsupported", "busy", "empty"]
+variants = ["dropdown", "combobox", "multiple"]

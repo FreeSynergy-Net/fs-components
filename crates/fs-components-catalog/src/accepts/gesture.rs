@@ -6,7 +6,7 @@
 use super::slot::{Slot, SlotKind};
 
 /// The trigger words: the names a command slot of a block may have (and the second half of `<part>-<word>`).
-pub const TRIGGERS: [&str; 4] = ["activate", "menu", "drop", "quick-add"];
+pub const TRIGGERS: [&str; 5] = ["activate", "menu", "drop", "quick-add", "create"];
 
 /// Whether `name` is a gesture slot of a block with these `parts`: a trigger word, or `<part>-<trigger word>` for a gesture at a
 /// part that is no record of the block (for example a later `column-menu`).

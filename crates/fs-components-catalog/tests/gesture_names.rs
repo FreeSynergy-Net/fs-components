@@ -42,8 +42,11 @@ fn block_with(slot: &str, parts: &str) -> String {
 }
 
 #[test]
-fn the_word_list_is_the_four_triggers() {
-    assert_eq!(TRIGGERS, ["activate", "menu", "drop", "quick-add"]);
+fn the_word_list_is_the_five_triggers() {
+    assert_eq!(
+        TRIGGERS,
+        ["activate", "menu", "drop", "quick-add", "create"]
+    );
 }
 
 #[test]

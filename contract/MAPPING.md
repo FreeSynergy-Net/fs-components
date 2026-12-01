@@ -4,7 +4,7 @@ Generated from `contract/mapping/*.toml` by `contract/render`. Do not edit. Stat
 
 | Origin | mapped | provisional | remove |
 |---|---|---|---|
-| here | 588 | 311 | 51 |
+| here | 604 | 311 | 51 |
 | coming | 0 | 0 | 0 |
 | external | 0 | 45 | 45 |
 
@@ -485,6 +485,22 @@ Test-only names (outside the contract): 58. Exceptions: 22.
 | `fs-ch-opt-on` | `choice-dialog.option:selected` | general | mapped |
 | `fs-ch` | `choice-dialog.root` | general | mapped |
 | `fs-dlg-choice` | `choice-dialog.root` | general | mapped |
+| `fs-ask-body` | `command-dialog.body` | general | mapped |
+| `fs-ask-field` | `command-dialog.field` | general | mapped |
+| `fs-ask-fixed` | `command-dialog.fixed` | general | mapped |
+| `fs-ask-group` | `command-dialog.group` | general | mapped |
+| `fs-ask-group-body` | `command-dialog.group` | general | mapped |
+| `fs-ask-row-body` | `command-dialog.group` | general | mapped |
+| `fs-ask-group-title` | `command-dialog.group-title` | general | mapped |
+| `fs-ask-hint` | `command-dialog.hint` | general | mapped |
+| `fs-ask-label` | `command-dialog.label` | general | mapped |
+| `fs-ask-person` | `command-dialog.person` | general | mapped |
+| `fs-ask-person-name` | `command-dialog.person` | general | mapped |
+| `fs-ask-problem` | `command-dialog.problem` | general | mapped |
+| `fs-ask-slot` | `command-dialog.root` | general | mapped |
+| `fs-ask-value` | `command-dialog.value` | general | mapped |
+| `fs-ask-invalid` | `command-dialog:invalid` | general | mapped |
+| `fs-ask-locked` | `command-dialog:locked` | general | mapped |
 | `fs-people-really` | `confirm-bar.root` | general | provisional |
 | `fs-tasks-really` | `confirm-bar.root` | general | provisional |
 | `fs-dlg-confirm` | `confirm-dialog.root` | general | mapped |

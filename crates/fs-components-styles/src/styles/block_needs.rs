@@ -40,6 +40,16 @@ pub const BLOCK_TOKENS: &[(&str, &[&str])] = &[
             "danger-line-width",
         ],
     ),
+    (
+        "command-dialog",
+        &[
+            "dialog-width",
+            "dialog-shadow",
+            "dialog-danger-edge",
+            "danger-bg",
+            "danger-text",
+        ],
+    ),
     ("choice-dialog", &["dialog-width", "dialog-shadow"]),
     ("input-dialog", &["dialog-width", "dialog-shadow"]),
     ("license-dialog", &["dialog-width", "dialog-shadow"]),

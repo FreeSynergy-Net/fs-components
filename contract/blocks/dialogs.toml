@@ -12,6 +12,17 @@ summary_de = "Ein Dialog, der einmal fragt, bevor sich etwas nicht zurücknehmen
 parts = ["root", "text"]
 states = ["default", "danger", "busy"]
 
+[block.command-dialog]
+accepts = []
+naming = "own"
+reason = "ARIA dialog is the frame; a dialog built from the parameters of a command (groups of fields, or a confirmation) has no standard name."
+scope = "general"
+summary = "The dialog of a command: its parameters as fields in groups, Save and Cancel; or, without fields, a confirmation (danger for delete). A parameter may be `context-bound`: its value comes from the context \"active\" (e.g. the active calendar or board), is prefilled and hidden (state `hidden`, the value is still sent); the host gives it through `PageScope`."
+summary_de = "Der Dialog eines Befehls: seine Parameter als Felder in Gruppen, Speichern und Abbrechen; ohne Felder eine Bestätigung (danger beim Löschen). Ein Parameter kann `context-bound` sein: sein Wert kommt aus dem Kontext \"aktiv\" (z. B. aktiver Kalender oder aktives Board), wird vorbelegt und ausgeblendet (Zustand `hidden`, der Wert wird trotzdem gesendet); der Host liefert ihn über `PageScope`."
+parts = ["root", "body", "group", "group-title", "field", "label", "hint", "value", "problem", "fixed", "person"]
+states = ["default", "focus", "invalid", "required", "locked", "hidden", "danger", "busy"]
+variants = ["fields", "confirm"]
+
 [block.choice-dialog]
 accepts = []
 naming = "own"
