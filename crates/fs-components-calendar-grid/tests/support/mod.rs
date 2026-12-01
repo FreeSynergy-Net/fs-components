@@ -3,6 +3,8 @@
 //! Pattern: none (tests).
 #![allow(clippy::pedantic, dead_code)]
 
+pub mod drag_host;
+
 use std::sync::{Arc, Mutex};
 
 use fs_components_calendar_grid::*;

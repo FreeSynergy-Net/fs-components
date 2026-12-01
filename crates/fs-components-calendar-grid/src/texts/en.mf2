@@ -14,4 +14,4 @@ calendar-more = +{$n}
 
 calendar-colour-unreadable = Items with a colour that could not be read (shown without colour): {$n}
 calendar-colour-faint = Items with a colour that is hard to see in this style (with an outline): {$n}
-calendar-drag-unsupported = Dragging to create is not available here.
+calendar-drag-unsupported = That does not work here.

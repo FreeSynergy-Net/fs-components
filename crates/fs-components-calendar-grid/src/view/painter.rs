@@ -61,7 +61,9 @@ impl Frame<'_> {
                     *origin_down
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = local;
-                    g_down.drag_begin(day_of(&days, i, local, (0.0, 0.0), cell));
+                    if let Some(at) = day_of(&days, i, local, (0.0, 0.0), cell) {
+                        g_down.drag_begin(at);
+                    }
                 }
             })
             .on_drag(move |ctx| {
@@ -69,7 +71,9 @@ impl Frame<'_> {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 let delta = (ctx.drag_delta_x, ctx.drag_delta_y);
-                g_move.drag_point(day_of(&days_move, i, local, delta, cell));
+                if let Some(at) = day_of(&days_move, i, local, delta, cell) {
+                    g_move.drag_point(at);
+                }
             })
             .on_drag_end(move |_| g_end.drag_end())
             .on_click(move |ctx| {
@@ -95,11 +99,12 @@ pub(super) fn day_of(
     local: (f32, f32),
     delta: (f32, f32),
     cell: (f32, f32),
-) -> Slot {
-    Slot {
-        day: days[month_cell(i, 7, 6, local, delta, cell).min(days.len() - 1)],
-        minute: None,
-    }
+) -> Option<Slot> {
+    days.get(month_cell(i, 7, 6, local, delta, cell))
+        .map(|day| Slot {
+            day: *day,
+            minute: None,
+        })
 }
 
 /// The look of the cells of a month.

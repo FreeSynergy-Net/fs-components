@@ -34,7 +34,7 @@ fn events(
     grid: &CalendarGrid,
     key: &str,
     base: (f32, f32),
-    slot: impl Fn((f32, f32), (f32, f32)) -> Slot + Clone + Send + Sync + 'static,
+    slot: impl Fn((f32, f32), (f32, f32)) -> Option<Slot> + Clone + Send + Sync + 'static,
     begin: fn(&CalendarGrid, &str, Slot),
 ) -> Div {
     let (down, moved, end) = (grid.clone(), grid.clone(), grid.clone());
@@ -44,14 +44,15 @@ fn events(
         if ctx.mouse_button == 0 {
             let local = (base.0 + ctx.local_x, base.1 + ctx.local_y);
             keep(&origin_down, local);
-            begin(&down, &key, slot_down(local, (0.0, 0.0)));
+            if let Some(at) = slot_down(local, (0.0, 0.0)) {
+                begin(&down, &key, at);
+            }
         }
     })
     .on_drag(move |ctx| {
-        moved.drag_point(slot_move(
-            kept(&origin),
-            (ctx.drag_delta_x, ctx.drag_delta_y),
-        ));
+        if let Some(at) = slot_move(kept(&origin), (ctx.drag_delta_x, ctx.drag_delta_y)) {
+            moved.drag_point(at);
+        }
     })
     .on_drag_end(move |_| end.drag_end())
 }
