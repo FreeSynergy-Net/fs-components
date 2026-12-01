@@ -1,10 +1,11 @@
-//! The Blinc side of the port `Overlays` of `fs-components-form`: the menus (and later the dialogs and toasts) of one window.
+//! The Blinc side of the port `Overlays` of `fs-components-form`: the menus, dialogs and toasts of one window.
 //!
 //! Pattern: Mediator (at most one overlay of this window is open: a new menu closes the old one first; the mediator is the one place
 //! that knows which) + Adapter (a [`MenuLine`] to a [`MenuEntry`], the panel of `menu_view` is the same as the context menu's).
 //! A locked line is drawn with its reason and never runs. The focus goes back to the element that opened the menu, on every way out
 //! (a line, Escape, a press outside), before the chosen line is reported, so a dialog the line opens keeps the focus it takes.
-//! Keys inside the panel (arrows, Enter, Escape) are Blinc's own, by the roles of the lines. Dialogs and toasts follow (A3).
+//! A dialog (`ask`) needs `with_dialogs`; without it `ask` says so in an error toast (key `dialog.unavailable`) and answers `on_cancel`, never nothing.
+//! Keys inside the panel (arrows, Enter, Escape) are Blinc's own, by the roles of the lines.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -91,7 +92,7 @@ impl BlincOverlays {
         self
     }
 
-    /// The dialogs: how they look and speak (`env`). Without it `ask` opens nothing.
+    /// The dialogs: how they look and speak (`env`). Without it `ask` opens no dialog: it says an error toast and calls `on_cancel`.
     #[must_use]
     pub fn with_dialogs(mut self, env: Env) -> Self {
         self.env = Some(env);
@@ -224,18 +225,41 @@ impl Overlays for BlincOverlays {
     }
 
     fn ask(&self, req: AskRequest) {
-        if let Some(env) = &self.env {
-            self.close();
-            let env = self
-                .style
-                .as_ref()
-                .map_or_else(|| env.clone(), |style| env.clone().look(style()));
-            open_ask(&req, &env, &self.focus, &self.asked);
-        }
+        let Some(env) = &self.env else {
+            // Guard Clause: no dialog environment (`with_dialogs` was never called) is a wiring error of the host, never a silent nothing.
+            // It is said in an error toast and given back through the port's own way out, `on_cancel` (the asker sees "not answered").
+            let key = "dialog.unavailable";
+            let text = said_or(
+                (self.say)(key),
+                key,
+                "This question cannot be shown: the window has no dialogs.",
+            );
+            self.show_toast(Severity::Error, &text, false);
+            (req.on_cancel)();
+            return;
+        };
+        self.close();
+        let env = self
+            .style
+            .as_ref()
+            .map_or_else(|| env.clone(), |style| env.clone().look(style()));
+        open_ask(&req, &env, &self.focus, &self.asked);
     }
 
     fn toast(&self, text: &str, undo: bool) {
-        let mut toast = Toast::new(Severity::Ok, text).lasts(TOAST_MS);
+        self.show_toast(Severity::Ok, text, undo);
+    }
+}
+
+impl BlincOverlays {
+    /// The toast stack of this window, for a test to look at.
+    #[cfg(test)]
+    fn toast_count(&self) -> usize {
+        self.toasts.count()
+    }
+
+    fn show_toast(&self, severity: Severity, text: &str, undo: bool) {
+        let mut toast = Toast::new(severity, text).lasts(TOAST_MS);
         if let (true, Some(run)) = (undo, self.undo.clone()) {
             let key = "toast.undo";
             toast = toast.action(&said_or((self.say)(key), key, "Undo"), move || run());
@@ -296,5 +320,26 @@ mod tests {
         // a code the host's words do not know is said as the code (never empty)
         let unknown = MenuLine::plain("x".to_owned()).locked(WriteRefused::new("odd"));
         assert_eq!(overlays().entry(&unknown).reason.as_deref(), Some("odd"));
+    }
+
+    #[test]
+    fn ask_without_dialogs_is_said_and_answered_not_silent() {
+        let cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = cancelled.clone();
+        let req = AskRequest {
+            origin: "row-1".to_owned(),
+            ask: fs_components_form::ask::CommandAsk {
+                title: "Edit".to_owned(),
+                items: Vec::new(),
+                confirm: None,
+            },
+            on_submit: Arc::new(|_| Ok(())),
+            on_cancel: Arc::new(move || flag.store(true, std::sync::atomic::Ordering::SeqCst)),
+        };
+        let o = overlays();
+        assert_eq!(o.toast_count(), 0);
+        o.ask(req);
+        assert_eq!(o.toast_count(), 1, "an error toast is shown");
+        assert!(cancelled.load(std::sync::atomic::Ordering::SeqCst), "the asker is answered");
     }
 }
