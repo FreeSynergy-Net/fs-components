@@ -39,6 +39,8 @@ pub const KEYS: &[&str] = &[
     "calendar-more",
     "calendar-colour-unreadable",
     "calendar-colour-faint",
+    "datepicker-open",
+    "datepicker-shown",
 ];
 
 /// The id of the button or title of a mode: `calendar-view-<name>`.
@@ -64,6 +66,17 @@ impl CalendarTexts {
     pub fn counted(&self, id: &str, n: usize) -> String {
         let args = Args::new().count("n", n as u64);
         self.0.say(&TextId::new(id), &args).text().to_owned()
+    }
+
+    /// The sentence `datepicker-shown`: the day's title and its year in the order of the language (`Tuesday, 10 November 2026`).
+    pub fn shown(&self, title: &str, year: i32) -> String {
+        let args = Args::new()
+            .text("title", title)
+            .text("year", year.to_string());
+        self.0
+            .say(&TextId::new("datepicker-shown"), &args)
+            .text()
+            .to_owned()
     }
 
     /// The mark of `n` more items than the cell shows (`+3`).
@@ -101,6 +114,11 @@ impl Chain {
         } else {
             said
         }
+    }
+
+    /// The day's title with its year, in the order of the language (the catalog's).
+    pub fn shown(&self, title: &str, year: i32) -> String {
+        self.catalog.shown(title, year)
     }
 
     /// The mark `+n` (the catalog's: a number needs no sentence of the host).

@@ -14,3 +14,7 @@ calendar-more = +{$n}
 
 calendar-colour-unreadable = Termine mit nicht lesbarer Farbe (ohne Farbe gezeigt): {$n}
 calendar-colour-faint = Termine mit in diesem Stil schwer sichtbarer Farbe (mit Rand): {$n}
+
+# Der Datumswaehler: der Ausloeser benennt das Popup, `datepicker-shown` ist der Tagestitel mit Jahr in der Reihenfolge der Sprache.
+datepicker-open = Datum wählen
+datepicker-shown = {$title} {$year}
