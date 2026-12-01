@@ -30,7 +30,7 @@ pub fn read_typed(text: &str) -> Typed {
     Day::parse(text).map_or(Typed::Partial, Typed::Date)
 }
 
-/// `day` in the reader's language ("Dienstag, 10. November, 2026"): the weekday and month names are the CLDR names of `dates`, the
+/// `day` in the reader's language ("Dienstag, 10. November 2026"): the weekday and month names are the CLDR names of `dates`, the
 /// order of the two parts is the sentence `datepicker-shown` of the catalog. The stored form stays ISO.
 pub fn shown(dates: &dyn DateNames, say: &Chain, day: Day) -> String {
     let title = day_title(dates, day, Width::Long);

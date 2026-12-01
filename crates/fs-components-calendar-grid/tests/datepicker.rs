@@ -196,3 +196,19 @@ fn the_keyboard_goes_to_the_month_on_opening_and_to_the_field_after_a_choice() {
     // closing asks for the trigger, the choice then for the first part of the field
     assert_eq!(heard(&log), ["cal-root", "dp-trigger", "dp-date-year"]);
 }
+
+#[test]
+fn leap_day_is_a_date_only_in_a_leap_year() {
+    assert_eq!(read_typed("2028-02-29"), Typed::Date(d(2028, 2, 29)));
+    assert_eq!(read_typed("2027-02-29"), Typed::Partial);
+}
+
+#[test]
+fn page_down_in_december_goes_to_january_of_the_next_year() {
+    let _g = serial();
+    let p = picker(Some(d(2026, 12, 15)), &Log::default());
+    p.month().key(fs_components_widgets::Key::PageDown);
+    assert_eq!(p.month().snapshot().anchor, d(2027, 1, 15));
+    p.month().key(fs_components_widgets::Key::PageUp);
+    assert_eq!(p.month().snapshot().anchor, d(2026, 12, 15));
+}
