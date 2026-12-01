@@ -1,0 +1,223 @@
+//! The select as an element and its handle.
+//!
+//! Pattern: Observer + Facade — a clonable handle over the pure `State`; the choice goes to the `PageScope` (under the name of the
+//! scope of the source), the listeners are told, `Live` draws the control again. A choice made from outside (the scope changed)
+//! comes back through the listener of the scope.
+
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use blinc_layout::div::div;
+use blinc_layout::prelude::text;
+use fs_components_core::page_scope::{NoScope, PageScope};
+
+use super::inner::{Act, Inner, Plain};
+use super::labels::Labels;
+use super::model::{Entry, Props, State};
+use crate::Element;
+use crate::live::Live;
+
+type OnChange = Arc<dyn Fn(&[String]) + Send + Sync>;
+type OnCreate = Arc<dyn Fn() + Send + Sync>;
+
+/// A select. Clones share the state, the scope and the callbacks.
+#[derive(Clone)]
+pub struct Select {
+    id: String,
+    scope_name: String,
+    labels: Labels,
+    state: Arc<Mutex<State>>,
+    scope: Arc<dyn PageScope>,
+    inner: Arc<dyn Inner>,
+    live: Live,
+    on_change: Option<OnChange>,
+    on_create: Option<OnCreate>,
+}
+
+impl Select {
+    /// A select over `entries` (the records of the source whose scope is `scope_name`: `boards`, `calendars`). Ids: `<id>-trigger`,
+    /// `<id>-option-<iri>`, `<id>-create`, `<id>-field`.
+    pub fn new(scope_name: &str, labels: &Labels, entries: Vec<Entry>, props: Props) -> Self {
+        Self {
+            id: "select".to_owned(),
+            scope_name: scope_name.to_owned(),
+            labels: labels.clone(),
+            state: Arc::new(Mutex::new(State::new(entries, props))),
+            scope: Arc::new(NoScope),
+            inner: Arc::new(Plain::new()),
+            live: Live::new(),
+            on_change: None,
+            on_create: None,
+        }
+    }
+
+    /// The prefix of the ids.
+    #[must_use]
+    pub fn id(mut self, id: &str) -> Self {
+        id.clone_into(&mut self.id);
+        self
+    }
+
+    /// The scope of the page: a choice is written to it; a choice already there is taken (when it is one of the options); an
+    /// option that is chosen only because it is the only one is written to it. The scope's listener keeps this select in step.
+    #[must_use]
+    pub fn scope(mut self, scope: Arc<dyn PageScope>) -> Self {
+        let (name, mine) = (self.scope_name.clone(), self.clone());
+        scope.listen(Arc::new(move |changed, iri| {
+            if changed == name {
+                mine.follow(iri);
+            }
+        }));
+        self.scope = scope;
+        match self.scope.chosen(&self.scope_name) {
+            Some(iri) if !self.slot().props().multiple => {
+                self.slot().choose(&iri);
+            }
+            _ => {}
+        }
+        let mine = self.slot().chosen_one();
+        if mine.is_some()
+            && mine != self.scope.chosen(&self.scope_name)
+            && !self.slot().props().multiple
+        {
+            self.report();
+        }
+        self
+    }
+
+    /// What to do when the person presses the offer "New ..." (the trigger `create`: it opens the command dialog). Without it
+    /// there is no offer, and an empty select says why.
+    #[must_use]
+    pub fn on_create(mut self, handler: impl Fn() + Send + Sync + 'static) -> Self {
+        self.on_create = Some(Arc::new(handler));
+        self
+    }
+
+    /// Call `handler` with the chosen IRIs after every change by the person.
+    #[must_use]
+    pub fn on_change(mut self, handler: impl Fn(&[String]) + Send + Sync + 'static) -> Self {
+        self.on_change = Some(Arc::new(handler));
+        self
+    }
+
+    /// Swap the inner part (a combobox when Blinc has one with several choices).
+    #[must_use]
+    pub fn inner(mut self, inner: Arc<dyn Inner>) -> Self {
+        self.inner = inner;
+        self
+    }
+
+    fn slot(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The chosen IRIs now.
+    pub fn chosen(&self) -> Vec<String> {
+        self.slot().chosen()
+    }
+
+    /// True when `filter` was asked for and the inner part cannot do it (the state `unsupported`).
+    pub fn unsupported(&self) -> bool {
+        self.slot().unsupported()
+    }
+
+    /// New options after the source changed (for instance a record was created: it is chosen with [`Self::choose`]).
+    pub fn set_entries(&self, entries: Vec<Entry>) {
+        self.slot().set_entries(entries);
+        self.report();
+        self.live.refresh_now();
+    }
+
+    /// Choose a record from the program (also the one just created); false when it is no option.
+    pub fn choose(&self, iri: &str) -> bool {
+        let done = self.slot().choose(iri);
+        if done {
+            self.changed();
+        }
+        done
+    }
+
+    fn follow(&self, iri: Option<&str>) {
+        let done = {
+            let mut s = self.slot();
+            if s.props().multiple {
+                false
+            } else {
+                match iri {
+                    Some(iri) => s.choose(iri),
+                    None => s.clear(),
+                }
+            }
+        };
+        if done {
+            self.live.refresh_now();
+        }
+    }
+
+    fn report(&self) {
+        let s = self.slot();
+        if !s.props().multiple {
+            let one = s.chosen_one();
+            drop(s);
+            self.scope.choose(&self.scope_name, one.as_deref());
+        }
+    }
+
+    fn changed(&self) {
+        self.report();
+        self.live.refresh_now();
+        if let Some(handler) = &self.on_change {
+            handler(&self.chosen());
+        }
+    }
+
+    fn act(&self) -> Act {
+        let (pick, tick, typed) = (self.clone(), self.clone(), self.clone());
+        Act {
+            pick: Arc::new(move |iri| {
+                pick.choose(iri);
+            }),
+            tick: Arc::new(move |iri| {
+                let done = tick.slot().toggle(iri);
+                if done {
+                    tick.changed();
+                }
+            }),
+            typed: Arc::new(move |now| {
+                let hit = typed.slot().type_text(now);
+                if hit.is_some() {
+                    typed.report();
+                    if let Some(handler) = &typed.on_change {
+                        handler(&typed.chosen());
+                    }
+                }
+            }),
+            create: self.on_create.clone(),
+        }
+    }
+
+    fn control(&self) -> blinc_layout::div::Div {
+        let (state, act) = (self.slot().clone(), self.act());
+        let mut root = div().id(&self.id).class("fs-select").attr(
+            "data-select-mode",
+            format!("{:?}", state.mode()).to_lowercase(),
+        );
+        if state.entries().is_empty() {
+            root = root.class("fs-select-empty");
+        }
+        root = root.child(self.inner.draw(&self.id, &state, &self.labels, &act));
+        if state.unsupported() {
+            root = root.class("fs-select-unsupported").child(
+                text(self.labels.filter_unsupported.clone())
+                    .id(format!("{}-unsupported", self.id))
+                    .class("fs-select-note"),
+            );
+        }
+        root
+    }
+
+    /// The control, to place in a layout.
+    pub fn build(&self) -> impl Element + use<> {
+        let me = self.clone();
+        self.live.region("select", move || me.control())
+    }
+}

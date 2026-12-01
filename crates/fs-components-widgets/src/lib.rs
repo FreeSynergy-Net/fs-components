@@ -56,6 +56,7 @@ pub mod person_picker;
 pub mod plan;
 pub mod quick_add;
 pub mod row_commands;
+pub mod select;
 pub mod share_dialog;
 pub mod slash_menu;
 pub mod splitter;

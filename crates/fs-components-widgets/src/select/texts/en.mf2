@@ -1,0 +1,7 @@
+# The words of the select block, English (ADR 0057: MessageFormat 2). Every id needs a German twin in de.mf2.
+select-empty = No {$what} yet - create one
+select-empty-locked = Nothing to choose, and nothing can be created here
+select-create = New ...
+select-none = Nothing chosen
+select-filter-unsupported = Filtering is not available yet
+select-suggest = Type a name

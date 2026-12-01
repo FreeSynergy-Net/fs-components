@@ -1,0 +1,7 @@
+# Die Wörter des Blocks select, Deutsch (ADR 0057: MessageFormat 2). Jede Kennung braucht ihr Gegenstück in en.mf2.
+select-empty = Noch kein {$what} - anlegen
+select-empty-locked = Nichts zur Auswahl, und hier kann nichts angelegt werden
+select-create = Neu ...
+select-none = Keine Auswahl
+select-filter-unsupported = Filtern gibt es noch nicht
+select-suggest = Name eintippen
