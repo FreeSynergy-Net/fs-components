@@ -30,4 +30,4 @@ states = ["default", "hover", "focus", "cursor", "pressed", "selected", "current
 # Frame `groups` and `align_longest` come with A10, not here.
 reads = ["max-content-width", "max-content-height", "min-content-width", "baseline", "bounds", "content-size", "part-size"]
 sets = ["width", "height", "min-width", "max-width", "min-height", "max-height", "grow", "shrink", "align", "size-group",
-        "opacity", "prefix", "suffix", "placeholder", "order", "hidden", "axis", "sizes", "active"]
+        "opacity", "prefix", "suffix", "placeholder", "order", "hidden", "axis", "sizes", "active", "multiple", "filter", "suggest"]
