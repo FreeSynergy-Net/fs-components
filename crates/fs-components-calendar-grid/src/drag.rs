@@ -124,26 +124,43 @@ impl MoveIntent {
     }
 }
 
-/// An item to end somewhere else (the gesture is not built yet; the type is the interface).
+/// An item to end somewhere else: its start stays, its end moves (never below one raster slot after the start).
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResizeIntent {
     /// The item (its key in the source).
     pub key: String,
+    /// The start, unchanged (the host's `drop` slot takes `start` and `end` together).
+    pub start: Moment,
     /// The new end (timed: exclusive; all-day: the last day).
     pub new_end: Moment,
-    /// The `timeZone` the value is in, when the host told it.
+    /// A whole-day item.
+    pub all_day: bool,
+    /// The `timeZone` the values are in, when the host told it.
     pub time_zone: Option<String>,
 }
 
 impl ResizeIntent {
-    /// Let `key` end at `new_end`.
-    pub fn new(key: impl Into<String>, new_end: Moment, time_zone: Option<String>) -> Self {
+    /// Let `key` (starting at `start`) end at `new_end`.
+    pub fn new(
+        key: impl Into<String>,
+        start: Moment,
+        new_end: Moment,
+        all_day: bool,
+        time_zone: Option<String>,
+    ) -> Self {
         Self {
             key: key.into(),
+            start,
             new_end,
+            all_day,
             time_zone,
         }
+    }
+
+    /// `start` as a `LocalDateTime`.
+    pub fn start_local(&self) -> String {
+        local_date_time(self.start)
     }
 
     /// `new_end` as a `LocalDateTime`.
@@ -376,11 +393,66 @@ impl Carried {
     }
 }
 
+impl Carried {
+    /// The end of the item after the pointer let go over `head`. Over a time slot the end is the end of that slot; over a day cell (the
+    /// month, the all-day row) the item ends on that day (a timed item keeps its time of day, an all-day item ends on that day). Never
+    /// before one raster slot (`snap`) after the start; an all-day item never before its first day.
+    pub fn resized(&self, head: Slot, snap: u16) -> Moment {
+        let snap = snap.max(1);
+        let end = match (self.all_day, head.minute) {
+            (true, _) => Moment {
+                day: head.day,
+                minute: 0,
+            },
+            (false, Some(m)) => {
+                let to = m + snap;
+                if to >= MINUTES_PER_DAY {
+                    Moment {
+                        day: head.day.add_days(1),
+                        minute: to - MINUTES_PER_DAY,
+                    }
+                } else {
+                    Moment {
+                        day: head.day,
+                        minute: to,
+                    }
+                }
+            }
+            (false, None) => {
+                // the last day shown is `head.day`; a timed item that ended at midnight ends at midnight after it
+                let minute = self.end.minute;
+                let day = if minute == 0 && self.end.day > self.start.day {
+                    head.day.add_days(1)
+                } else {
+                    head.day
+                };
+                Moment { day, minute }
+            }
+        };
+        let least = if self.all_day {
+            Moment {
+                day: self.start.day,
+                minute: 0,
+            }
+        } else {
+            let n = self.start.day.number() * i64::from(MINUTES_PER_DAY)
+                + i64::from(self.start.minute)
+                + i64::from(snap);
+            Moment {
+                day: Day::from_number(n.div_euclid(i64::from(MINUTES_PER_DAY))),
+                minute: u16::try_from(n.rem_euclid(i64::from(MINUTES_PER_DAY))).unwrap_or(0),
+            }
+        };
+        end.max(least)
+    }
+}
+
 /// What a drag in progress is for.
 #[derive(Clone, Debug)]
 enum What {
     Create,
     Move(Carried),
+    Resize(Carried),
 }
 
 #[derive(Clone, Debug)]
@@ -396,6 +468,17 @@ struct Active {
 pub enum Outcome {
     /// A new item over a range.
     Create(Span),
+    /// An item that ends elsewhere (the start stays).
+    Resize {
+        /// The item.
+        key: String,
+        /// Its start, unchanged.
+        start: Moment,
+        /// New end.
+        end: Moment,
+        /// A whole-day item.
+        all_day: bool,
+    },
     /// An item to another place (the item moved by at least one slot).
     Move {
         /// The item.
@@ -431,6 +514,11 @@ impl Drag {
         self.start(at, What::Move(item));
     }
 
+    /// The pointer went down on the grip at the end of the item `item` at `at`: its end may be dragged.
+    pub fn begin_resize(&mut self, item: Carried, at: Slot) {
+        self.start(at, What::Resize(item));
+    }
+
     fn start(&mut self, at: Slot, what: What) {
         self.suppress = false;
         self.active = Some(Active {
@@ -463,6 +551,7 @@ impl Drag {
         self.active.as_ref().map(|a| match &a.what {
             What::Create => (DragKind::Create, None),
             What::Move(c) => (DragKind::Move, Some(c.key.as_str())),
+            What::Resize(c) => (DragKind::Resize, Some(c.key.as_str())),
         })
     }
 
@@ -480,6 +569,15 @@ impl Drag {
                 (start != c.start).then(|| Outcome::Move {
                     key: c.key.clone(),
                     start,
+                    end,
+                    all_day: c.all_day,
+                })
+            }
+            What::Resize(c) => {
+                let end = c.resized(a.head, snap);
+                (end != c.end).then(|| Outcome::Resize {
+                    key: c.key.clone(),
+                    start: c.start,
                     end,
                     all_day: c.all_day,
                 })
@@ -510,6 +608,12 @@ impl Drag {
                     by_day: c.all_day || a.anchor.minute.is_none() || a.head.minute.is_none(),
                 }
             }
+            What::Resize(c) => Span {
+                start: c.start,
+                end: c.resized(a.head, snap),
+                all_day: c.all_day,
+                by_day: c.all_day || a.head.minute.is_none(),
+            },
         })
     }
 

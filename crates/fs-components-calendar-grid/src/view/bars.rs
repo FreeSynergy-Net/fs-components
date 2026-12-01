@@ -69,6 +69,7 @@ impl CellPainter for Bars {
                 let g = grid.clone();
                 let key = it.key.clone();
                 let selected = state.item.as_deref() == Some(it.key.as_str());
+                let id = pieces.next(&it.key);
                 let bar = chip(
                     &look,
                     r,
@@ -76,7 +77,10 @@ impl CellPainter for Bars {
                     &bar_text(f.days[row * 7 + b.first], it),
                     selected,
                 )
-                .id(pieces.next(&it.key));
+                .id(id.clone());
+                let strip = (!b.cut_right)
+                    .then(|| item_drag::grip(false, r, format!("{id}-grip"), grid, &it.key))
+                    .flatten();
                 root = root.child(
                     item_drag::month(bar, grid, &it.key, f.days, (r.x, r.y - f.head), (cw, ch))
                         .on_right_click({
@@ -89,6 +93,17 @@ impl CellPainter for Bars {
                             }
                         }),
                 );
+                if let Some(strip) = strip {
+                    let base = (r.x + r.w - item_drag::GRIP, r.y - f.head);
+                    root = root.child(item_drag::month_grip(
+                        strip,
+                        grid,
+                        &it.key,
+                        f.days,
+                        base,
+                        (cw, ch),
+                    ));
+                }
             }
             for (c, n) in hidden.iter().enumerate().filter(|(_, n)| **n > 0) {
                 // The mark stands in the number row at the right of the cell: it never leaves the cell.
