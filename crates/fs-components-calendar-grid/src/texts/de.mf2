@@ -14,4 +14,4 @@ calendar-more = +{$n}
 
 calendar-colour-unreadable = Termine mit nicht lesbarer Farbe (ohne Farbe gezeigt): {$n}
 calendar-colour-faint = Termine mit in diesem Stil schwer sichtbarer Farbe (mit Rand): {$n}
-calendar-drag-unsupported = Aufziehen zum Anlegen geht hier nicht.
+calendar-drag-unsupported = Das geht hier nicht.

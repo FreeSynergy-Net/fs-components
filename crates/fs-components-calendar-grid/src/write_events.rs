@@ -156,9 +156,8 @@ impl GridEvents for WriteEvents {
         self.fire.quick_add("cal-root", &preset(slot));
     }
 
-    /// `create` goes over the trigger `quick-add` (the host's action for a new item), `move` over `drop` (the slot of the block: `start`,
-    /// `end`) for the item; `may_fire` is asked first. A place that does not bind the trigger says `unsupported`, as does every gesture that
-    /// is not built yet.
+    /// `create` goes over the trigger `quick-add` (the host's action for a new item), `move` and `resize` over `drop` (the slot of the
+    /// block: `start`, `end`, the record is the item); `may_fire` is asked first. A place that does not bind the trigger says `unsupported`.
     fn may_drag(&self, kind: DragKind, key: Option<&str>) -> Result<(), Reason> {
         let gesture = match kind {
             DragKind::Create => Gesture::new(QUICK_ADD),

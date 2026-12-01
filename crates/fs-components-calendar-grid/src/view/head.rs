@@ -91,14 +91,18 @@ pub fn allday(
                     *origin_down
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = ctx.local_x;
-                    g_down.drag_begin(day_slot(&shown_down, i, ctx.local_x, 0.0, col_w));
+                    if let Some(at) = day_slot(&shown_down, i, ctx.local_x, 0.0, col_w) {
+                        g_down.drag_begin(at);
+                    }
                 }
             })
             .on_drag(move |ctx| {
                 let x = *origin
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                g_move.drag_point(day_slot(&shown_move, i, x, ctx.drag_delta_x, col_w));
+                if let Some(at) = day_slot(&shown_move, i, x, ctx.drag_delta_x, col_w) {
+                    g_move.drag_point(at);
+                }
             })
             .on_drag_end(move |_| g_end.drag_end())
             .on_click(move |ctx| {

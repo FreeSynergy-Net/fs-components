@@ -193,22 +193,18 @@ fn drag_events(
         *origin_down
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = local;
-        down.drag_begin(timed_slot(
-            &shown_down,
-            i,
-            local,
-            (0.0, 0.0),
-            col_w,
-            hour,
-            snap,
-        ));
+        if let Some(at) = timed_slot(&shown_down, i, local, (0.0, 0.0), col_w, hour, snap) {
+            down.drag_begin(at);
+        }
     })
     .on_drag(move |ctx| {
         let local = *origin
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let delta = (ctx.drag_delta_x, ctx.drag_delta_y);
-        moved.drag_point(timed_slot(&shown_move, i, local, delta, col_w, hour, snap));
+        if let Some(at) = timed_slot(&shown_move, i, local, delta, col_w, hour, snap) {
+            moved.drag_point(at);
+        }
     })
     .on_drag_end(move |_| end.drag_end())
 }
