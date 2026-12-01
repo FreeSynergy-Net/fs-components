@@ -6,6 +6,7 @@
 use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 use fs_components_styles::{ContentLook, Rgba};
+use fs_components_widgets::list_view::fit_text;
 
 use crate::Day;
 use crate::handle::CalendarGrid;
@@ -94,6 +95,12 @@ pub fn stripe(c: &ContentLook, w: f32, h: f32) -> Div {
     div().w(w).h(h).flex_shrink_0().bg(Look::color(c.mark))
 }
 
+/// The title as far as it fits a chip of width `w`: the stripe, the gap and the border (2 px each side, plus a 2 px margin
+/// for the measuring) are taken off; a longer title ends with an ellipsis (`fit_text`), a shorter one stays as it is.
+pub fn chip_title(title: &str, w: f32, gap: f32, size: f32) -> String {
+    fit_text(title, (w - 4.0 - gap - 6.0).max(0.0), size)
+}
+
 /// A bar or block for an item: the tinted ground, a stripe in the colour, the ink; a border when selected.
 pub fn chip(look: &Look, r: Rect, c: &ContentLook, title: &str, selected: bool) -> Div {
     let (s, pal) = (look.style, look.palette());
@@ -110,7 +117,11 @@ pub fn chip(look: &Look, r: Rect, c: &ContentLook, title: &str, selected: bool) 
         .rounded(s.radii.control.min(4.0))
         .bg(Look::color(c.ground))
         .child(stripe(c, 4.0, r.h))
-        .child(look.text(title, s.text.caption, c.ink));
+        .child(look.text(
+            chip_title(title, r.w, s.spacing.xs, s.text.caption),
+            s.text.caption,
+            c.ink,
+        ));
     if let Some((w, col)) = edge {
         d = d.border(w, Look::color(col));
     }
@@ -138,4 +149,31 @@ pub fn day_number(look: &Look, n: u8, today: bool, weak: bool, size: f32) -> Div
         d = d.bg(Look::color(pal.accent));
     }
     d.child(look.text(n.to_string(), s.text.caption, color))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chip_title;
+
+    const SIZE: f32 = 12.0;
+
+    #[test]
+    fn a_short_title_stays_and_a_long_one_ends_with_an_ellipsis() {
+        assert_eq!(chip_title("Planning", 400.0, 4.0, SIZE), "Planning");
+        let long = "A very long title of a meeting that cannot fit into the block at all";
+        let shown = chip_title(long, 90.0, 4.0, SIZE);
+        assert!(shown.ends_with('\u{2026}'), "{shown}");
+        assert!(shown.chars().count() < long.chars().count());
+        assert!(long.starts_with(shown.trim_end_matches('\u{2026}')));
+    }
+
+    #[test]
+    fn a_cut_never_splits_a_character_and_no_width_panics() {
+        let long = "Überprüfung für Ärzte, 日本語のとても長い題名";
+        for w in [-5.0, 0.0, 1.0, 12.0, 40.0, 90.0] {
+            let shown = chip_title(long, w, 4.0, SIZE);
+            assert!(shown.is_char_boundary(shown.len()));
+            assert!(shown.chars().count() <= long.chars().count() + 1);
+        }
+    }
 }

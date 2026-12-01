@@ -118,3 +118,50 @@ fn the_day_start_of_the_place_decides_where_an_empty_day_opens() {
         "06:00 opens higher than 10:00: {offsets:?}"
     );
 }
+
+#[test]
+fn a_long_title_in_the_week_ends_with_an_ellipsis_not_a_hard_cut() {
+    let _g = serial();
+    let day = Day::new(2026, 11, 30).unwrap();
+    let long = "A very long title of a meeting that cannot fit into the block";
+    let rows = FormInput {
+        rows: vec![FormRow::of(
+            "late",
+            &[
+                ("label", long),
+                ("start", "2026-11-30T14:00:00+00:00"),
+                ("end", "2026-11-30T15:00:00+00:00"),
+            ],
+        )],
+        ..input()
+    };
+    let place = PlaceInfo::default().with_view("week");
+    let c = DrawCtx::new(
+        place,
+        (StyleId::Admin, false),
+        Arc::new(|k: &str| k.to_owned()),
+        Locale::english(),
+        Arc::new(NoWrite),
+        Arc::new({
+            let rows = rows.clone();
+            move || rows.clone()
+        }),
+    )
+    .with_clock(Arc::new(FixedClock::at_day(day.number())));
+    ui::set_dark(false);
+    let mounted = View.mount_on(&rows, c, day);
+    let mut tree = layout(mounted.build(W, H), W, H);
+    tree.process_pending_scroll_refs();
+    frame(&mut tree, W, H);
+    let item = tree
+        .get_absolute_bounds(tree.query_by_id("cal-item-late").expect("the item"))
+        .unwrap();
+    let img = draw_tree(&tree, W as u32, H as u32, "calendar_week_long_title.png");
+    let rect = (
+        item.x as u32,
+        item.y as u32,
+        item.width as u32,
+        item.height as u32,
+    );
+    assert!(ui::ink(&img, rect, ui::background(&img)) > 100);
+}

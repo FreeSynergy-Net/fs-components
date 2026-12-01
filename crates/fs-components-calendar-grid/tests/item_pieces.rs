@@ -74,10 +74,10 @@ fn a_timed_bar_says_the_time_before_the_title_on_its_first_day_only() {
     let _g = serial();
     let (g, _) = grid(Mode::Month);
     let tree = layout(g.build(W, H), W, H);
-    assert_eq!(
-        texts_under(&tree, "cal-item-poster"),
-        ["10:00 Plakat abholen"]
-    );
+    let poster = texts_under(&tree, "cal-item-poster");
+    assert_eq!(poster.len(), 1);
+    // the month cell is narrow: the title may end with an ellipsis, the time stays first
+    assert!(poster[0].starts_with("10:00 Plakat"), "{poster:?}");
     assert_eq!(
         texts_under(&tree, "cal-item-camp"),
         ["Camp"],
