@@ -34,6 +34,7 @@
 
 mod access;
 mod admin;
+mod answer;
 mod catalog_file;
 mod choice_source;
 mod codes;
@@ -62,12 +63,14 @@ mod standard;
 mod store;
 mod texts;
 mod value;
+mod view;
 
 #[cfg(feature = "conformance")]
 pub mod suite;
 
 pub use access::{Actor, HistoryPage, MAX_LINES_READ, RESTRICTED_PAGE_MAX, Surface};
 pub use admin::{Admin, InstanceLogEntry, InstanceStore, LockChange, Stampd, system_clock};
+pub use answer::{COMMAND as SETTINGS_COMMAND, SettingsAnswer};
 pub use catalog_file::CatalogFile;
 pub use choice_source::ChoiceSource;
 pub use codes::{SettingCode, keys};
@@ -94,3 +97,4 @@ pub use store::{
 };
 pub use texts::{TEXT_DE, TEXT_EN};
 pub use value::{Kind, Raw, Value};
+pub use view::{ChoiceView, EntryKind, EntryView, GroupView, SettingsView};

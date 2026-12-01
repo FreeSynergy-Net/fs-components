@@ -1,9 +1,9 @@
 //! `app.settings` is answered with data: groups, entries, defaults; empty is valid, an unknown key gives an empty list.
 
-use fs_components_app::{EntryKind, SETTINGS_COMMAND, SettingsAnswer, SettingsView};
 use fs_settings::{CatalogFile, ChoiceSource, Raw};
+use fs_settings::{EntryKind, SETTINGS_COMMAND, SettingsAnswer, SettingsView};
 
-const FILE: &str = include_str!("data/settings.toml");
+const FILE: &str = include_str!("data/answer_settings.toml");
 
 struct Names;
 impl ChoiceSource for Names {

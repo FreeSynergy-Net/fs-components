@@ -7,7 +7,7 @@
 //! The tree: [`SettingsView`] -> [`GroupView`] (one per group id, sorted) -> [`EntryView`] (sorted by key). An empty list
 //! of groups is a valid answer (a program without settings, or a key nobody declared).
 
-use fs_settings::{Kind, Place, Raw};
+use crate::{Kind, Place, Raw};
 
 /// The answer to `app.settings`: the groups of the gathered catalog, filtered by the optional `key`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -72,7 +72,7 @@ pub enum EntryKind {
         /// The most characters allowed.
         max_chars: u32,
     },
-    /// A kind this version does not know (the kinds of `fs-settings` may grow); the frontend shows the default only.
+    /// A kind a newer `fs-settings` may add (an answer read from elsewhere); the frontend shows the default only. This crate maps every kind it has.
     Unknown,
 }
 
@@ -108,7 +108,6 @@ impl EntryKind {
             Kind::Text { max_chars } => Self::Text {
                 max_chars: *max_chars,
             },
-            _ => Self::Unknown,
         }
     }
 }

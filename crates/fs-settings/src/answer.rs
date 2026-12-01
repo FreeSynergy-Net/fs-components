@@ -1,6 +1,6 @@
 //! The answer to the command `app.settings`: the gathered catalog as data ([`SettingsView`]).
 //!
-//! Pattern: Command Handler (the one handler of [`commands::standard::SETTINGS`]; the host calls it, the shell never draws).
+//! Pattern: Command Handler (the one handler of `fs_components_commands::standard::SETTINGS` (the literal is checked against it in `fs-components-app`); the host calls it, the shell never draws).
 //! The scaffold only DELIVERS: no widget, nothing shown, nothing stored. The form `settings` (Forms) draws the view; a
 //! change goes through `fs-settings`, never through this type.
 //!
@@ -10,13 +10,13 @@
 //! - the id of a group: only that group;
 //! - anything else: an EMPTY list, no error (the jump of a remembered answer may name a setting that is gone).
 
-use fs_settings::{Catalog, CatalogFile, Coded, Declaration, SettingCode};
+use crate::{Catalog, CatalogFile, Coded, Declaration, SettingCode};
 use std::collections::BTreeMap;
 
-use crate::settings_view::{EntryKind, EntryView, GroupView, SettingsView, per_device};
+use crate::view::{EntryKind, EntryView, GroupView, SettingsView, per_device};
 
 /// The id of the command this type answers.
-pub const COMMAND: &str = fs_components_commands::standard::SETTINGS;
+pub const COMMAND: &str = "app.settings";
 
 /// The handler of `app.settings`: holds the gathered [`Catalog`] (scaffold and every installed package).
 #[derive(Clone, Debug, Default)]
