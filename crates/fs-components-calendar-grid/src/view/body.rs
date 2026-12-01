@@ -6,9 +6,11 @@ use blinc_layout::div::{Div, div};
 use fs_components_fields::Look;
 
 use super::parts::{Pieces, at, bar_text, chip, item_look};
+use super::preview::{self, PreviewGeo};
 use super::timed::{Geo, LABEL_W};
 use crate::Day;
 use crate::axis::{day_segments, lanes, minute_at, y_of};
+use crate::drag::timed_slot;
 use crate::handle::CalendarGrid;
 use crate::layout::Rect;
 use crate::model::{GridItem, Slot};
@@ -24,6 +26,7 @@ pub fn body(
 ) -> Div {
     let (look, pal) = (grid.look, grid.look.palette());
     let high = 24.0 * geo.hour;
+    remember(grid, days, geo, high);
     let mut root = div().relative().w(geo.width).h(high);
     root = hours(grid, root, geo);
     let mut pieces = Pieces::default();
@@ -31,14 +34,19 @@ pub fn body(
         let x = LABEL_W + i as f32 * geo.col;
         let (g, d, snap, hour) = (grid.clone(), *day, state.slot_minutes, geo.hour);
         root = root.child(
-            at(Rect {
-                x,
-                y: 0.0,
-                w: geo.col,
-                h: high,
-            })
-            .id(format!("cal-col-{i}"))
-            .border(1.0, Look::color(pal.border))
+            drag_events(
+                at(Rect {
+                    x,
+                    y: 0.0,
+                    w: geo.col,
+                    h: high,
+                })
+                .id(format!("cal-col-{i}"))
+                .border(1.0, Look::color(pal.border)),
+                grid,
+                (days, i),
+                (geo.col, geo.hour, state.slot_minutes),
+            )
             .on_click(move |ctx| {
                 if ctx.mouse_button != 0 {
                     return;
@@ -115,7 +123,60 @@ pub fn body(
             );
         }
     }
-    root
+    root.child(preview::timed_layer(grid))
+}
+
+/// Keep the measures of this build for the preview layer.
+fn remember(grid: &CalendarGrid, days: &[Day], geo: &Geo, high: f32) {
+    grid.set_preview_geo(PreviewGeo::Timed {
+        days: days.to_vec(),
+        label_w: LABEL_W,
+        col: geo.col,
+        hour: geo.hour,
+        width: geo.width,
+        high,
+        allday: geo.allday,
+    });
+}
+
+/// The three pointer events of a create-drag on column `i` of `days`; `(col_w, hour_px, snap)` are the measures. The press remembers where
+/// in the column it went down, the moves are measured from there.
+fn drag_events(
+    col: Div,
+    grid: &CalendarGrid,
+    (days, i): (&[Day], usize),
+    (col_w, hour, snap): (f32, f32, u16),
+) -> Div {
+    let (down, moved, end) = (grid.clone(), grid.clone(), grid.clone());
+    let (shown_down, shown_move) = (days.to_vec(), days.to_vec());
+    let origin = std::sync::Arc::new(std::sync::Mutex::new((0.0_f32, 0.0_f32)));
+    let origin_down = std::sync::Arc::clone(&origin);
+    col.on_mouse_down(move |ctx| {
+        if ctx.mouse_button != 0 {
+            return;
+        }
+        let local = (ctx.local_x, ctx.local_y);
+        *origin_down
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = local;
+        down.drag_begin(timed_slot(
+            &shown_down,
+            i,
+            local,
+            (0.0, 0.0),
+            col_w,
+            hour,
+            snap,
+        ));
+    })
+    .on_drag(move |ctx| {
+        let local = *origin
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let delta = (ctx.drag_delta_x, ctx.drag_delta_y);
+        moved.drag_point(timed_slot(&shown_move, i, local, delta, col_w, hour, snap));
+    })
+    .on_drag_end(move |_| end.drag_end())
 }
 
 /// The hour lines and their labels.

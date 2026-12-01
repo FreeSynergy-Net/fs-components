@@ -24,6 +24,8 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 | `layout.rs`, `axis.rs`, `spans.rs` | none (pure functions) | days of a range, side-by-side lanes, bars over several days, minutes to pixels; tested without a window |
 | `handle.rs` | Facade + Observer | one clonable handle; a change updates the state, tells the host, redraws the live area only |
 | `view/*` | View function / Adapter | state and measures in, Blinc elements out |
+| `drag.rs` | Command + State | the three drag gestures as intents the host may refuse (`DragIntent`: Create built, Move and Resize are the interface only) and the pure state of a drag (`Drag`, `Span`, pointer-to-slot maths) |
+| `view/preview.rs` | Observer | the preview rectangle in its own live region (`drag_live`), so a moving pointer never rebuilds the columns that hold the pressed element |
 | `view/keys.rs` | Adapter | Blinc key events to `Key` (copy of a private helper of `fs-components-widgets`; move to a shared crate when one exists) |
 
 ## Behaviour
@@ -35,12 +37,12 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 
 ## Tests
 
-`tests/model.rs`: civil dates, ranges, spans, lanes, minutes/pixels, navigation, keys, source. `tests/view.rs`: drawn offscreen in all four styles, driven by clicks and keys through Blinc's event router.
+`tests/drag_state.rs` (no window: range maths, state machine, what the host hears, Escape, refusal, defaults), `tests/drag_pictures.rs` (the preview laid out and drawn, week and month, light and dark). `tests/model.rs`: civil dates, ranges, spans, lanes, minutes/pixels, navigation, keys, source. `tests/view.rs`: drawn offscreen in all four styles, driven by clicks and keys through Blinc's event router.
 
 ## Unsupported (named, not built)
 
-- Drag to create/move/resize an item (no gesture API used; resize/long-press avoided on purpose).
 - Year view. (The agenda is a mode of the grid: the next days as a list by day; `view.agenda-days` sets the span, default 30, 1 to 366, and the buttons step by it; `view.agenda-empty-days=true` lists days without items too, default off.) (Week numbers: month only, ISO 8601, switch `view.week-numbers`; not in the week and day views. `compact` has no small form of the week and the day: they draw as the full grid. The small month has a slim head with the month name and the buttons `cal-prev`/`cal-next` (same `navigate` as the toolbar and PageUp/PageDown); it has no jump to a chosen month or year.)
+- Drag to MOVE and to RESIZE an item: the intents exist (`MoveIntent`, `ResizeIntent`, K1 steps 2 and 3) and every host answers `unsupported` (`GridEvents::may_drag`/`drag` default); no gesture is drawn yet. Drag to CREATE is built (next section). Not tried in a real window with a real mouse: the state, the layout and the offscreen pictures are tested; Blinc's `on_mouse_down`/`on_drag`/`on_drag_end` delivery and the focus of the root for Escape are not.
 - Initial scroll position of the time axis (starts at 00:00; the Blinc scroll offset is not set).
 - Locale formats: hour labels are `HH:00` and the year/"+N" are plain numbers; month and weekday names come from `Say`.
 - Days of 23 or 25 hours (daylight saving): the axis is always 24 hours of 60 minutes, and an item's minutes are the caller's wall-clock minutes; the host must cut or place such days itself.
@@ -48,6 +50,12 @@ Words are ids of the catalog `texts/{en,de}.mf2` (`calendar-view-month|week|day|
 - Per-style icon shapes, glass/backdrop effects (only colours, radii, spacing, fonts of the style).
 - Buttons are `blinc_cn` buttons; their height is cn's, not the style's.
 - Overlap lanes use 30-minute minimum height for lane choice only; a very long title is clipped, not wrapped (open: no ellipsis or tooltip yet).
+
+## Drag (K1): interface first, `create` built
+
+Pattern: Command + State (`drag.rs`). The grid decides nothing and writes nothing: a drag ends in an INTENT the host may refuse, as the board's `MoveRequest` is refused. `GridEvents` got three methods, all with a default (additive, no implementer breaks): `may_drag(kind) -> Result<(), Reason>` (asked once, when the pointer first leaves its slot; default `unsupported`), `drag(&DragIntent) -> Answer` (when the pointer goes up; default `Refused(unsupported)`) and `drag_refused(&Reason)` (says why; default nothing). The reason `calendar-drag-unsupported` has no sentence of its own: the handle words it from the catalog (host first, catalog second, key last), so the reader never meets an empty line. `DragIntent` is `Create{start,end,all_day,time_zone}`, `Move{key,new_start,time_zone}`, `Resize{key,new_end,time_zone}` (`non_exhaustive`, built by `new`). Values are RFC 8984 near: `start_local()` is a `LocalDateTime`, `time_zone` is what the host told `CalendarGrid::with_time_zone` (the grid knows no zone and no DST); a timed range ends EXCLUSIVE, an all-day range ends on its LAST day (inclusive, as `preset` and `bars-in-time` take it). `Answer::Ask` is said as a refusal with the question (the grid has no dialog; a host that asks first does it through its own overlays and answers `Accepted`).
+
+Create: week and day: press on a time column, move over slots (raster `slot_minutes`, may run over midnight and into the next column), release; the all-day row of the week and the month day cells: whole days. A press without a move stays a click (`select_slot`, quick add); a drag that moved swallows the click after it (`Drag::take_click_suppression`, reset by the next press). Escape (`CalendarGrid::key`) gives it up. `WriteEvents` takes the drag over the existing trigger `quick-add` (`may_fire` asked first; unbound = unsupported) with the arguments `start`, `end`, `all-day` (and `time-zone` when set): the host's dialog opens with the dragged range and may still refuse there; a refusal is said as a toast of the window's overlays. The preview is a block of the style's selected ground with an accent edge (time axis: with the clock range) in a layer of its own; it is gone after a refusal, an Escape and a release. The small month (`compact`) takes no drag.
 
 ## Item colour (KG7)
 

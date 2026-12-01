@@ -39,6 +39,7 @@ pub const KEYS: &[&str] = &[
     "calendar-more",
     "calendar-colour-unreadable",
     "calendar-colour-faint",
+    "calendar-drag-unsupported",
 ];
 
 /// The id of the button or title of a mode: `calendar-view-<name>`.

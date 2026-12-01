@@ -5,7 +5,9 @@
 //! events are plain callbacks, the host decides what a choice means.
 
 use crate::Day;
+use crate::drag::{self, DragIntent, DragKind};
 use crate::model::{GridItem, Nav, Slot};
+use fs_components_core::answer::{Answer, Reason};
 
 /// Where the items of a range come from.
 pub trait GridSource: Send + Sync {
@@ -44,6 +46,23 @@ pub trait GridEvents: Send + Sync {
     fn quick_add(&self, _slot: Slot) {}
     /// The shown range changed through a navigation message; `anchor` is the new day.
     fn navigated(&self, _nav: Nav, _anchor: Day) {}
+    /// May the gesture `kind` be started now? Asked once, when the pointer first leaves the slot it went down on; `Err` = the drag
+    /// does not start, the reason is said ([`GridEvents::drag_refused`]). The default is `unsupported`: a host that has not built the
+    /// gesture breaks nothing, and the reader hears why nothing happened.
+    ///
+    /// # Errors
+    /// The reason, in the reader's words (an empty sentence is worded from the catalog by its code).
+    fn may_drag(&self, _kind: DragKind) -> Result<(), Reason> {
+        Err(drag::unsupported())
+    }
+    /// The reader let go: this is what the drag meant. The host decides (and may ask the reader first); the grid only reports
+    /// (Command, like the board's `MoveRequest`). `Accepted` = the host took it over, the next read shows the result; `Refused` = the
+    /// preview goes and the reason is said. The default is `unsupported`.
+    fn drag(&self, _intent: &DragIntent) -> Answer {
+        Answer::Refused(drag::unsupported())
+    }
+    /// Say why a drag did nothing (a toast, a line). The reason always has a sentence here. The default says nothing.
+    fn drag_refused(&self, _reason: &Reason) {}
 }
 
 /// Hears nothing.

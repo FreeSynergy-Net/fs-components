@@ -12,6 +12,7 @@ mod marks;
 mod month;
 mod painter;
 pub(crate) mod parts;
+pub(crate) mod preview;
 mod timed;
 mod toolbar;
 mod week_numbers;
