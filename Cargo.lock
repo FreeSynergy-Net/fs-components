@@ -2123,6 +2123,8 @@ dependencies = [
  "blinc_layout",
  "blinc_recorder",
  "blinc_theme",
+ "fs-components-calendar-grid",
+ "fs-components-core",
  "fs-components-fields",
  "fs-components-kanban",
  "fs-components-styles",
