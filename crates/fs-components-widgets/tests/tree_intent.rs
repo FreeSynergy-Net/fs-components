@@ -33,6 +33,12 @@ fn listening() -> (Tree, Seen) {
     (tree, seen)
 }
 
+fn star(t: &Tree) -> bool {
+    let mut e = KeyEvent::new(Key::Other(56));
+    e.shift = true;
+    t.press(e)
+}
+
 fn press(t: &Tree, key: Key) -> bool {
     t.press(KeyEvent::new(key))
 }
@@ -41,10 +47,7 @@ fn press(t: &Tree, key: Key) -> bool {
 fn star_opens_every_closed_sibling_and_tells_each_one() {
     let (t, seen) = listening();
     t.set_open("c", true);
-    assert!(
-        press(&t, Key::Other(106)),
-        "the numpad star is a key of the tree"
-    );
+    assert!(star(&t), "Shift+8 is the star the window delivers");
     assert!(t.is_open("a") && t.is_open("b") && t.is_open("c"));
     assert!(!t.is_open("leaf"), "a leaf has nothing to open");
     let seen = seen.lock().unwrap();
@@ -120,4 +123,21 @@ fn a_host_that_listens_to_nothing_and_never_moves() {
     Silent.on_intent(&TreeIntent::Select("x".into()));
     let t = Tree::new(&nodes()).on_intent(Silent);
     assert!(press(&t, Key::Right));
+}
+
+#[test]
+fn the_menu_key_and_shift_f10_ask_for_the_menu_and_ctrl_shift_8_is_no_star() {
+    let (t, seen) = listening();
+    press(&t, Key::Other(93));
+    let mut f10 = KeyEvent::new(Key::Other(121));
+    f10.shift = true;
+    assert!(t.press(f10), "Shift+F10 is the menu too");
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [TreeIntent::Menu("a".into()), TreeIntent::Menu("a".into())]
+    );
+    let mut ctrl = KeyEvent::new(Key::Other(56));
+    ctrl.shift = true;
+    ctrl.ctrl = true;
+    assert!(!t.press(ctrl), "Ctrl+Shift+8 is not a star");
 }

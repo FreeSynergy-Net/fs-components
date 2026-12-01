@@ -6,11 +6,6 @@
 use crate::keys::Key;
 use crate::tree_view::TreeNode;
 
-/// The key code of the numpad `*` (and what `Tree::press` makes of Shift+8).
-pub const KEY_STAR: u32 = 106;
-/// The key code of the menu key.
-pub const KEY_MENU: u32 = 93;
-
 struct Node {
     key: String,
     label: String,
@@ -201,6 +196,17 @@ impl State {
         &self.opened
     }
 
+    /// `*` (APG): open all closed siblings of the item the cursor is on.
+    pub fn open_siblings_at_cursor(&mut self) -> Outcome {
+        self.cursor
+            .map_or(Outcome::Ignored, |at| self.open_siblings(at))
+    }
+
+    /// The menu was asked for on the item the cursor is on.
+    pub fn menu_at_cursor(&self) -> Outcome {
+        self.cursor.map_or(Outcome::Ignored, Outcome::Menu)
+    }
+
     fn open_siblings(&mut self, at: usize) -> Outcome {
         let siblings = match self.nodes[at].parent {
             Some(p) => self.nodes[p].children.clone(),
@@ -255,8 +261,6 @@ impl State {
                 }
                 _ => Outcome::Ignored,
             },
-            Key::Other(KEY_STAR) => self.open_siblings(at),
-            Key::Other(KEY_MENU) => Outcome::Menu(at),
             Key::Enter | Key::Space | Key::Activate => {
                 self.picked = Some(at);
                 Outcome::Picked(at)

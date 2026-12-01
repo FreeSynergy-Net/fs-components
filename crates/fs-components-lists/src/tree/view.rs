@@ -9,9 +9,9 @@ use blinc_layout::div::{Div, div};
 use blinc_layout::prelude::text;
 
 use super::intent::{TreeEvents, TreeIntent, from_outcome};
-use super::model::{KEY_STAR, Outcome, State};
+use super::model::{Outcome, State};
 use crate::Element;
-use crate::keys::{Handled, Key, KeyEvent, bind_keys};
+use crate::keys::{Handled, Key, KeyEvent, bind_keys, is_menu};
 use crate::live::Live;
 use crate::tree_view::TreeNode;
 
@@ -101,14 +101,19 @@ impl Tree {
 
     /// A press of the keyboard.
     pub fn press(&self, event: KeyEvent) -> Handled {
-        // `*` is Shift+8 on a US keyboard (the code table is US) or the numpad key.
-        let key = match event.key {
-            Key::Other(56) if event.shift => Key::Other(KEY_STAR),
-            other => other,
-        };
+        // `*` arrives as code 56 with Shift (Blinc maps the logical `*` of every layout to it); the numpad `*` arrives as 56 without
+        // Shift at the pin fs-blinc-3.3, like the digit 8, and is not told apart (card). Ctrl or Alt held: not a `*`.
+        let key = event.key;
+        let star = key == Key::Other(56) && event.shift && !event.ctrl && !event.alt;
         let (outcome, key, intents) = {
             let mut state = self.slot();
-            let outcome = state.press(key);
+            let outcome = if is_menu(&event) {
+                state.menu_at_cursor()
+            } else if star {
+                state.open_siblings_at_cursor()
+            } else {
+                state.press(key)
+            };
             let (key, intents) = from_outcome(&state, outcome, key);
             (outcome, key, intents)
         };
