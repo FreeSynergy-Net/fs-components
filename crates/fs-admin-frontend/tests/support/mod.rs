@@ -127,11 +127,11 @@ impl Backend for Memory {
         }
         self.up()?;
         if *self.reject_search.lock().unwrap() && query.contains_key("term") {
-            return Err(BackendError::Rejected(vec![RecordIssue {
-                field: "term".into(),
-                index: 0,
-                problem: fs_types::RecordProblem::Value(fs_types::TypeProblem::TooLong),
-            }]));
+            return Err(BackendError::Rejected(vec![RecordIssue::new(
+                "term",
+                0,
+                fs_types::RecordProblem::Value(fs_types::TypeProblem::TooLong),
+            )]));
         }
         let needle = query
             .get("term")
@@ -164,11 +164,11 @@ impl Backend for Memory {
         let bad = self.forbidden.lock().unwrap().clone();
         let names = edit.fields.iter().find(|f| f.path == ["name"]);
         if bad.is_some_and(|b| names.is_some_and(|n| n.values.contains(&b))) {
-            return Err(BackendError::Rejected(vec![RecordIssue {
-                field: "name".into(),
-                index: 0,
-                problem: fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
-            }]));
+            return Err(BackendError::Rejected(vec![RecordIssue::new(
+                "name",
+                0,
+                fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
+            )]));
         }
         let mut records = self.records.lock().unwrap();
         let r = records
@@ -208,10 +208,12 @@ impl Backend for Memory {
             return Err(BackendError::Rejected(issues));
         }
         if command.kind == CommandKind::Create {
-            let issue = |field: &str, index| RecordIssue {
-                field: field.into(),
-                index,
-                problem: fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
+            let issue = |field: &str, index| {
+                RecordIssue::new(
+                    field,
+                    index,
+                    fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
+                )
             };
             match self.create_refusal.load(SeqCst) {
                 1 => return Err(BackendError::Rejected(vec![])),
@@ -233,11 +235,11 @@ impl Backend for Memory {
         }
         let bad = self.forbidden.lock().unwrap().clone();
         if bad.is_some_and(|b| input.get("name").is_some_and(|n| n.contains(&b))) {
-            return Err(BackendError::Rejected(vec![RecordIssue {
-                field: "name".into(),
-                index: 0,
-                problem: fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
-            }]));
+            return Err(BackendError::Rejected(vec![RecordIssue::new(
+                "name",
+                0,
+                fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
+            )]));
         }
         let mut records = self.records.lock().unwrap();
         let out = match command.kind {
@@ -254,11 +256,11 @@ impl Backend for Memory {
             }
             CommandKind::Delete => {
                 if *self.reject_delete.lock().unwrap() {
-                    return Err(BackendError::Rejected(vec![RecordIssue {
-                        field: "id".into(),
-                        index: 0,
-                        problem: fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
-                    }]));
+                    return Err(BackendError::Rejected(vec![RecordIssue::new(
+                        "id",
+                        0,
+                        fs_types::RecordProblem::Value(fs_types::TypeProblem::Character),
+                    )]));
                 }
                 let id = record.ok_or(BackendError::NotFound)?.to_owned();
                 let before = records.len();

@@ -120,11 +120,11 @@ fn fourth_5_a_finding_past_the_last_sent_value_points_at_the_last_sent_slot() {
     form.set("emails", 0, "a@b.test");
     form.set("emails", 1, "c@d.test"); // slot 2 stays empty and is not sent
     assert!(form.submit().is_ok());
-    form.refuse(vec![RecordIssue {
-        field: "emails".into(),
-        index: 5,
-        problem: RecordProblem::Value(TypeProblem::Character),
-    }]);
+    form.refuse(vec![RecordIssue::new(
+        "emails",
+        5,
+        RecordProblem::Value(TypeProblem::Character),
+    )]);
     let shown = form.visible_issues();
     assert_eq!(shown.len(), 1);
     assert_eq!(
