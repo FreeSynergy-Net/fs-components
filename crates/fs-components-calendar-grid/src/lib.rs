@@ -36,6 +36,7 @@ pub mod spans;
 pub mod start;
 pub mod state;
 pub mod texts;
+pub mod timepicker;
 pub mod view;
 pub mod write_events;
 
@@ -46,3 +47,4 @@ pub use handle::CalendarGrid;
 pub use model::{GridItem, Mode, Nav, Slot, Tone, Variant};
 pub use source::{GridEvents, GridSource, NoEvents, VecSource};
 pub use state::{GridState, KeyOutcome};
+pub use timepicker::{TimePicker, TimeSink};
