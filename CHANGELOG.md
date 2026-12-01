@@ -4,6 +4,12 @@ Version = tag.
 
 ## Unreleased
 
+## 0.1.2
+
+- **publish fields (branch `unreviewed/w1-publish-0-1-2`), manifest only, no code change:** `fs-components-words`, `fs-components-mf2` and `fs-settings` get `publish = ["freesynergy"]` (as `fs-object-model` has it). Without it `cargo package -p ... -p ...` of the crate index builds no local overlay and looks for `fs-components-words` in the still empty index, so the index intake of 0.1.1 failed. Workspace version 0.1.2.
+- Auf Deutsch: `fs-components-words`, `fs-components-mf2` und `fs-settings` bekommen `publish = ["freesynergy"]`, damit die Aufnahme in den Index klappt; sonst keine Aenderung. Version 0.1.2.
+- AI note: written with the help of an AI (Claude), reviewed by the maintainers. / KI-Hinweis: mit Hilfe einer KI (Claude) geschrieben.
+
 ## 0.1.1
 
 - **comp-title-fit (branch `unreviewed/comp-title-fit`, on `main` c066b33d), `fs-components-calendar-grid` only, no API change, no Cargo change:** a long item title in the week, day, all-day row and month bars is no longer cut hard: `chip` shortens it with an ellipsis to the width of the block (`fit_text` of `fs-components-widgets::list_view`, as the kanban card; new `chip_title`, 6 px safety for stripe, gap, border). Short titles stay as they are; width 0 or negative gives only the ellipsis, no panic. The full title is set as `aria-label` of the block (exact test). No Blinc change. Not built: hover tooltip with the full title (the chip is the drag handle; card). Tests: unit tests of `chip_title`, picture `calendar_week_long_title`. Written with AI help (Claude Sonnet 5.5, worker).

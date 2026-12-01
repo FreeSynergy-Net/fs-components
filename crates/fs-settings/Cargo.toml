@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+publish = ["freesynergy"]
 
 [features]
 # The suite `settings` (rules + bench + mutants). Never in `default`: fs-conformance stays out of the normal graph (review A4).
@@ -16,7 +17,7 @@ xdg-files = []
 [dependencies]
 fs-types.workspace = true
 # the choices of `fs.shell.week-start` are the list of the words crate (one truth with `with_week_start`)
-fs-components-words = { path = "../fs-components-words", version = "0.1.1", registry = "freesynergy" }
+fs-components-words = { path = "../fs-components-words", version = "0.1.2", registry = "freesynergy" }
 # the package file is read with serde, `deny_unknown_fields`
 serde = { version = "1.0.229", features = ["derive"] }
 # TOML 1.0: the package file (`catalog/settings.toml`) and the old file store (feature `xdg-files`).
@@ -31,4 +32,4 @@ serde_json = "1.0.154"
 # G9: every `schema` of the test files is valid JSON Schema 2020-12 (test only; no network, no resolver)
 jsonschema = { version = "0.61", default-features = false }
 # the build-time check of the text files (`check_pairs`), as every crate with texts runs it
-fs-components-mf2 = { path = "../fs-components-mf2", version = "0.1.1", registry = "freesynergy" }
+fs-components-mf2 = { path = "../fs-components-mf2", version = "0.1.2", registry = "freesynergy" }
