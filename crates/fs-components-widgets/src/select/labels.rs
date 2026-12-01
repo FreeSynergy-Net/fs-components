@@ -17,7 +17,7 @@ pub struct Labels {
     pub create: String,
     /// The trigger when nothing is chosen.
     pub none: String,
-    /// The note under a select that was asked to filter (the inner part cannot yet).
+    /// The reason in the tooltip of a select that was asked to filter (the inner part cannot yet).
     pub filter_unsupported: String,
     /// The hint of the field of `suggest`.
     pub suggest: String,

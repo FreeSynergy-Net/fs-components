@@ -9,6 +9,8 @@
 //! nothing can be created. Limits: with `multiple` the choice is not written to the page scope (it is no single scope); the
 //! keyboard is that of the dropdown and the check boxes (type-ahead comes with a combobox).
 
+mod form_create;
+pub mod form_view;
 mod inner;
 mod labels;
 mod model;

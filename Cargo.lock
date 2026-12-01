@@ -2213,6 +2213,7 @@ dependencies = [
  "fs-components-words",
  "fs-types",
  "image",
+ "serde_json",
  "ttf-parser 0.24.1",
  "wgpu",
 ]

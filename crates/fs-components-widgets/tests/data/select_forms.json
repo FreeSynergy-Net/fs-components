@@ -1,0 +1,15 @@
+{
+  "note": "Test description: the forms of two modules (as in catalog/forms.json) and the places of a select on each of their pages. planning: scope boards, type Board (no standard board); event: scope calendars, type Calendar.",
+  "forms": [
+    { "module": "planning", "name": "rows", "version": "1.0.0", "type": "Board",
+      "map": { "items": "Board", "label": "label", "order": "order" },
+      "fields": { "label": "text", "order": "number" } },
+    { "module": "event", "name": "rows", "version": "1.0.0", "type": "Calendar",
+      "map": { "items": "Calendar", "label": "label", "order": "order" },
+      "fields": { "label": "text", "order": "number" } }
+  ],
+  "places": [
+    { "page": "tasks", "block": "select", "source": { "form": "rows@1.0.0", "module": "planning", "scope": "boards" }, "what": "Board", "create": "board.create" },
+    { "page": "calendar", "block": "select", "source": { "form": "rows@1.0.0", "module": "event", "scope": "calendars" }, "what": "Calendar", "create": "calendar.create" }
+  ]
+}

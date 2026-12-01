@@ -94,7 +94,16 @@ fn filter_is_said_to_be_unsupported_not_left_out() {
     let s = Select::new("boards", &Labels::default(), three(), props).id("s");
     assert!(s.unsupported());
     let tree = show(&s);
+    // the reason is a tooltip on the control (ADR 0096 H-K5), no extra line
     assert!(tree.query_by_id("s-unsupported").is_some());
+    assert_eq!(
+        attr(&tree, "s", "data-state").as_deref(),
+        Some("unsupported")
+    );
+    assert_eq!(
+        attr(&tree, "s-control", "aria-describedby").as_deref(),
+        Some("s-unsupported-bubble")
+    );
     assert!(
         tree.query_by_id("s-control").is_some(),
         "the control still works"

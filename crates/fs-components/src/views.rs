@@ -22,6 +22,7 @@ pub fn views() -> Vec<Box<dyn BlincFormView>> {
         Box::new(fs_components_widgets::tabs::form_view::View),
         Box::new(fs_components_widgets::plan::form_view::View),
         Box::new(fs_components_widgets::quick_add::form_view::View),
+        Box::new(fs_components_widgets::select::form_view::View::default()),
         Box::new(fs_components_timeline::form_view::View),
     ]
 }

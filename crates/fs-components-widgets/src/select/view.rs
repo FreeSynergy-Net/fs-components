@@ -7,7 +7,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blinc_layout::div::div;
-use blinc_layout::prelude::text;
 use fs_components_core::page_scope::{NoScope, PageScope};
 
 use super::inner::{Act, Inner, Plain};
@@ -15,9 +14,10 @@ use super::labels::Labels;
 use super::model::{Entry, Props, State};
 use crate::Element;
 use crate::live::Live;
+use crate::tooltip::Tooltip;
 
 type OnChange = Arc<dyn Fn(&[String]) + Send + Sync>;
-type OnCreate = Arc<dyn Fn() + Send + Sync>;
+type OnCreate = Arc<dyn Fn(&Select) + Send + Sync>;
 
 /// A select. Clones share the state, the scope and the callbacks.
 #[derive(Clone)]
@@ -87,7 +87,13 @@ impl Select {
     /// What to do when the person presses the offer "New ..." (the trigger `create`: it opens the command dialog). Without it
     /// there is no offer, and an empty select says why.
     #[must_use]
-    pub fn on_create(mut self, handler: impl Fn() + Send + Sync + 'static) -> Self {
+    pub fn on_create(self, handler: impl Fn() + Send + Sync + 'static) -> Self {
+        self.on_create_with(move |_| handler())
+    }
+
+    /// Like [`Self::on_create`], and the handler gets the select (to choose the record it made, or to set the new options).
+    #[must_use]
+    pub fn on_create_with(mut self, handler: impl Fn(&Select) + Send + Sync + 'static) -> Self {
         self.on_create = Some(Arc::new(handler));
         self
     }
@@ -191,7 +197,10 @@ impl Select {
                     }
                 }
             }),
-            create: self.on_create.clone(),
+            create: self.on_create.clone().map(|handler| {
+                let me = self.clone();
+                Arc::new(move || handler(&me)) as Arc<dyn Fn() + Send + Sync>
+            }),
         }
     }
 
@@ -204,13 +213,17 @@ impl Select {
         if state.entries().is_empty() {
             root = root.class("fs-select-empty");
         }
-        root = root.child(self.inner.draw(&self.id, &state, &self.labels, &act));
+        let drawn = self.inner.draw(&self.id, &state, &self.labels, &act);
         if state.unsupported() {
-            root = root.class("fs-select-unsupported").child(
-                text(self.labels.filter_unsupported.clone())
-                    .id(format!("{}-unsupported", self.id))
-                    .class("fs-select-note"),
-            );
+            // ADR 0096 H-K5: no extra line; the reason is in the tooltip of the control, which stays usable
+            let tip = Tooltip::new(&self.labels.filter_unsupported)
+                .id(&format!("{}-unsupported", self.id));
+            root = root
+                .class("fs-select-unsupported")
+                .attr("data-state", "unsupported")
+                .child(tip.attach(drawn));
+        } else {
+            root = root.child(drawn);
         }
         root
     }

@@ -37,7 +37,7 @@ const FILES: [(&str, &str); 6] = [
 ];
 
 /// Blocks with `forms=` and a `widget` whose component has no view yet (not built, said openly).
-const FORM_BLOCKS_WITHOUT_VIEW: &[&str] = &["file-tile", "select"]; // `select`: the view comes with B4 of the draft, then drop it here
+const FORM_BLOCKS_WITHOUT_VIEW: &[&str] = &["file-tile"];
 
 /// Widgets of the catalog that draw no form of the contract yet, so no view is due (a value, a frame, a part, or a form not yet named).
 const WIDGETS_WITHOUT_VIEW: &[&str] = &[
@@ -54,7 +54,6 @@ const WIDGETS_WITHOUT_VIEW: &[&str] = &[
     "Participant",
     "PersonFace",
     "PersonPicker",
-    "Select",
     "ShareDialog",
     "SortableList",
     "TaskCard",

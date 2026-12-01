@@ -1,5 +1,5 @@
 //! The select as pictures: empty (offer to create), one option (chosen), several options (a dropdown, one chosen), several
-//! choices (check boxes), `filter` unsupported (the note); German and English, light and dark. Pictures are kept when
+//! choices (check boxes), `filter` unsupported (the tooltip; nothing extra is drawn); German and English, light and dark. Pictures are kept when
 //! `FS_COMP_SHOTS` names a directory (every picture has its own name).
 //!
 //! Tests: pixel tests; the pictures must differ from each other.
