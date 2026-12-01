@@ -32,6 +32,8 @@ mod overlays;
 #[cfg(feature = "play")]
 mod play;
 mod quit;
+mod settings_answer;
+mod settings_view;
 mod shell;
 mod shortcuts;
 mod standard;
@@ -65,6 +67,8 @@ pub use menu_model::{ModelTexts, key_names, shell_words};
 pub use fs_components_commands as commands;
 pub use new_file::{write_new_file, write_new_private_file};
 pub use overlays::{BlincOverlays, OverlayStyle, PANEL_ID as OVERLAY_MENU_PANEL_ID};
+pub use settings_answer::{COMMAND as SETTINGS_COMMAND, SettingsAnswer};
+pub use settings_view::{ChoiceView, EntryKind, EntryView, GroupView, SettingsView};
 pub use shell::{Shell, Status};
 pub use standard::{FrontendItem, StandardCallbacks, StandardMenus};
 pub use styles::{MIN_WINDOW, min_surface};

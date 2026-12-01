@@ -1,0 +1,82 @@
+//! `app.settings` is answered with data: groups, entries, defaults; empty is valid, an unknown key gives an empty list.
+
+use fs_components_app::{EntryKind, SETTINGS_COMMAND, SettingsAnswer, SettingsView};
+use fs_settings::{CatalogFile, ChoiceSource, Raw};
+
+const FILE: &str = include_str!("data/settings.toml");
+
+struct Names;
+impl ChoiceSource for Names {
+    fn choices(&self, _from: &str) -> Option<Vec<String>> {
+        Some(vec!["one".into(), "two".into()])
+    }
+}
+
+fn answer() -> SettingsAnswer {
+    let file = CatalogFile::parse(FILE, "fs-starter")
+        .expect("the starter file parses")
+        .fill(&Names)
+        .expect("filled");
+    SettingsAnswer::from_files(&[&file]).expect("gathers")
+}
+
+#[test]
+fn the_command_is_app_settings() {
+    assert_eq!(SETTINGS_COMMAND, "app.settings");
+}
+
+#[test]
+fn every_group_comes_back_with_declarations_and_defaults() {
+    let view = answer().answer(None);
+    let ids: Vec<&str> = view.groups.iter().map(|g| g.id.as_str()).collect();
+    assert_eq!(ids, ["ai", "look", "open", "system"]);
+    let open = &view.groups[2];
+    assert_eq!(open.label_key, "setting-group-open");
+    let e = &open.entries[0];
+    assert_eq!(e.key, "fs.open.when-open");
+    assert_eq!(e.default, Raw::Str("ask".into()));
+    assert!(matches!(&e.kind, EntryKind::Choice { choices } if choices.len() == 4));
+    let ai = &view.groups[0].entries[0];
+    assert_eq!(ai.default, Raw::Bool(false));
+    assert!(ai.per_device && ai.human_only);
+    assert_eq!(ai.label_key, "setting-label-fs-mcp-enabled");
+    assert!(view.groups[1].entries.len() > 1);
+}
+
+#[test]
+fn an_empty_catalog_is_an_empty_list_not_an_error() {
+    assert_eq!(
+        SettingsAnswer::default().answer(None),
+        SettingsView::default()
+    );
+    let none =
+        CatalogFile::parse("version = \"0.1\"\nsetting = []\n", "empty").expect("empty is valid");
+    let got = SettingsAnswer::from_files(&[&none])
+        .expect("ok")
+        .answer(None);
+    assert_eq!(got, SettingsView::default());
+}
+
+#[test]
+fn a_setting_key_gives_only_that_entry() {
+    let view = answer().answer(Some("fs.open.when-open"));
+    assert_eq!(view.groups.len(), 1);
+    assert_eq!(view.groups[0].id, "open");
+    assert_eq!(view.groups[0].entries.len(), 1);
+}
+
+#[test]
+fn a_group_id_gives_only_that_group() {
+    let view = answer().answer(Some("look"));
+    assert_eq!(view.groups.len(), 1);
+    assert_eq!(view.groups[0].id, "look");
+    assert!(view.groups[0].entries.len() > 1);
+}
+
+#[test]
+fn an_unknown_key_is_an_empty_list() {
+    assert_eq!(
+        answer().answer(Some("fs.nothing.here")),
+        SettingsView::default()
+    );
+}

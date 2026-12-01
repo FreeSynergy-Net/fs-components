@@ -1834,6 +1834,7 @@ dependencies = [
  "fs-components-styles",
  "fs-components-widgets",
  "fs-components-words",
+ "fs-settings",
  "image",
  "tempfile",
  "tracing",

@@ -52,6 +52,7 @@ mod memory;
 mod memory_instance;
 mod names;
 mod pace;
+mod place;
 mod profile;
 mod profile_name;
 mod resolve;
@@ -80,6 +81,7 @@ pub use lock::{GrantedLockRights, Lock, LockGrant, LockRights, LockView, NoLockR
 pub use memory::MemoryStore;
 pub use names::{GroupId, Owner, OwnerKind, ProgramName, SettingKey};
 pub use pace::Pace;
+pub use place::CatalogPlace;
 pub use profile::ProfileSet;
 pub use profile_name::{ProfileCode, ProfileName, ProfileRef};
 pub use resolve::{Effective, Sources, resolve};
