@@ -1,5 +1,7 @@
 //! The adapter of `fields-in-groups`: order of the groups and fields, the three states of a field, the kinds.
 //!
+//! Pattern: Test Double – a `FormWrite` that allows `change` or not stands in for the host; nothing here draws.
+//!
 //! Tests: Test double (a `FormWrite` that allows `change` or not) over plain records.
 
 use fs_components_form::ask::{AskField, AskItem, AskKind};
