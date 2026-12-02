@@ -1,4 +1,4 @@
-//! What a building block ACCEPTS (ADR 0087 Nachtrag, stage E3, trait-delta F1): the key `accepts` of the block contract 0.9.0 (0.9: the command slot `activate` of `empty-state` takes up to four bindings).
+//! What a building block ACCEPTS (ADR 0087 Nachtrag, stage E3, trait-delta F1): the key `accepts` of the block contract 0.10.0 (0.10: the block `field-groups`; 0.9: the command slot `activate` of `empty-state` takes up to four bindings).
 //!
 //! * [`BlockCatalog`] reads `contract.toml` and the block files (`contract/blocks/*.toml`) and holds the slots of every block
 //!   ([`Slot`]: kind, basic types, role, cardinality, `required`, `within`, `repeat`).

@@ -1,4 +1,4 @@
-//! The block key `empty = "keep"` (contract 0.9.0): the block stays when it has no records; the real contract gives it to `calendar-grid`
+//! The block key `empty = "keep"` (contract 0.10.0): the block stays when it has no records; the real contract gives it to `calendar-grid`
 //! only, a block without the key says nothing, a word other than `keep` is a problem with the key as parameter.
 //!
 //! Pattern: none (tests). Mutant: `read_layout` ignores `empty` -> `the_calendar_grid_keeps_its_place_when_empty` fails.
@@ -7,7 +7,7 @@ mod support;
 use fs_components_catalog::{AcceptsCode, BlockCatalog, Empty};
 use support::util::*;
 
-const VOCAB: &str = "[contract]\nversion = \"0.9.0\"\n[vocabulary]\nstates = [\"default\"]\n";
+const VOCAB: &str = "[contract]\nversion = \"0.10.0\"\n[vocabulary]\nstates = [\"default\"]\n";
 
 fn read(extra: &str) -> Result<BlockCatalog, Vec<fs_types::coded::Coded<AcceptsCode>>> {
     BlockCatalog::read(

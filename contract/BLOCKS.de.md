@@ -2,9 +2,9 @@
 
 Erzeugt aus `contract/blocks/*.toml` mit `contract/render`. Nicht von Hand ändern.
 
-Vertragsversion: **0.9.0**
+Vertragsversion: **0.10.0**
 
-## Allgemeine Bausteine (68)
+## Allgemeine Bausteine (69)
 
 | Baustein | Name nach | Teile | Zustände | Varianten | Kurzbeschreibung |
 |---|---|---|---|---|---|
@@ -34,6 +34,7 @@ Vertragsversion: **0.9.0**
 | `drop-zone` | eigener Name | `root`, `text` | `default`, `hover`, `focus`, `over` | keine | Eine Fläche, die gezogene Dateien annimmt und einen Tastaturweg zum selben Ziel hat (Eingabe oder Leertaste öffnet die Dateiauswahl). |
 | `empty-state` | eigener Name | `root`, `icon`, `title`, `text`, `action` | `default` | keine | Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und eine oder mehrere Aktionen (die Hauptaktion zuerst; eine kann eine gewählte Auswahl brauchen). |
 | `feed` | aria `feed` | `root`, `article`, `title`, `body` | `current`, `focus`, `busy` | keine | Beiträge hintereinander, die weitergehen; jeder Beitrag hat Titel, Inhalt und seinen Platz im Ganzen. |
+| `field-groups` | eigener Name | `root`, `group`, `group-title`, `field`, `label`, `hint`, `value`, `fixed`, `problem` | `default`, `focus`, `locked`, `readonly`, `unsupported`, `disabled`, `hidden` | keine | Felder eines Moduls in Gruppen mit Titel: Beschriftung, Wert, Hinweis; ein gesperrtes Feld sagt warum, ein noch nicht änderbares Feld sagt es im Tooltip. |
 | `form-field` | eigener Name | `root`, `label`, `value`, `input`, `choices`, `hint`, `cell` | `required`, `invalid`, `disabled`, `focus`, `checked` | `display` | Eine Zeile eines Formulars oder einer Detailansicht: Beschriftung, Wert oder Eingabe, Auswahl, Hinweis. Die Variante display ist eine Schlüssel-und-Wert-Zeile (Liste von Angaben: die Beschriftung ist der Schlüssel). |
 | `grid` | aria `grid` | `root`, `head`, `row`, `row-head`, `cell`, `mark`, `edge`, `empty`, `failed` | `selected`, `hover`, `focus`, `current`, `open`, `busy` | `sortable`, `cells-hold`, `headless` | Zeilen und Spalten, durch die man mit Tasten geht: die Listenansicht mit Kopf, Zeilen und Zellen. |
 | `help` | eigener Name | `root`, `text`, `note`, `action` | `default` | `found`, `missing`, `unavailable` | Die Hilfe eines Fensters zu einem Thema: der Text des Eintrags, ein Hinweis, wenn er in einer anderen Sprache gezeigt wird oder älter ist als das Original, oder ein sichtbarer Satz und der Weg zur Dokumentation, wenn es keinen Eintrag gibt. |

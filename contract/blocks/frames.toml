@@ -203,3 +203,21 @@ states = ["default", "focus"]
 places = [{ place = "tab", takes = ["form", "frame"], min = 1, max = "n", order = "user" }]
 sets = ["active"]
 user = ["reorder", "move", "close", "float"]
+
+[block.field-groups]
+# Fields of a module in titled groups (settings, properties). Read only in this version: `change` and `reset` of the form come with the
+# write stage. The parts and the classes (`fs-ask-*`) are those of `command-dialog`: the same drawing (`FieldGroups`) sets them.
+accepts = []
+forms = ["fields-in-groups@^1.0.0"]
+naming = "own"
+reason = "ARIA group (HTML fieldset) is each group; the whole (titled groups of label, value, hint, lock) has no standard name."
+scope = "general"
+widget = "FieldGroups"
+summary = "Fields of a module in titled groups: label, value, hint; a locked field says why, a field that cannot be changed yet says so in a tooltip."
+summary_de = "Felder eines Moduls in Gruppen mit Titel: Beschriftung, Wert, Hinweis; ein gesperrtes Feld sagt warum, ein noch nicht änderbares Feld sagt es im Tooltip."
+parts = ["root", "group", "group-title", "field", "label", "hint", "value", "fixed", "problem"]
+states = ["default", "focus", "locked", "readonly", "unsupported", "disabled", "hidden"]
+sizing = "fill"
+reads = ["bounds", "content-size"]
+sets = ["width", "min-width", "max-width", "opacity", "hidden"]
+defaults = {}
