@@ -11,6 +11,7 @@ use fs_components_form::form_write::{WriteArg, WriteValue};
 
 use super::input::{Ctx, ValueInput, text_of};
 use super::shown::Reasons;
+use super::sourced::Loaded;
 
 /// One field: its description and the inputs of its values (one, or several when it repeats).
 pub(super) struct Entry {
@@ -23,6 +24,8 @@ pub(super) struct Entry {
     pub next: AtomicUsize,
     /// The tooltips of the values of an unsupported field.
     pub reasons: Reasons,
+    /// What the source of the field was asked and what is shown for it.
+    pub loaded: Mutex<Loaded>,
 }
 
 /// A node of the tree.
@@ -46,7 +49,7 @@ pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// The label of a field as its input shows it: required ones end in a star.
-fn marked(field: &AskField) -> String {
+pub(super) fn marked(field: &AskField) -> String {
     if field.required && field.locked.is_none() {
         format!("{} *", field.label)
     } else {
@@ -116,6 +119,7 @@ impl Entry {
             inputs: Mutex::new(inputs),
             refusal: Mutex::new(None),
             reasons: Reasons::default(),
+            loaded: Mutex::default(),
             id,
         }
     }
@@ -180,7 +184,8 @@ impl Entry {
     /// Is this a choice or a switch whose input draws the label as its caption? A locked field has no input, so the groups draw its label.
     pub fn captioned(&self) -> bool {
         self.field.locked.is_none()
-            && matches!(self.field.kind, AskKind::Choice { .. } | AskKind::Flag)
+            && (matches!(self.field.kind, AskKind::Choice { .. } | AskKind::Flag)
+                || lock(&self.loaded).is_choice())
     }
 }
 

@@ -64,6 +64,7 @@ pub enum AskKind {
 
 /// One field of the dialog.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct AskField {
     /// An opaque token of the host, the name of the parameter; it comes back unchanged as `WriteArg.name`.
     pub name: String,
@@ -93,6 +94,8 @@ pub struct AskField {
     pub context: Option<String>,
     /// Not drawn at all; the value stays and is sent with the submit (state `hidden` of the block `command-dialog`).
     pub hidden: bool,
+    /// Where the options come from (see [`AskSource`]); `None` = the field is as declared.
+    pub source: Option<AskSource>,
 }
 
 impl AskField {
@@ -113,6 +116,7 @@ impl AskField {
             locked: None,
             context: None,
             hidden: false,
+            source: None,
         }
     }
 }
@@ -130,6 +134,8 @@ pub struct AskGroup {
 
 /// One item of the dialog: a field or a group (groups nest).
 #[derive(Clone, Debug, PartialEq)]
+// A dialog has a few dozen items: boxing the field would change the public enum for no gain.
+#[allow(clippy::large_enum_variant)]
 pub enum AskItem {
     /// A field.
     Field(AskField),
@@ -204,4 +210,32 @@ pub struct AskRefused {
     pub field: Option<String>,
     /// The reason, a short text the host gives (a code, never a foreign sentence; the dialog turns it into its words).
     pub reason: String,
+}
+
+/// Where the options of a field come from: a form of a module, asked for a scope (`AskField::source`). The dialog never reads
+/// the scope: it hands it, with the values of `needs`, to a [`ChoiceSource`](crate::choice_source::ChoiceSource).
+///
+/// Pattern: Value Object; nearest standard: FHIR SDC `answerValueSet` / `x-fhir-query`. Deviation: the query is opaque here, its
+/// template (`{param}`) is read only by the module that declares it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AskSource {
+    /// The form that answers (`rows@1.0.0`).
+    pub form: String,
+    /// The scope in that form, opaque to the dialog (`lanes:column:{board}`).
+    pub scope: String,
+    /// The names of the fields whose values the scope needs; when one changes, the options are asked again.
+    pub needs: Vec<String>,
+}
+
+impl AskSource {
+    /// A source of `form` for `scope`, depending on the fields `needs`.
+    #[must_use]
+    pub fn new(form: &str, scope: &str, needs: &[&str]) -> Self {
+        Self {
+            form: form.to_owned(),
+            scope: scope.to_owned(),
+            needs: needs.iter().map(|n| (*n).to_owned()).collect(),
+        }
+    }
 }

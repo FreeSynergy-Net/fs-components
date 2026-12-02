@@ -29,9 +29,10 @@ fn a_chosen_person_with_its_remove_button() {
         ]);
         let ask = CommandAsk {
             title: "Edit task".to_owned(),
-            items: vec![AskItem::Field(AskField {
-                values: vec![WriteValue::Text("p1".to_owned())],
-                ..AskField::new("who", AskKind::Person, "Assignee")
+            items: vec![AskItem::Field({
+                let mut f = AskField::new("who", AskKind::Person, "Assignee");
+                f.values = vec![WriteValue::Text("p1".to_owned())];
+                f
             })],
             confirm: None,
         };

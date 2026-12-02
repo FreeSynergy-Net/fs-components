@@ -5,11 +5,13 @@
 use std::sync::Arc;
 
 use fs_components_fields::{KeysAsText, Look, Say};
+use fs_components_form::choice_source::{ChoiceSource, NoChoices};
 use fs_components_widgets::disabled::Labels;
 use fs_components_widgets::live::Live;
 use fs_components_widgets::person_picker::CandidateSource;
 
 use super::input::Ctx;
+use super::sourced::Changed;
 use super::words::Words;
 
 /// What the groups need besides the items: the look, the words, where people come from.
@@ -29,6 +31,8 @@ impl Env {
                 words: Words::default(),
                 labels: Labels::default(),
                 people: None,
+                choices: Arc::new(NoChoices),
+                changed: Changed::default(),
                 live: Live::new(),
             },
             id: "ask".to_owned(),
@@ -68,6 +72,13 @@ impl Env {
     #[must_use]
     pub fn people(mut self, source: Arc<dyn CandidateSource>) -> Self {
         self.ctx.people = Some(source);
+        self
+    }
+
+    /// Where the options of a field with a source come from (without it such a field stays as the module declared it).
+    #[must_use]
+    pub fn choices(mut self, source: Arc<dyn ChoiceSource>) -> Self {
+        self.ctx.choices = source;
         self
     }
 

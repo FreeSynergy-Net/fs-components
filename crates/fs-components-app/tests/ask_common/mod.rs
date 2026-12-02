@@ -15,6 +15,7 @@ use blinc_layout::div::div;
 use fs_components_app::{AppWidget, AskEnv, AskSlot, AskWords, Element, Screen, Surface, open_ask};
 use fs_components_fields::{Look, Say};
 use fs_components_form::ask::{AskRefused, CommandAsk};
+use fs_components_form::choice_source::ChoiceSource;
 use fs_components_form::form_write::WriteArg;
 use fs_components_form::overlays::AskRequest;
 use fs_components_styles::StyleId;
@@ -54,6 +55,8 @@ pub struct Rig {
     pub h: Harness,
     pub host: Arc<Host>,
     pub slot: AskSlot,
+    /// Where the options of a field with a source come from.
+    pub choices: Option<Arc<dyn ChoiceSource>>,
 }
 
 pub fn say() -> Arc<dyn Say> {
@@ -92,6 +95,22 @@ pub fn rig_with(
     size: (f32, f32),
     people: Option<Arc<dyn fs_components_widgets::person_picker::CandidateSource>>,
 ) -> Rig {
+    rig_all(ask, style, dark, size, people, None)
+}
+
+/// The same with a source of options for the fields with a source.
+pub fn rig_choices(ask: CommandAsk, size: (f32, f32), choices: Arc<dyn ChoiceSource>) -> Rig {
+    rig_all(ask, StyleId::Admin, false, size, None, Some(choices))
+}
+
+fn rig_all(
+    ask: CommandAsk,
+    style: StyleId,
+    dark: bool,
+    size: (f32, f32),
+    people: Option<Arc<dyn fs_components_widgets::person_picker::CandidateSource>>,
+    choices: Option<Arc<dyn ChoiceSource>>,
+) -> Rig {
     let app = AppWidget::new(
         "Ask",
         vec![Screen::new("a", "A", Arc::new(Page(sheet(style))))],
@@ -103,6 +122,7 @@ pub fn rig_with(
         h,
         host,
         slot: AskSlot::default(),
+        choices,
     };
     r.open(ask, style, dark, people);
     r
@@ -138,6 +158,9 @@ impl Rig {
             .words(AskWords::default());
         if let Some(source) = people {
             env = env.people(source);
+        }
+        if let Some(source) = &self.choices {
+            env = env.choices(Arc::clone(source));
         }
         let focus: fs_components_widgets::focus::FocusTo =
             Arc::new(move |id: &str| focus_host.focused.lock().unwrap().push(id.to_owned()));

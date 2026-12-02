@@ -146,12 +146,9 @@ fn a_field_carries_its_bounds_and_the_value_objects_have_defaults() {
     priority.min = Some(0.0);
     priority.max = Some(9.0);
     assert_eq!((priority.min, priority.max), (Some(0.0), Some(9.0)));
-    // a later field does not break a literal that names the ones it knows
-    let note = AskField {
-        name: "note".to_owned(),
-        max: Some(500.0),
-        ..AskField::default()
-    };
+    // the struct is non-exhaustive: a later field breaks no caller, which builds with `new` and sets what it knows
+    let mut note = AskField::new("note", AskKind::Text, "");
+    note.max = Some(500.0);
     assert_eq!(note.kind, AskKind::Text);
     assert_eq!(note.max, Some(500.0));
     assert_eq!(CommandAsk::default().fields().len(), 0);

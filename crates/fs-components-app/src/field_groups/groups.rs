@@ -17,6 +17,7 @@ use fs_components_form::form_write::WriteArg;
 use super::env::Env;
 use super::input::Ctx;
 use super::shown::shown;
+use super::sourced::reload;
 use super::state::{
     Entry, Node, entries, estimate, is_hidden, lock, nodes, reason, refuse, row_widths,
 };
@@ -36,8 +37,19 @@ pub struct FieldGroups {
 impl FieldGroups {
     /// The groups of `items` (the inputs start with the values or the defaults of the fields).
     pub fn new(items: &[AskItem], env: Env) -> Self {
+        let nodes = Arc::new(nodes(items, &env.id, &env.ctx));
+        // a change of a value asks again for the fields that depend on it (a weak hold: the nodes own the inputs that own the hook)
+        let weak = Arc::downgrade(&nodes);
+        env.ctx.changed.set(Arc::new(move |ctx: &Ctx| {
+            if let Some(nodes) = weak.upgrade()
+                && reload(&entries(&nodes), ctx)
+            {
+                ctx.live.refresh_now();
+            }
+        }));
+        reload(&entries(&nodes), &env.ctx);
         Self {
-            nodes: Arc::new(nodes(items, &env.id, &env.ctx)),
+            nodes,
             ctx: env.ctx,
             id: env.id,
             checked: Arc::new(AtomicBool::new(false)),
@@ -125,6 +137,8 @@ impl FieldGroups {
     }
 
     fn render(&self) -> Div {
+        // a source that was still loading at the last draw answers now
+        reload(&entries(&self.nodes), &self.ctx);
         let mut column = div().w_full().flex_col().gap_px(12.0);
         if let Some(word) = self.said_general() {
             column = column.child(

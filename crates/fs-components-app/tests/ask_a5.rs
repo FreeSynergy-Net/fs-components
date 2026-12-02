@@ -36,9 +36,10 @@ fn edit(field: AskField) -> CommandAsk {
 
 #[test]
 fn a_prefilled_date_the_reader_emptied_is_sent_as_clear() {
-    let ask = edit(AskField {
-        values: vec![WriteValue::Time("2026-05-01".to_owned())],
-        ..AskField::new("due", AskKind::Date, "Due")
+    let ask = edit({
+        let mut f = AskField::new("due", AskKind::Date, "Due");
+        f.values = vec![WriteValue::Time("2026-05-01".to_owned())];
+        f
     });
     let mut r = rig(ask, StyleId::Admin, false, SIZE);
     for (part, length) in [("day", 2), ("month", 2), ("year", 4)] {
@@ -65,9 +66,10 @@ fn a_chosen_person_can_be_taken_away_and_goes_as_clear() {
     let source = FakeSource::new(vec![
         Candidate::new(PersonRef::new("p1")).named("Grace Hopper"),
     ]);
-    let ask = edit(AskField {
-        values: vec![WriteValue::Text("p1".to_owned())],
-        ..AskField::new("who", AskKind::Person, "Assignee")
+    let ask = edit({
+        let mut f = AskField::new("who", AskKind::Person, "Assignee");
+        f.values = vec![WriteValue::Text("p1".to_owned())];
+        f
     });
     let mut r = rig_with(ask, StyleId::Admin, false, SIZE, Some(Arc::new(source)));
     assert!(

@@ -11,6 +11,7 @@ use blinc_layout::div::{Div, div};
 use fs_components_fields::controls::{SWATCH_PALETTE, Segmented, swatch_grid};
 use fs_components_fields::{ChoiceInput, FieldInput, Kind, Look, Say};
 use fs_components_form::ask::AskKind;
+use fs_components_form::choice_source::ChoiceSource;
 use fs_components_form::form_write::WriteValue;
 use fs_components_primitives::{FieldSize, SearchField};
 use fs_components_widgets::disabled::Labels;
@@ -18,6 +19,7 @@ use fs_components_widgets::live::Live;
 use fs_components_widgets::person_picker::CandidateSource;
 
 use super::person::PersonInput;
+use super::sourced::Changed;
 use super::words::Words;
 
 /// What every input of one dialog shares.
@@ -29,9 +31,16 @@ pub(crate) struct Ctx {
     /// The words of a field that cannot be changed yet (the tooltip over its value).
     pub labels: Labels,
     pub people: Option<Arc<dyn CandidateSource>>,
+    /// Where the options of a field with a source come from.
+    pub choices: Arc<dyn ChoiceSource>,
+    /// Told when the reader changed a value (the options that depend on it are asked again).
+    pub changed: Changed,
     /// The dialog's area; an input that changes what is drawn (the person choice) draws it again.
     pub live: Live,
 }
+
+/// What an input calls after each change of its text.
+type Hook = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// How the text of the input becomes the value of the argument.
 #[derive(Clone, Copy)]
@@ -91,16 +100,24 @@ impl ValueInput {
         ctx: &Ctx,
     ) -> Self {
         let text = initial.map(text_of).unwrap_or_default();
+        let hook: Hook = {
+            let (changed, ctx) = (ctx.changed.clone(), ctx.clone());
+            Arc::new(move |_: &str| changed.notify(&ctx))
+        };
         let field = |kind: Kind, parse: Parse| {
             let input = FieldInput::new(kind, ctx.look, quiet(&ctx.say, label, &ctx.words))
                 .value(&text)
-                .name(id);
+                .name(id)
+                .on_change({
+                    let hook = Arc::clone(&hook);
+                    move |t| hook(t)
+                });
             (Body::Field(input), parse)
         };
         let plain = |parse: Parse| {
             let line = SearchField::new("").size(FieldSize::Body);
             line.set_text(&text);
-            (Body::Plain(line), parse)
+            (Body::Plain(line.on_change(Arc::clone(&hook))), parse)
         };
         let (body, parse) = match kind {
             AskKind::Text => plain(Parse::Text),
@@ -122,7 +139,7 @@ impl ValueInput {
                 Parse::Text,
             ),
             AskKind::Choice { options } => (
-                Body::Choice(choice(options, label, id, &text, ctx)),
+                Body::Choice(choice(options, label, id, &text, ctx, hook)),
                 Parse::Text,
             ),
             AskKind::Person => match &ctx.people {
@@ -275,6 +292,7 @@ fn choice(
     id: &str,
     text: &str,
     ctx: &Ctx,
+    hook: Hook,
 ) -> ChoiceInput {
     let words: Vec<(String, String)> = options.to_vec();
     let (base, caption) = (Arc::clone(&ctx.say), label.to_owned());
@@ -290,4 +308,5 @@ fn choice(
     ChoiceInput::new(ctx.look, say, "choice", keys)
         .name(id)
         .value(text)
+        .on_change(move |k| hook(k))
 }

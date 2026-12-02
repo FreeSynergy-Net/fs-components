@@ -17,20 +17,17 @@ fn create_task() -> CommandAsk {
     CommandAsk {
         title: "New task".to_owned(),
         items: vec![
-            AskItem::Field(AskField {
-                required: true,
-                ..AskField::new("title", AskKind::Text, "Title")
-            }),
-            AskItem::Field(AskField {
-                context: Some("boards".to_owned()),
-                required: true,
-                ..AskField::new(
+            AskItem::Field(required(AskField::new("title", AskKind::Text, "Title"))),
+            AskItem::Field({
+                let mut f = required(AskField::new(
                     "board",
                     AskKind::Reference {
                         kind: "Board".to_owned(),
                     },
                     "Board",
-                )
+                ));
+                f.context = Some("boards".to_owned());
+                f
             }),
         ],
         confirm: None,
@@ -90,4 +87,9 @@ fn binding_sets_value_and_hidden_only_for_bound_fields() {
         fields[1].values,
         vec![WriteValue::Text("urn:board:2".to_owned())]
     );
+}
+
+fn required(mut field: AskField) -> AskField {
+    field.required = true;
+    field
 }

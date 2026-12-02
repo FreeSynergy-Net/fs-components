@@ -31,10 +31,11 @@ fn args(
 fn bounded(kind: AskKind, min: Option<f64>, max: Option<f64>) -> CommandAsk {
     CommandAsk {
         title: "Bounds".to_owned(),
-        items: vec![AskItem::Field(AskField {
-            min,
-            max,
-            ..AskField::new("f", kind, "F")
+        items: vec![AskItem::Field({
+            let mut f = AskField::new("f", kind, "F");
+            f.min = min;
+            f.max = max;
+            f
         })],
         confirm: None,
     }
@@ -91,9 +92,10 @@ fn a_prefilled_field_the_reader_emptied_is_sent_as_clear() {
     // an optional field with a value; the reader takes it away: the host must hear "no value any more", for any kind
     let ask = CommandAsk {
         title: "Edit".to_owned(),
-        items: vec![AskItem::Field(AskField {
-            values: vec![WriteValue::Text("a note".to_owned())],
-            ..AskField::new("note", AskKind::Text, "Note")
+        items: vec![AskItem::Field({
+            let mut f = AskField::new("note", AskKind::Text, "Note");
+            f.values = vec![WriteValue::Text("a note".to_owned())];
+            f
         })],
         confirm: None,
     };

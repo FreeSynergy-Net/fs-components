@@ -118,10 +118,11 @@ fn only_the_changed_field_of_an_edit_is_sent() {
 fn a_number_that_is_no_number_is_refused_at_its_field() {
     let ask = CommandAsk {
         title: "Number".to_owned(),
-        items: vec![AskItem::Field(AskField {
-            min: Some(0.0),
-            max: Some(10.0),
-            ..AskField::new("size", AskKind::Number, "Size")
+        items: vec![AskItem::Field({
+            let mut f = AskField::new("size", AskKind::Number, "Size");
+            f.min = Some(0.0);
+            f.max = Some(10.0);
+            f
         })],
         confirm: None,
     };
