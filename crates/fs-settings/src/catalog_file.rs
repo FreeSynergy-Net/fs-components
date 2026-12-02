@@ -107,10 +107,7 @@ impl CatalogFile {
         for e in raw.settings {
             let owner = read_owner(&e.owner).ok_or_else(|| bad("owner"))?;
             let key = SettingKey::parse(&e.key)?;
-            if !e
-                .key
-                .starts_with(&format!("{}.{}.", owner.kind().prefix(), owner.name()))
-            {
+            if !owns_key(&owner, &e.key) {
                 return Err(bad("owner").with_text(keys::KEY, e.key));
             }
             let open = match e.enum_from.as_deref() {
@@ -194,6 +191,14 @@ impl CatalogFile {
         }
         Ok(all)
     }
+}
+
+/// Whether `key` lies under the prefix of `owner` (`<prefix>.<name>.`): the reading of [`read_owner`] the other way round.
+pub(crate) fn owns_key(owner: &Owner, key: &str) -> bool {
+    key.strip_prefix(owner.kind().prefix())
+        .and_then(|r| r.strip_prefix('.'))
+        .and_then(|r| r.strip_prefix(owner.name()))
+        .is_some_and(|r| r.starts_with('.'))
 }
 
 /// `fs.open` as an [`Owner`]; anything that is no `<prefix>.<name>` of the closed list is `None`.

@@ -1,7 +1,7 @@
 //! `app.settings` is answered with data: groups, entries, defaults; empty is valid, an unknown key gives an empty list.
 
 use fs_settings::{CatalogFile, ChoiceSource, Raw};
-use fs_settings::{EntryKind, SETTINGS_COMMAND, SettingsAnswer, SettingsView};
+use fs_settings::{EntryKind, Owner, OwnerKind, SETTINGS_COMMAND, SettingsAnswer, SettingsView};
 
 const FILE: &str = include_str!("data/answer_settings.toml");
 
@@ -77,6 +77,62 @@ fn a_group_id_gives_only_that_group() {
 fn an_unknown_key_is_an_empty_list() {
     assert_eq!(
         answer().answer(Some("fs.nothing.here")),
+        SettingsView::default()
+    );
+}
+
+fn owner(text: &str) -> Owner {
+    let (prefix, name) = text.split_once('.').expect("prefix.name");
+    let kind = *OwnerKind::ALL
+        .iter()
+        .find(|k| k.prefix() == prefix)
+        .expect("a kind");
+    Owner::new(kind, name).expect("a name")
+}
+
+#[test]
+fn an_owner_gives_only_its_own_keys() {
+    let view = answer().answer_for(Some(&owner("fs.look")), None);
+    assert_eq!(view.groups.len(), 1);
+    assert_eq!(view.groups[0].id, "look");
+    assert!(
+        view.groups[0]
+            .entries
+            .iter()
+            .all(|e| e.key.starts_with("fs.look."))
+    );
+}
+
+#[test]
+fn a_foreign_owner_is_an_empty_list() {
+    assert_eq!(
+        answer().answer_for(Some(&owner("program.tasks")), None),
+        SettingsView::default()
+    );
+    // `fs.lo` is a prefix of the text of `fs.look`, but no owner of it.
+    assert_eq!(
+        answer().answer_for(Some(&owner("fs.lo")), None),
+        SettingsView::default()
+    );
+}
+
+#[test]
+fn no_owner_is_all_and_answer_is_answer_for_none() {
+    let a = answer();
+    assert_eq!(a.answer_for(None, None), a.answer(None));
+    assert_eq!(a.answer_for(None, Some("look")), a.answer(Some("look")));
+}
+
+#[test]
+fn the_key_narrows_inside_the_owner_and_not_across_owners() {
+    let a = answer();
+    let open = owner("fs.open");
+    assert_eq!(
+        a.answer_for(Some(&open), Some("fs.open.when-open")),
+        a.answer(Some("fs.open.when-open"))
+    );
+    assert_eq!(
+        a.answer_for(Some(&open), Some("fs.look.theme")),
         SettingsView::default()
     );
 }
