@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+- **settings-owner (branch `unreviewed/settings-owner`), `fs-components-commands` and `fs-settings`, additive:** `app.settings` gets a second optional parameter `owner` (`ParamType::Text`, word `shell-settings-owner` de/en in `fs-components-app`; `key` stays). `SettingsAnswer::answer_for(owner: Option<&Owner>, key: Option<&str>)`: only the keys under the prefix of the owner (`program.<name>.`), an owner that declares nothing gives an empty list; `None` = all; `answer(key)` is `answer_for(None, key)`, unchanged. The prefix check of `CatalogFile::parse` and of the filter is one function. Written with AI help (Claude Sonnet 5.5, worker).
+- Auf Deutsch (settings-owner): `app.settings` bekommt einen zweiten optionalen Parameter `owner` (Wort `shell-settings-owner`, de/en); `SettingsAnswer::answer_for(owner, key)` filtert nach dem Besitzer-Praefix (`program.<name>.`), ein Besitzer ohne Einstellungen gibt eine leere Liste, `None` = alle; `answer(key)` bleibt gleich (`answer_for(None, key)`). Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.1.4
 
 - **settings-answer-move (branch `unreviewed/settings-answer-move`), `fs-settings` and `fs-components-app`:** SettingsAnswer moved from fs-components-app to fs-settings (so the starter host can take it from the registry); app re-exports. Moved with it: `SettingsView`, `GroupView`, `EntryView`, `EntryKind`, `ChoiceView`, `SETTINGS_COMMAND` (the literal `app.settings`, checked against `commands::standard::SETTINGS` by a test in the app); the tests `settings_answer` and their file moved to `fs-settings`. The old paths of `fs-components-app` stay as a re-export. No new dependency in `fs-settings`. Written with AI help (Claude Sonnet 5.5, worker).

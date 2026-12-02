@@ -17,7 +17,8 @@ pub const PREFIX: &str = "app.";
 /// Close the window (Primary+Q).
 pub const QUIT: &str = "app.quit";
 /// Open the settings of the program (the program answers). The optional parameter `key` (a declared setting) opens them at the
-/// group of that setting; without it nothing changes (the jump of a remembered answer, `fs-notification`).
+/// group of that setting; without it nothing changes (the jump of a remembered answer, `fs-notification`). The optional
+/// parameter `owner` (`program.<name>`) narrows them to the settings of that owner; without it all are meant.
 pub const SETTINGS: &str = "app.settings";
 /// Open the help (F1; the program answers).
 pub const HELP: &str = "app.help";
@@ -41,6 +42,11 @@ pub fn standard_commands() -> Commands {
                 .icon("preferences-system")
                 .param(
                     Param::new("key", "shell-settings-key")
+                        .of(ParamType::Text)
+                        .optional(),
+                )
+                .param(
+                    Param::new("owner", "shell-settings-owner")
                         .of(ParamType::Text)
                         .optional(),
                 ),

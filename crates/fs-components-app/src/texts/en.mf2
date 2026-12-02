@@ -4,6 +4,7 @@ shell-menu-view = View
 shell-menu-help = Help
 shell-settings = Settings
 shell-settings-key = Setting at which the settings open
+shell-settings-owner = Owner (e.g. program.tasks) whose settings are shown
 shell-quit = Quit
 shell-help = Help
 shell-about = About
