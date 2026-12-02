@@ -155,9 +155,15 @@ pub(crate) fn line(
         line.h(LINE_HEIGHT)
     };
     if entry.disabled {
-        return lock(line, &entry.id, entry.reason.as_deref(), move || {
-            choose(index, &id);
-        });
+        return lock(
+            line,
+            &format!("fs-app-menu-entry-{}", entry.id),
+            true,
+            entry.reason.clone().map(Why::Now),
+            move || {
+                choose(index, &id);
+            },
+        );
     }
     line.cursor_pointer().on_click(move |ctx| {
         if opens {
@@ -172,24 +178,21 @@ pub(crate) fn line(
     })
 }
 
-/// A disabled line or button: with a reason it is drawn by `Disabled::wrap` (the one place, id `fs-app-menu-entry-<id>`, roving
-/// tab stop, the reason as tooltip); without one there is nothing to say, so only `aria-disabled` is set. A press still goes to
+/// A disabled line or button `id` (the element id of `control`): with a reason (`why`) it is drawn by `Disabled::wrap` (the one place, the
+/// reason as tooltip, a roving tab stop when `roving`, else a tab stop); without one there is nothing to say, so only `aria-disabled` is set. A press still goes to
 /// `press` (the shell refuses a disabled entry and reports its reason itself) and opens the tooltip.
-fn lock(
+pub(crate) fn lock(
     control: Div,
     id: &str,
-    reason: Option<&str>,
+    roving: bool,
+    why: Option<Why>,
     press: impl Fn() + Send + Sync + 'static,
 ) -> Div {
-    match reason {
-        Some(reason) => Disabled::new(
-            &format!("fs-app-menu-entry-{id}"),
-            Why::Now(reason.to_owned()),
-            &Labels::default(),
-        )
-        .roving()
-        .swallow(press)
-        .wrap(control),
+    match why {
+        Some(why) => {
+            let locked = Disabled::new(id, why, &Labels::default()).swallow(press);
+            if roving { locked.roving() } else { locked }.wrap(control)
+        }
         None => control
             .attr("aria-disabled", "true")
             .on_click(move |_| press()),
@@ -242,9 +245,15 @@ fn icon_row(index: usize, entry: &MenuEntry, calls: &Callbacks) -> Div {
             ));
         }
         row = row.child(if button.disabled {
-            lock(cell, &button.id, button.reason.as_deref(), move || {
-                choose(index, &id);
-            })
+            lock(
+                cell,
+                &format!("fs-app-menu-entry-{}", button.id),
+                true,
+                button.reason.clone().map(Why::Now),
+                move || {
+                    choose(index, &id);
+                },
+            )
         } else {
             cell.cursor_pointer().on_click(move |_| choose(index, &id))
         });

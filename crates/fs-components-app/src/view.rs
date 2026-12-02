@@ -29,8 +29,9 @@ pub(crate) fn has_nav(shell: &Shell) -> bool {
     shell.screens().len() > 1
 }
 
-/// The title bar: the title, and the menus if the program has any. A long title gives way to them.
-pub(crate) fn title_bar(title: &str, menus: Option<Div>) -> Div {
+/// The title bar: the title, the menus if the program has any, and at the right end the head slot (`head`: the buttons of the shell).
+/// A long title gives way to the menus. With no head the bar is as it was.
+pub(crate) fn title_bar(title: &str, menus: Option<Div>, head: Option<Div>) -> Div {
     let mut bar = div().class("fs-app-bar").h(BAR_HEIGHT).child(
         div()
             .class("fs-app-title-box")
@@ -38,6 +39,9 @@ pub(crate) fn title_bar(title: &str, menus: Option<Div>) -> Div {
     );
     if let Some(menus) = menus {
         bar = bar.child(menus);
+    }
+    if let Some(head) = head {
+        bar = bar.child(div().flex_grow()).child(head);
     }
     bar
 }

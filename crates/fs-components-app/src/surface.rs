@@ -24,7 +24,8 @@ pub trait Surface: Send + Sync {
     /// A bar of its own in place of the shell's title bar, so the window has one top line that holds the program's own bar
     /// and its menus. It gets the row of menus the shell would have put into the title bar (`None` when the program has
     /// no menu; place it, Tab and the arrow keys reach it there) and the width of the window, and returns the bar and
-    /// its height. Default: `None`, the shell draws its title bar.
+    /// its height. The shell adds its head buttons (today the settings button) as the last child of the bar returned, at its end.
+    /// Default: `None`, the shell draws its title bar.
     fn bar(&self, _menus: Option<Div>, _width: f32) -> Option<(Div, f32)> {
         None
     }

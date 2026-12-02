@@ -12,7 +12,9 @@ use crate::menu::Menu;
 use crate::menu_overlay;
 use crate::menu_view::{Callbacks, OnChoose, OnSub, OnTrigger};
 use crate::shell::Shell;
+use crate::texts::shell_texts;
 use crate::widget::{AppWidget, locked};
+use fs_components_words::Locale;
 
 impl AppWidget {
     /// Put these menus into the title bar; the one handler receives the id of a chosen entry, with no
@@ -48,6 +50,23 @@ impl AppWidget {
             handler(id);
         }
         true
+    }
+
+    /// What a press on the settings button of the head does: the same as a press on the line `app.settings` (the shell refuses a
+    /// locked line, so a locked button runs nothing).
+    pub(crate) fn on_settings(&self) -> crate::head::Press {
+        let this = self.clone();
+        Arc::new(move || {
+            this.choose(fs_components_commands::standard::SETTINGS);
+        })
+    }
+
+    /// The name of the group of head buttons, in the language of the program (English where it has none set).
+    pub(crate) fn head_words(&self) -> String {
+        let locale = self
+            .with_standard(|s| s.locale.clone())
+            .unwrap_or_else(Locale::english);
+        crate::standard::say(&shell_texts(&locale), "shell-head")
     }
 
     /// Reads the menu at the press, so a handler kept by an old element still opens what is current.

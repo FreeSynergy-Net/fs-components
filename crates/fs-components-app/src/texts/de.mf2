@@ -7,6 +7,7 @@ shell-settings-key = Einstellung, bei der die Einstellungen geöffnet werden
 shell-settings-owner = Besitzer (z. B. program.tasks), dessen Einstellungen gezeigt werden
 shell-quit = Beenden
 shell-help = Hilfe
+shell-head = Fensterknöpfe
 shell-about = Über
 shell-undo = Rückgängig
 shell-redo = Wiederholen

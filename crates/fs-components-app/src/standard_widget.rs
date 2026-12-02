@@ -166,7 +166,7 @@ impl AppWidget {
         }
     }
 
-    fn with_standard<T>(&self, read: impl FnOnce(&StandardMenus) -> T) -> Option<T> {
+    pub(crate) fn with_standard<T>(&self, read: impl FnOnce(&StandardMenus) -> T) -> Option<T> {
         let guard = self
             .standard
             .lock()

@@ -19,6 +19,7 @@ use fs_components_render::{Canvas, draw_to_png};
 
 use crate::Element;
 use crate::error::AppError;
+use crate::head::{head_slot, settings_head};
 use crate::menu_overlay;
 use crate::menu_view::{OnTrigger, menu_bar};
 use crate::shell::{Shell, Status};
@@ -99,6 +100,8 @@ impl AppWidget {
             STYLES.to_owned(),
             fs_components_widgets::disabled::STYLES.to_owned(),
             crate::command_dialog::STYLES.to_owned(),
+            fs_components_widgets::head_bar::STYLES.to_owned(),
+            fs_components_widgets::tooltip::STYLES.to_owned(),
         ];
         for surface in surfaces {
             let sheet = surface.styles();
@@ -179,6 +182,8 @@ impl AppWidget {
                 with_nav,
             )
         };
+        let head =
+            settings_head(&menus).map(|h| head_slot(&h, &self.head_words(), &self.on_settings()));
         // The surface may bring its own bar (it gets the row of menus) and may do without the status line.
         let (own, status) = surface.as_ref().map_or((None, true), |s| {
             (s.bar(menu_bar(&menus, on_trigger), width), s.status_line())
@@ -190,9 +195,13 @@ impl AppWidget {
         let bar = match own {
             Some((bar, height)) => {
                 chrome.bar = height;
-                bar
+                // The shell adds its head buttons at the end of a bar of the surface, too.
+                match head {
+                    Some(head) => bar.child(head),
+                    None => bar,
+                }
             }
-            None => title_bar(&title, menu_bar(&menus, on_trigger)),
+            None => title_bar(&title, menu_bar(&menus, on_trigger), head),
         };
         (bar, side, surface, with_nav, chrome)
     }
