@@ -10,11 +10,11 @@ rust-version.workspace = true
 blinc_core.workspace = true
 blinc_layout.workspace = true
 blinc_theme.workspace = true
-fs-components-editor = { path = "../fs-components-editor", version = "0.2.1" }
-fs-components-styles = { path = "../fs-components-styles", version = "0.2.1" }
+fs-components-editor = { path = "../fs-components-editor", version = "0.2.2" }
+fs-components-styles = { path = "../fs-components-styles", version = "0.2.2" }
 
 [dev-dependencies]
-fs-components-widgets = { path = "../fs-components-widgets", version = "0.2.1" }
+fs-components-widgets = { path = "../fs-components-widgets", version = "0.2.2" }
 blinc_app.workspace = true
-fs-components-render = { path = "../fs-components-render", version = "0.2.1" }
+fs-components-render = { path = "../fs-components-render", version = "0.2.2" }
 image = { version = "0.25", default-features = false, features = ["png"] }

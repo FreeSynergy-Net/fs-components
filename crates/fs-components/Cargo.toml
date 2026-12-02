@@ -35,44 +35,44 @@ views = [
 
 [dependencies.fs-components-app]
 path = "../fs-components-app"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dependencies.fs-components-calendar-grid]
 path = "../fs-components-calendar-grid"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dependencies.fs-components-core]
 path = "../fs-components-core"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dependencies.fs-components-kanban]
 path = "../fs-components-kanban"
-version = "0.2.1"
+version = "0.2.2"
 default-features = false
 optional = true
 
 [dependencies.fs-components-lists]
 path = "../fs-components-lists"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dependencies.fs-components-widgets]
 path = "../fs-components-widgets"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dependencies.fs-components-workbenches]
 path = "../fs-components-workbenches"
-version = "0.2.1"
+version = "0.2.2"
 optional = true
 
 [dev-dependencies]
-fs-components-catalog = { path = "../fs-components-catalog", version = "0.2.1" }
+fs-components-catalog = { path = "../fs-components-catalog", version = "0.2.2" }
 
 [dependencies.fs-components-timeline]
 path = "../fs-components-timeline"
-version = "0.2.1"
+version = "0.2.2"
 optional = true

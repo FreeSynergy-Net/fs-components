@@ -9,9 +9,9 @@ rust-version.workspace = true
 [dependencies]
 blinc_core.workspace = true
 blinc_layout.workspace = true
-fs-components-styles = { path = "../fs-components-styles", version = "0.2.1" }
-fs-components-widgets = { path = "../fs-components-widgets", version = "0.2.1" }
-fs-components-primitives = { path = "../fs-components-primitives", version = "0.2.1" }
+fs-components-styles = { path = "../fs-components-styles", version = "0.2.2" }
+fs-components-widgets = { path = "../fs-components-widgets", version = "0.2.2" }
+fs-components-primitives = { path = "../fs-components-primitives", version = "0.2.2" }
 fs-types.workspace = true
 # the IANA time zone database (the list of zone names for the zone field); MIT OR Apache-2.0, no features (no serde, no regex filter)
 chrono-tz = { version = "0.10", default-features = false }
@@ -19,8 +19,8 @@ chrono = { version = "0.4", default-features = false }
 
 [dev-dependencies]
 # the block contract as the catalog reads it: `Kind::block` and the contract `renders` must say the same (tests/contract_renders.rs)
-fs-components-catalog = { path = "../fs-components-catalog", version = "0.2.1" }
-fs-components-render = { path = "../fs-components-render", version = "0.2.1" }
+fs-components-catalog = { path = "../fs-components-catalog", version = "0.2.2" }
+fs-components-render = { path = "../fs-components-render", version = "0.2.2" }
 blinc_theme.workspace = true
 blinc_cn.workspace = true
 blinc_app.workspace = true

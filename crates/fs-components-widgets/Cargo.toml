@@ -19,21 +19,21 @@ blinc_noto_emoji.workspace = true
 fs-types.workspace = true
 fontdb = "0.22"
 ttf-parser = "0.24"
-fs-components-commands = { path = "../fs-components-commands", version = "0.2.1" }
-fs-components-primitives = { path = "../fs-components-primitives", version = "0.2.1" }
-fs-components-core = { path = "../fs-components-core", version = "0.2.1" }
-fs-components-lists = { path = "../fs-components-lists", version = "0.2.1" }
-fs-components-measures ={ path = "../fs-components-measures", version = "0.2.1" }
-fs-components-overlays ={ path = "../fs-components-overlays", version = "0.2.1" }
-fs-components-styles = { path = "../fs-components-styles", version = "0.2.1" }
-fs-components-words = { path = "../fs-components-words", version = "0.2.1" }
-fs-components-mf2 = { path = "../fs-components-mf2", version = "0.2.1" }
+fs-components-commands = { path = "../fs-components-commands", version = "0.2.2" }
+fs-components-primitives = { path = "../fs-components-primitives", version = "0.2.2" }
+fs-components-core = { path = "../fs-components-core", version = "0.2.2" }
+fs-components-lists = { path = "../fs-components-lists", version = "0.2.2" }
+fs-components-measures ={ path = "../fs-components-measures", version = "0.2.2" }
+fs-components-overlays ={ path = "../fs-components-overlays", version = "0.2.2" }
+fs-components-styles = { path = "../fs-components-styles", version = "0.2.2" }
+fs-components-words = { path = "../fs-components-words", version = "0.2.2" }
+fs-components-mf2 = { path = "../fs-components-mf2", version = "0.2.2" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 # RFC 3339 reading of `bars-in-time` (the wall time of the given offset; no zone database, no clock)
 # RFC 8984 `color` (a CSS colour value) of `bars-in-time@1.1.0`: read by the crate, not by a parser of our own
 
 [dev-dependencies]
-fs-components-render = { path = "../fs-components-render", version = "0.2.1" }
+fs-components-render = { path = "../fs-components-render", version = "0.2.2" }
 blinc_app.workspace = true
 wgpu = "26"
 blinc_animation.workspace = true
