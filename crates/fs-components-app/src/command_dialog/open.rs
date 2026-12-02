@@ -17,7 +17,7 @@ use fs_components_widgets::focus::FocusTo;
 
 use super::confirm::{Confirm, confirm};
 use super::dialog::CommandDialog;
-use super::env::Env;
+use crate::field_groups::Env;
 
 /// The width of the dialog; the style's dialog width is a variable of the sheet, the overlay needs a number.
 const WIDTH: f32 = 700.0;

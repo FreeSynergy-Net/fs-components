@@ -14,8 +14,8 @@ use fs_components_form::ask::{AskKind, AskRefused, CommandAsk};
 use fs_components_form::form_write::WriteArg;
 use fs_components_widgets::dialogs::{Act, Parts, button, frame};
 
-use super::env::Env;
-use super::groups::FieldGroups;
+use crate::field_groups::Env;
+use crate::field_groups::FieldGroups;
 
 /// What the host does with the values: `Err` keeps the dialog open.
 pub type OnSubmit = Arc<dyn Fn(Vec<WriteArg>) -> Result<(), AskRefused> + Send + Sync>;

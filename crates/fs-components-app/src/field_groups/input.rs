@@ -21,7 +21,7 @@ use super::words::Words;
 
 /// What every input of one dialog shares.
 #[derive(Clone)]
-pub(super) struct Ctx {
+pub(crate) struct Ctx {
     pub look: Look,
     pub say: Arc<dyn Say>,
     pub words: Words,

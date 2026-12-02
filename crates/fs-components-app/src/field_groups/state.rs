@@ -207,7 +207,7 @@ pub(super) fn entries(nodes: &[Node]) -> Vec<Arc<Entry>> {
 }
 
 /// The words of a code the host gave: `reason.<code>` through the `Say`, the code itself when nobody knows it.
-pub(super) fn reason(ctx: &Ctx, code: &str) -> String {
+pub(crate) fn reason(ctx: &Ctx, code: &str) -> String {
     let key = format!("reason.{code}");
     let said = ctx.say.say(&key);
     if said == key { code.to_owned() } else { said }

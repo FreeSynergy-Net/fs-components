@@ -14,8 +14,8 @@ use super::words::Words;
 /// What the groups need besides the items: the look, the words, where people come from.
 #[derive(Clone)]
 pub struct Env {
-    pub(super) ctx: Ctx,
-    pub(super) id: String,
+    pub(crate) ctx: Ctx,
+    pub(crate) id: String,
 }
 
 impl Env {

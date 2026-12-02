@@ -17,6 +17,7 @@ mod context_menu;
 mod context_size;
 mod context_trigger;
 mod error;
+mod field_groups;
 mod frame_log;
 mod key_events;
 mod language;

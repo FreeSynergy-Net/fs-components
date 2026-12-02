@@ -11,8 +11,8 @@ use fs_components_widgets::dialogs::{Act, ConfirmDialog, Labels};
 use fs_components_widgets::live::Live;
 
 use super::dialog::OnSubmit;
-use super::input::Ctx;
-use super::state::reason;
+use crate::field_groups::Ctx;
+use crate::field_groups::reason;
 
 /// What the confirmation needs besides the question.
 pub(super) struct Confirm {
