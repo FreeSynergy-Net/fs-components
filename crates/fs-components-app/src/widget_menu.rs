@@ -11,7 +11,7 @@ use crate::error::AppError;
 use crate::menu::Menu;
 use crate::menu_overlay;
 use crate::menu_view::{Callbacks, OnChoose, OnSub, OnTrigger};
-use crate::shell::Shell;
+use crate::shell::{Shell, Status};
 use crate::texts::shell_texts;
 use crate::widget::{AppWidget, locked};
 use fs_components_words::Locale;
@@ -57,7 +57,20 @@ impl AppWidget {
     pub(crate) fn on_settings(&self) -> crate::head::Press {
         let this = self.clone();
         Arc::new(move || {
-            this.choose(fs_components_commands::standard::SETTINGS);
+            let id = fs_components_commands::standard::SETTINGS;
+            if this.choose(id) {
+                return;
+            }
+            // Refused: the reason's bubble of a locked button does not fit into the bar, so the status line says it too.
+            let reason = locked(&this.shell)
+                .menus()
+                .iter()
+                .flat_map(Menu::all_entries)
+                .find(|e| !e.separator && e.id == id)
+                .and_then(|e| e.reason.clone());
+            if let Some(reason) = reason {
+                this.set_status(Some(Status::Info(reason)));
+            }
         })
     }
 
