@@ -118,7 +118,7 @@ fn another_board_asks_again_and_a_value_of_the_old_list_is_cleared() {
     let mut r = rig_choices(create_task("b1", false), SIZE, source.clone());
     r.h.click("ask-f-column-0-doing");
     r.h.click("ask-f-board-0");
-    r.press(8); // Backspace: the board is empty, the column is free text
+    r.press(8); // the click selected the whole text, so Backspace empties it: the column is free text
     r.type_into("ask-f-board-0", "b2");
     assert!(
         r.h.has("ask-f-column-0-b"),

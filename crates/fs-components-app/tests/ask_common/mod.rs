@@ -57,6 +57,8 @@ pub struct Rig {
     pub slot: AskSlot,
     /// Where the options of a field with a source come from.
     pub choices: Option<Arc<dyn ChoiceSource>>,
+    /// The environment the dialog was opened with (a host keeps a clone to call `refresh`).
+    pub env: Option<AskEnv>,
 }
 
 pub fn say() -> Arc<dyn Say> {
@@ -123,6 +125,7 @@ fn rig_all(
         host,
         slot: AskSlot::default(),
         choices,
+        env: None,
     };
     r.open(ask, style, dark, people);
     r
@@ -164,6 +167,7 @@ impl Rig {
         }
         let focus: fs_components_widgets::focus::FocusTo =
             Arc::new(move |id: &str| focus_host.focused.lock().unwrap().push(id.to_owned()));
+        self.env = Some(env.clone());
         open_ask(&req, &env, &focus, &self.slot);
         self.h.rebuild();
         self.h.settle();

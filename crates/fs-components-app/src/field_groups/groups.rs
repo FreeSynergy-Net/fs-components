@@ -56,6 +56,12 @@ impl FieldGroups {
         }
     }
 
+    /// Ask the sources again for the fields they could not answer yet (`Ok(None)`: "not there yet") and draw again when an answer came.
+    /// Same as [`Env::refresh`]; the host calls it when the answer is ready.
+    pub fn refresh(&self) {
+        self.ctx.changed.notify(&self.ctx);
+    }
+
     /// One `WriteArg` per value given, named as the host named the field; locked fields are left out.
     pub fn values(&self) -> Vec<WriteArg> {
         entries(&self.nodes).iter().flat_map(|e| e.args()).collect()

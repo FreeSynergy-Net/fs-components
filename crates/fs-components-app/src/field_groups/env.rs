@@ -39,6 +39,14 @@ impl Env {
         }
     }
 
+    /// Ask the sources again for the fields they could not answer yet (`Ok(None)`: "not there yet") and draw the dialog again when an
+    /// answer came. A host keeps a clone of the `Env` it opened the dialog with and calls this when the answer of its source is ready; the
+    /// clone reaches the dialog that was opened last with this `Env`. Nothing happens before a dialog exists. Pattern: Observer (the same
+    /// way a typed value tells the dialog) - nothing new.
+    pub fn refresh(&self) {
+        self.ctx.changed.notify(&self.ctx);
+    }
+
     /// The look (style, light or dark) the fields are drawn in: a window whose theme is known only after the dialog was made sets it
     /// again at each opening ([`crate::BlincOverlays::with_style`]).
     #[must_use]
