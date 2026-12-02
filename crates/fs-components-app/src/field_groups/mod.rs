@@ -4,15 +4,22 @@
 //! `fs-components-fields` (one `AskKind` is one component, the mapping stands once, in `input.rs`). The command dialog and the blocks
 //! that show fields in groups both use it; nothing here opens a window.
 
+mod adapt;
 mod env;
+mod form_view;
 mod groups;
 mod input;
+mod kinds;
 mod person;
 mod shown;
 mod state;
 mod words;
 
+#[cfg(test)]
+mod adapt_tests;
+
 pub use env::Env;
+pub use form_view::{View, WIDGET};
 pub use groups::FieldGroups;
 pub(crate) use input::Ctx;
 pub(crate) use state::reason;

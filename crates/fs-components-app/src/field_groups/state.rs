@@ -10,6 +10,7 @@ use fs_components_form::ask::{AskField, AskItem, AskKind, AskRefused};
 use fs_components_form::form_write::{WriteArg, WriteValue};
 
 use super::input::{Ctx, ValueInput, text_of};
+use super::shown::Reasons;
 
 /// One field: its description and the inputs of its values (one, or several when it repeats).
 pub(super) struct Entry {
@@ -20,6 +21,8 @@ pub(super) struct Entry {
     pub id: String,
     /// The number the next input gets in its id (never reused, so a removed value leaves no clash).
     pub next: AtomicUsize,
+    /// The tooltips of the values of an unsupported field.
+    pub reasons: Reasons,
 }
 
 /// A node of the tree.
@@ -112,6 +115,7 @@ impl Entry {
             field,
             inputs: Mutex::new(inputs),
             refusal: Mutex::new(None),
+            reasons: Reasons::default(),
             id,
         }
     }
@@ -173,9 +177,10 @@ impl Entry {
         inputs.iter().find_map(|i| i.problem(ctx))
     }
 
-    /// Is this a choice or a switch (its input draws the label as its caption)?
+    /// Is this a choice or a switch whose input draws the label as its caption? A locked field has no input, so the groups draw its label.
     pub fn captioned(&self) -> bool {
-        matches!(self.field.kind, AskKind::Choice { .. } | AskKind::Flag)
+        self.field.locked.is_none()
+            && matches!(self.field.kind, AskKind::Choice { .. } | AskKind::Flag)
     }
 }
 

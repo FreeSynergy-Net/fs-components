@@ -32,9 +32,9 @@ impl Why {
 /// A control that cannot be used.
 #[must_use]
 pub struct Disabled {
-    id: String,
     why: Why,
-    words: String,
+    /// The tooltip, made once: a `Disabled` that is kept keeps its tooltip open or closed when the control is drawn again.
+    tip: Tooltip,
     roving: bool,
     swallow: Option<Arc<dyn Fn() + Send + Sync>>,
 }
@@ -47,9 +47,8 @@ impl Disabled {
             Why::Now(w) => w.clone(),
         };
         Self {
-            id: id.to_owned(),
+            tip: Tooltip::new(&words).id(&format!("{id}-why")),
             why,
-            words,
             roving: false,
             swallow: None,
         }
@@ -72,7 +71,7 @@ impl Disabled {
     /// itself; the only thing that runs is the `swallow` function the caller set, and that one must itself refuse the locked command
     /// (menus: `choose`). The control must carry no handler of its own.
     pub fn wrap(&self, control: Div) -> Div {
-        let tip = Tooltip::new(&self.words).id(&format!("{}-why", self.id));
+        let tip = self.tip.clone();
         if self.why == Why::Unsupported {
             super::observer::unsupported_drawn();
         }

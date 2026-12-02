@@ -13,6 +13,8 @@ test-access = ["fs-components-widgets/test-access"]
 play = ["dep:fs-components-replay", "dep:blinc_recorder"]
 
 [dependencies]
+fs-components-catalog = { path = "../fs-components-catalog", version = "0.1.0" }
+fs-components-core = { path = "../fs-components-core", version = "0.1.0" }
 fs-components-fields = { path = "../fs-components-fields", version = "0.1.0" }
 fs-components-commands = { path = "../fs-components-commands", version = "0.1.0" }
 fs-components-form = { path = "../fs-components-form", version = "0.1.0" }
@@ -23,6 +25,7 @@ fs-settings = { path = "../fs-settings", version = "0.1.4" }
 fs-components-replay = { path = "../fs-components-replay", version = "0.1.0", features = ["headless"], optional = true }
 fs-components-widgets = { path = "../fs-components-widgets", version = "0.1.0" }
 fs-components-words = { path = "../fs-components-words", version = "0.1.0" }
+fs-types.workspace = true
 blinc_app = { workspace = true, features = ["windowed"] }
 blinc_cn.workspace = true
 blinc_core.workspace = true
@@ -32,7 +35,6 @@ blinc_recorder = { workspace = true, optional = true, features = ["headless"] }
 tracing = "0.1"
 
 [dev-dependencies]
-fs-components-core = { path = "../fs-components-core", version = "0.1.0" }
 fs-components-calendar-grid = { path = "../fs-components-calendar-grid", version = "0.1.0" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile = "3"

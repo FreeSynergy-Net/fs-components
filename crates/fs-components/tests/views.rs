@@ -37,15 +37,13 @@ const FILES: [(&str, &str); 6] = [
 ];
 
 /// Blocks with `forms=` and a `widget` whose component has no view yet (not built, said openly).
-// `field-groups` (F1): the contract names it, the view (adapter form to `AskItem`) is package F4.
-const FORM_BLOCKS_WITHOUT_VIEW: &[&str] = &["field-groups", "file-tile"];
+const FORM_BLOCKS_WITHOUT_VIEW: &[&str] = &["file-tile"];
 
 /// Widgets of the catalog that draw no form of the contract yet, so no view is due (a value, a frame, a part, or a form not yet named).
 const WIDGETS_WITHOUT_VIEW: &[&str] = &[
     "AgentTree",
     "AvatarGroup",
     "Card",
-    "FieldGroups",
     "FileTile",
     "FilePickButton",
     "FilePreview",

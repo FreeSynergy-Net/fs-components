@@ -53,6 +53,7 @@ pub use command_dialog::{
 };
 pub use context_trigger::context_trigger;
 pub use error::AppError;
+pub use field_groups::{View as FieldGroupsView, WIDGET as FIELD_GROUPS_WIDGET};
 pub use frame_log::{FrameLog, VARIABLE as FRAME_LOG_VARIABLE};
 /// The plan and the codes of `AppWidget::play` (a described input, W3C Perform Actions).
 #[cfg(feature = "play")]
