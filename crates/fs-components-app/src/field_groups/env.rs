@@ -43,6 +43,8 @@ impl Env {
     /// answer came. A host keeps a clone of the `Env` it opened the dialog with and calls this when the answer of its source is ready; the
     /// clone reaches the dialog that was opened last with this `Env`. Nothing happens before a dialog exists. Pattern: Observer (the same
     /// way a typed value tells the dialog) - nothing new.
+    ///
+    /// Call it from the UI thread only: it builds Blinc inputs and calls `refresh_now`.
     pub fn refresh(&self) {
         self.ctx.changed.notify(&self.ctx);
     }

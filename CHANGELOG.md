@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+## 0.2.1
+
+- **0.2.1 (version commit), additive, no breaking change:** `AskEnv::refresh` / `FieldGroups::refresh` (p3-refresh, see below) and a test-support cache for the 1000-rebuild tests (`fs-components-widgets` tests/common: the theme bundle, tokens and parsed style sheet are made once, not at every layout; 96 s / 191 s -> 3.5 s / 4 s). The limit of the 1000-rebuild tests is NOT raised. Written with AI help (Claude Sonnet 5.5, worker).
 - **p3-refresh (branch `unreviewed/p3-refresh`), `fs-components-app`, additive:** NEW `AskEnv::refresh()` and `FieldGroups::refresh()`: a `ChoiceSource` that answered `Ok(None)` ("not there yet") is asked again and the dialog is drawn again when the host calls it (the host keeps a clone of the `AskEnv` it opened the dialog with). Same road as a typed value (`Changed`, observer); nothing else new. Written with AI help (Claude Sonnet 5.5, worker).
 - Auf Deutsch (p3-refresh): NEU `AskEnv::refresh()` und `FieldGroups::refresh()`: eine `ChoiceSource`, die `Ok(None)` ("noch nicht da") lieferte, wird neu gefragt und der Dialog neu gezeichnet, wenn der Host es aufruft (der Host behaelt einen Klon des `AskEnv`, mit dem er den Dialog oeffnete). Gleicher Weg wie ein getippter Wert (`Changed`, Observer). Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 

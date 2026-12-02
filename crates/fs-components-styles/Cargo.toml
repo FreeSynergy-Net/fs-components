@@ -14,4 +14,4 @@ blinc_css.workspace = true
 # Where the data folders are (XDG on Linux, the known folders on Windows and macOS).
 dirs = "6"
 # Display words of the stack notes go through `Words` (ADR 0057); std only.
-fs-components-words = { path = "../fs-components-words", version = "0.2.0" }
+fs-components-words = { path = "../fs-components-words", version = "0.2.1" }
