@@ -12,8 +12,9 @@
     clippy::cast_precision_loss
 )]
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use blinc_app::{BlincApp, BlincConfig};
 use blinc_core::reactive::global_graph;
@@ -46,9 +47,23 @@ pub fn serial() -> std::sync::MutexGuard<'static, ()> {
     guard
 }
 
+/// The bundle of the widgets, made once: `styles()` joins about fifty sheets and a test that builds a page a thousand
+/// times must not join them a thousand times.
 fn bundle() -> blinc_theme::ThemeBundle {
-    blinc_cn::cn_bundle().with_css(fs_components_widgets::styles())
+    static BUNDLE: OnceLock<blinc_theme::ThemeBundle> = OnceLock::new();
+    BUNDLE
+        .get_or_init(|| blinc_cn::cn_bundle().with_css(fs_components_widgets::styles()))
+        .clone()
 }
+
+type Vars = HashMap<String, String>;
+
+/// What this module installed last (scheme and the token variables it produced): `init_runtime` installs again only when
+/// that is no longer what the theme state says (another test code changed the theme in between).
+static INSTALLED: Mutex<Option<(blinc_theme::ColorScheme, Vars)>> = Mutex::new(None);
+
+/// The parsed sheet of the last call and what it was parsed from; the same input is parsed once, not at every build.
+static PARSED: Mutex<Option<(String, Vars, Stylesheet)>> = Mutex::new(None);
 
 /// Theme and reactive state, as a window would set them up.
 pub fn init_runtime() {
@@ -58,7 +73,16 @@ pub fn init_runtime() {
     } else {
         blinc_theme::ColorScheme::Light
     };
-    blinc_theme::ThemeState::init(bundle(), scheme);
+    let current = blinc_theme::ThemeState::try_get()
+        .filter(|t| t.scheme() == scheme)
+        .map(blinc_theme::ThemeState::to_css_variable_map);
+    let mut installed = INSTALLED.lock().unwrap_or_else(PoisonError::into_inner);
+    let same = matches!((&*installed, &current), (Some((s, v)), Some(c)) if *s == scheme && v == c);
+    if !same {
+        blinc_theme::ThemeState::init(bundle(), scheme);
+        *installed = Some((scheme, blinc_theme::ThemeState::get().to_css_variable_map()));
+    }
+    drop(installed);
     if !BlincContextState::is_initialized() {
         BlincContextState::init(
             global_graph(),
@@ -103,12 +127,20 @@ pub fn layout_with(ui: impl ElementBuilder + 'static, w: f32, h: f32, extra: &st
         .child(ui);
     let mut tree = RenderTree::from_element(&page);
     let vars = blinc_theme::ThemeState::get().to_css_variable_map();
-    let mut css = String::from(extra);
-    for sheet in &bundle().css_sources {
-        css.push_str(sheet);
-        css.push('\n');
-    }
-    tree.set_stylesheet(Stylesheet::parse_with_variables(&css, &vars).expect("stylesheet"));
+    let sheet = {
+        let mut parsed = PARSED.lock().unwrap_or_else(PoisonError::into_inner);
+        if !matches!(&*parsed, Some((e, v, _)) if e == extra && *v == vars) {
+            let mut css = String::from(extra);
+            for sheet in &bundle().css_sources {
+                css.push_str(sheet);
+                css.push('\n');
+            }
+            let sheet = Stylesheet::parse_with_variables(&css, &vars).expect("stylesheet");
+            *parsed = Some((extra.to_string(), vars.clone(), sheet));
+        }
+        parsed.as_ref().map(|(_, _, s)| s.clone()).expect("parsed")
+    };
+    tree.set_stylesheet(sheet);
     tree.apply_stylesheet_layout_overrides();
     tree.apply_stylesheet_base_styles();
     tree.compute_layout(w, h);
