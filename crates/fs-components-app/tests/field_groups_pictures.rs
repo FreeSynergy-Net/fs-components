@@ -81,7 +81,7 @@ fn the_reason_of_a_value_is_open_after_a_press() {
     for style in STYLES {
         use_style(Some(style));
         let mut h = window(style, dark(), size());
-        let closed = shoot(&h, "settings", style);
+        let closed = shoot(&h, "closed", style);
         h.click("ask-g1-f-look.theme-value");
         let open = shoot(&h, "tooltip", style);
         if let (Some(closed), Some(open)) = (closed, open) {

@@ -19,3 +19,7 @@ ask-color-3 = Green
 ask-color-4 = Blue
 ask-color-5 = Purple
 ask-color-6 = Gray
+# The words the host says for fields in groups (keys of `Say`): a locked yes/no value and the sentence of a lock without its own reason.
+value.flag.true = Yes
+value.flag.false = No
+reason.locked = Only a person with the right may change this.

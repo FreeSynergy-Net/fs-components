@@ -19,3 +19,7 @@ ask-color-3 = Grün
 ask-color-4 = Blau
 ask-color-5 = Violett
 ask-color-6 = Grau
+# Die Woerter, die der Host fuer Felder in Gruppen sagt (Schluessel von `Say`): ein gesperrter Ja/Nein-Wert und der Satz einer Sperre ohne eigenen Grund.
+value.flag.true = Ja
+value.flag.false = Nein
+reason.locked = Nur wer das Recht hat, darf das aendern.
