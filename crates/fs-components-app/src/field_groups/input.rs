@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use blinc_layout::div::{Div, div};
-use fs_components_fields::controls::{SWATCH_PALETTE, Segmented, swatch_grid};
+use fs_components_fields::controls::{Segmented, swatch_grid};
 use fs_components_fields::{ChoiceInput, FieldInput, Kind, Look, Say};
 use fs_components_form::ask::AskKind;
 use fs_components_form::choice_source::ChoiceSource;
@@ -18,6 +18,7 @@ use fs_components_widgets::disabled::Labels;
 use fs_components_widgets::live::Live;
 use fs_components_widgets::person_picker::CandidateSource;
 
+use super::input_parts::{choice, palette_of, quiet};
 use super::person::PersonInput;
 use super::sourced::Changed;
 use super::words::Words;
@@ -40,7 +41,7 @@ pub(crate) struct Ctx {
 }
 
 /// What an input calls after each change of its text.
-type Hook = Arc<dyn Fn(&str) + Send + Sync>;
+pub(super) type Hook = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// How the text of the input becomes the value of the argument.
 #[derive(Clone, Copy)]
@@ -242,71 +243,4 @@ impl ValueInput {
             Body::Person(p) => div().w_full().child(p.build()),
         }
     }
-}
-
-/// The options of a colour field: the ones the module declared, or the default palette (the CSS colour, the word of the colour).
-fn palette_of(palette: &[(String, String)], words: &Words) -> Vec<(String, String)> {
-    if !palette.is_empty() {
-        return palette.to_vec();
-    }
-    SWATCH_PALETTE
-        .iter()
-        .zip(&words.colors)
-        .map(|((_, css), word)| ((*css).to_owned(), word.clone()))
-        .collect()
-}
-
-/// The `Say` of a field input: the caption `field.<type>` is left empty, the dialog draws the word of the field itself (once, also when
-/// the field repeats).
-fn quiet(base: &Arc<dyn Say>, label: &str, words: &Words) -> Arc<dyn Say> {
-    let (base, label, words) = (Arc::clone(base), label.to_owned(), words.clone());
-    Arc::new(move |key: &str| {
-        if key.starts_with("field.") {
-            String::new()
-        } else if key == "label.flag.flag" {
-            // the switch of a yes/no field says the word of the field (the host has no sentence for the key of the kind)
-            label.clone()
-        } else if let Some(hint) = part_hint(key, &words) {
-            // the host has no sentence for the parts of a date-time (it says the key back): the dialog's own words
-            let said = base.say(key);
-            if said == key { hint } else { said }
-        } else {
-            base.say(key)
-        }
-    })
-}
-
-/// The dialog's own hint for a part of a date-time input.
-fn part_hint(key: &str, words: &Words) -> Option<String> {
-    match key {
-        "hint.dateTime.date" => Some(words.date_hint.clone()),
-        "hint.dateTime.time" => Some(words.time_hint.clone()),
-        _ => None,
-    }
-}
-
-/// The choice: the entries are `(value, word)`; the `Say` of the input answers `<label>.<value>` with the word, and the caption.
-fn choice(
-    options: &[(String, String)],
-    label: &str,
-    id: &str,
-    text: &str,
-    ctx: &Ctx,
-    hook: Hook,
-) -> ChoiceInput {
-    let words: Vec<(String, String)> = options.to_vec();
-    let (base, caption) = (Arc::clone(&ctx.say), label.to_owned());
-    let say: Arc<dyn Say> = Arc::new(move |key: &str| {
-        if key == "field.choice" {
-            return caption.clone();
-        }
-        key.strip_prefix("choice.")
-            .and_then(|k| words.iter().find(|(v, _)| v == k))
-            .map_or_else(|| base.say(key), |(_, word)| word.clone())
-    });
-    let keys = options.iter().map(|(v, _)| v.clone()).collect();
-    ChoiceInput::new(ctx.look, say, "choice", keys)
-        .name(id)
-        .value(text)
-        .on_change(move |k| hook(k))
 }

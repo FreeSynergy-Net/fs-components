@@ -16,11 +16,10 @@ use fs_components_form::form_write::WriteArg;
 
 use super::env::Env;
 use super::input::Ctx;
+use super::layout::{estimate, row_widths};
 use super::shown::shown;
 use super::sourced::reload;
-use super::state::{
-    Entry, Node, entries, estimate, is_hidden, lock, nodes, reason, refuse, row_widths,
-};
+use super::state::{Entry, Node, entries, is_hidden, lock, nodes, reason, refuse};
 
 /// The tree of groups and fields. Cheap to clone; clones share the inputs.
 #[derive(Clone)]
