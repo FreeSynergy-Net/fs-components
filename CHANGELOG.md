@@ -4,6 +4,9 @@ Version = tag.
 
 ## Unreleased
 
+- **board-columns-heads (branch `unreviewed/board-columns-heads`), contract, additive:** the slot `columns` of the block `board` declares `heads = ["rows@^1.0.0"]` (as `lanes` does), so a second source of rows can be bound to the columns and the columns that have no card yet (empty lanes of a board) are shown. No existing binding breaks (an empty `heads` stays valid). Test `heads::lanes_names_its_head_form` now proves both slots. Written with AI help (Claude Sonnet 5.5, worker).
+- Auf Deutsch (board-columns-heads): Der Slot `columns` des Blocks `board` nennt `heads = ["rows@^1.0.0"]` (wie `lanes`); eine zweite Quelle von Zeilen kann an die Spalten gebunden werden, Spalten ohne Karten werden gezeigt. Rein additiv. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 ## 0.2.1
 
 - **0.2.1 (version commit), additive, no breaking change:** `AskEnv::refresh` / `FieldGroups::refresh` (p3-refresh, see below) and a test-support cache for the 1000-rebuild tests (`fs-components-widgets` tests/common: the theme bundle, tokens and parsed style sheet are made once, not at every layout; 96 s / 191 s -> 3.5 s / 4 s). The limit of the 1000-rebuild tests is NOT raised. Written with AI help (Claude Sonnet 5.5, worker).

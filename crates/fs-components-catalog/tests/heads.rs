@@ -1,7 +1,7 @@
-//! C4-0: the key `heads` of a grouping slot (the forms whose rows are the heads of the groups); the slot `lanes` of the board names
-//! `rows@^1.0.0`.
+//! C4-0: the key `heads` of a grouping slot (the forms whose rows are the heads of the groups); the slots `lanes` and `columns` of the board
+//! name `rows@^1.0.0`.
 //!
-//! Mutant: the parser ignores `heads` -> `lanes_names_its_head_form` and `heads_is_a_known_word` fail.
+//! Mutant: the parser ignores `heads` -> `lanes_names_its_head_form` (both slots) and `heads_is_a_known_word` fail.
 //!
 //! Pattern: none (tests).
 #![allow(clippy::pedantic)]
@@ -43,7 +43,15 @@ fn lanes_names_its_head_form() {
         .map(ToString::to_string)
         .collect();
     assert_eq!(heads, ["rows@^1.0.0"]);
-    assert!(board.slot("columns").unwrap().heads.is_empty());
+    // the columns take a second source of heads too (empty columns = lanes without cards are shown)
+    let columns: Vec<String> = board
+        .slot("columns")
+        .unwrap()
+        .heads
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(columns, ["rows@^1.0.0"]);
 }
 
 #[test]

@@ -270,7 +270,7 @@ states = ["default"]
 [block.board]
 accepts = [
   { slot = "cards", kind = "records", required = true },
-  { slot = "columns", kind = "grouping", within = "cards", required = true },
+  { slot = "columns", kind = "grouping", within = "cards", required = true, heads = ["rows@^1.0.0"] },
   { slot = "lanes", kind = "grouping", within = "cards", heads = ["rows@^1.0.0"] },
   { slot = "order", kind = "order", within = "cards", repeat = 2 },
   { slot = "card-title", kind = "value", basic = ["text"], role = "display", within = "cards", required = true },
