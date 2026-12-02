@@ -27,7 +27,7 @@ impl ChoiceRefused {
     }
 }
 
-/// The options of a field with a source.
+/// Pattern: Strategy / Port + Null Object (`NoChoices`) – the options of a field with a source.
 pub trait ChoiceSource: Send + Sync {
     /// The options for `source`, with the current values of its `needs` as `(name, value)`: `(key, word)` in the order of the
     /// source. `Ok(None)` = not there yet (asked again at the next draw).
