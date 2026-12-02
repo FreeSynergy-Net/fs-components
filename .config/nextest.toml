@@ -32,6 +32,10 @@ default-filter = "binary(/_time$|^time$|::time$|tooltip|long_text|message_list_s
 fail-fast = false
 retries = 0
 slow-timeout = { period = "60s", terminate-after = 5 }
+# The three rebuild/draw-everything tests need 120-220 s on a free machine and more than 300 s on the shared CI runner (timeouts, no flake): own limit 12 x 60 s, all other timing tests keep 5 x 60 s.
+[[profile.time.overrides]]
+filter = "test(/every_component_draws|_over_\\d+_|thousand/)"
+slow-timeout = { period = "60s", terminate-after = 12 }
 
 # Security modules: login, rights, crypto, sockets, "human only". Full run before a release (CLAUDE.md §4 hard limit 2).
 [profile.security]
