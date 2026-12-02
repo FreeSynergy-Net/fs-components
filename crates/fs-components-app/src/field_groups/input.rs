@@ -13,6 +13,7 @@ use fs_components_fields::{ChoiceInput, FieldInput, Kind, Look, Say};
 use fs_components_form::ask::AskKind;
 use fs_components_form::form_write::WriteValue;
 use fs_components_primitives::{FieldSize, SearchField};
+use fs_components_widgets::disabled::Labels;
 use fs_components_widgets::live::Live;
 use fs_components_widgets::person_picker::CandidateSource;
 
@@ -25,6 +26,8 @@ pub(crate) struct Ctx {
     pub look: Look,
     pub say: Arc<dyn Say>,
     pub words: Words,
+    /// The words of a field that cannot be changed yet (the tooltip over its value).
+    pub labels: Labels,
     pub people: Option<Arc<dyn CandidateSource>>,
     /// The dialog's area; an input that changes what is drawn (the person choice) draws it again.
     pub live: Live,

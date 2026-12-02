@@ -20,7 +20,7 @@ use fs_components_form::overlays::AskRequest;
 use fs_components_styles::StyleId;
 mod asks;
 #[allow(unused_imports)]
-pub use asks::{create_person, create_person_filled, delete_person, edit_person, nested};
+pub use asks::{create_person, create_person_filled, delete_person, edit_person, nested, not_yet};
 pub use menu_common::Harness;
 
 /// A page with the sheet of the style (the tokens of the dialog come from there).

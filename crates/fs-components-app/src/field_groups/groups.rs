@@ -11,11 +11,12 @@ use std::sync::{Arc, Mutex};
 use blinc_cn::components::button::{ButtonBuilder, ButtonVariant};
 use blinc_layout::div::{Div, div};
 use blinc_layout::prelude::text;
-use fs_components_form::ask::{AskItem, AskKind, AskRefused};
+use fs_components_form::ask::{AskItem, AskRefused};
 use fs_components_form::form_write::WriteArg;
 
 use super::env::Env;
 use super::input::Ctx;
+use super::shown::shown;
 use super::state::{
     Entry, Node, entries, estimate, is_hidden, lock, nodes, reason, refuse, row_widths,
 };
@@ -99,7 +100,7 @@ impl FieldGroups {
     }
 
     fn sentence(&self, e: &Entry) -> Option<String> {
-        if let Some(locked) = &e.field.locked {
+        if let Some(locked) = e.field.locked.as_ref().filter(|_| !e.unsupported()) {
             return Some(format!(
                 "{}: {}",
                 self.ctx.words.locked,
@@ -216,7 +217,7 @@ impl FieldGroups {
                 div()
                     .flex_grow_value(1.0)
                     .min_w(0.0)
-                    .child(Self::shown(entry, n)),
+                    .child(shown(entry, n, &self.ctx)),
             );
             if field.repeats && field.locked.is_none() && inputs.len() > 1 {
                 row = row.child(self.button(entry, "remove", &self.ctx.words.remove, Some(n)));
@@ -234,29 +235,6 @@ impl FieldGroups {
             ),
             None => root,
         }
-    }
-
-    /// The input of value `n`; a locked field shows its value as text and takes no input.
-    fn shown(entry: &Arc<Entry>, n: usize) -> Div {
-        let input = lock(&entry.inputs)[n].clone();
-        if entry.field.locked.is_some() {
-            let word = match &entry.field.kind {
-                AskKind::Choice { options } => options
-                    .iter()
-                    .find(|(v, _)| *v == input.text())
-                    .map_or_else(|| input.text(), |(_, w)| w.clone()),
-                _ => input.text(),
-            };
-            return div().child(
-                text(if word.is_empty() {
-                    "-".to_owned()
-                } else {
-                    word
-                })
-                .class("fs-ask-fixed"),
-            );
-        }
-        input.build()
     }
 
     fn button(

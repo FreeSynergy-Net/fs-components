@@ -75,6 +75,10 @@ pub struct WriteDone {
 /// (not the host) turns it into the sentence `kanban.refused.ask-unsupported`.
 pub const ASK_UNSUPPORTED: &str = "ask-unsupported";
 
+/// The lock code of a field the module does not let change yet (no `change` channel): drawn as "not finished yet" in a tooltip, not as a
+/// sentence. The word is also what [`NoWrite`] refuses with.
+pub const UNSUPPORTED: &str = "unsupported";
+
 /// The code of a gesture no `[[action]]` binds at this place (parameter `trigger`).
 pub const GESTURE_UNBOUND: &str = "gesture-unbound";
 
@@ -278,7 +282,7 @@ impl FormWrite for NoWrite {
         _record: Option<&str>,
         _args: &[WriteArg],
     ) -> Result<WriteDone, WriteRefused> {
-        Err(WriteRefused::new("unsupported"))
+        Err(WriteRefused::new(UNSUPPORTED))
     }
 }
 

@@ -137,3 +137,26 @@ pub fn delete_person() -> CommandAsk {
         }),
     }
 }
+
+/// Two fields the module does not let change yet (`unsupported`) next to one locked for a reason of its own.
+pub fn not_yet() -> CommandAsk {
+    let value = |v: &str| vec![WriteValue::Text(v.to_owned())];
+    CommandAsk {
+        title: "Settings".to_owned(),
+        items: vec![AskItem::Group(AskGroup {
+            title: "Appearance".to_owned(),
+            hint: None,
+            items: vec![
+                field(with(text("theme", "Theme"), |f| {
+                    f.values = value("dark");
+                    f.locked = Some(WriteRefused::new("unsupported"));
+                })),
+                field(with(text("account", "Account"), |f| {
+                    f.values = value("ada@accounts.example");
+                    f.locked = Some(WriteRefused::new("stored"));
+                })),
+            ],
+        })],
+        confirm: None,
+    }
+}

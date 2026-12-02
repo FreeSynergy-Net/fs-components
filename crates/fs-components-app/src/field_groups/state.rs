@@ -52,6 +52,14 @@ fn marked(field: &AskField) -> String {
 }
 
 impl Entry {
+    /// Is the field locked as "not changeable yet" (the module has no `change` for it)?
+    pub fn unsupported(&self) -> bool {
+        self.field
+            .locked
+            .as_ref()
+            .is_some_and(|l| l.code == fs_components_form::form_write::UNSUPPORTED)
+    }
+
     /// A fresh input for one more value, empty.
     pub fn blank(&self, ctx: &Ctx) -> ValueInput {
         let id = format!("{}-{}", self.id, self.next.fetch_add(1, Ordering::Relaxed));

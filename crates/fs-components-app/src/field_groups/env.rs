@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use fs_components_fields::{KeysAsText, Look, Say};
+use fs_components_widgets::disabled::Labels;
 use fs_components_widgets::live::Live;
 use fs_components_widgets::person_picker::CandidateSource;
 
@@ -26,6 +27,7 @@ impl Env {
                 look,
                 say: Arc::new(KeysAsText),
                 words: Words::default(),
+                labels: Labels::default(),
                 people: None,
                 live: Live::new(),
             },
@@ -52,6 +54,13 @@ impl Env {
     #[must_use]
     pub fn words(mut self, words: Words) -> Self {
         self.ctx.words = words;
+        self
+    }
+
+    /// The words of the tooltip over a field that cannot be changed yet.
+    #[must_use]
+    pub fn unsupported_words(mut self, labels: Labels) -> Self {
+        self.ctx.labels = labels;
         self
     }
 

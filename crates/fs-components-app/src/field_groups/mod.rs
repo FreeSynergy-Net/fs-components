@@ -8,6 +8,7 @@ mod env;
 mod groups;
 mod input;
 mod person;
+mod shown;
 mod state;
 mod words;
 
