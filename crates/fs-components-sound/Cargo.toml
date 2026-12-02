@@ -12,7 +12,7 @@ default = []
 rodio = ["dep:rodio"]
 
 [dependencies]
-fs-components-core = { path = "../fs-components-core", version = "0.1.0" }
+fs-components-core = { path = "../fs-components-core", version = "0.2.0" }
 rodio = { version = "0.22", default-features = false, features = ["playback", "vorbis", "wav", "flac"], optional = true }
 
 [dev-dependencies]
