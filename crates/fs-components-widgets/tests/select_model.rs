@@ -92,7 +92,11 @@ fn new_options_keep_a_choice_that_is_still_there() {
         Entry::new("urn:b:4", "New"),
         Entry::new("urn:b:5", "More"),
     ]);
-    assert!(s.chosen().is_empty(), "a choice that went is gone");
+    assert_eq!(
+        s.chosen(),
+        vec!["urn:b:4"],
+        "a choice that went is replaced by the first one left (after-removal = first, select-scope)"
+    );
     s.set_entries(vec![Entry::new("urn:b:5", "More")]);
     assert_eq!(s.chosen(), vec!["urn:b:5"], "the only one is chosen");
     assert!(!s.clear(), "the only one stays chosen");

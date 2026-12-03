@@ -1,6 +1,10 @@
 //! The pure state of a select.
 //!
-//! Pattern: State — the options, the choice, what the control has to draw.
+//! Pattern: State — the options, the choice, what the control has to draw (the choice after a removal is a Strategy, `after_removal.rs`).
+
+use std::sync::Arc;
+
+use super::after_removal::{AfterRemoval, First};
 
 /// One option: a record of the source.
 #[non_exhaustive]
@@ -85,13 +89,20 @@ pub enum Mode {
 }
 
 /// The options and the choice.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct State {
     entries: Vec<Entry>,
     chosen: Vec<String>,
     props: Props,
     typed: String,
     wait: Wait,
+    after: Arc<dyn AfterRemoval>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self::new(Vec::new(), Props::default())
+    }
 }
 
 impl State {
@@ -103,9 +114,36 @@ impl State {
             props,
             typed: String::new(),
             wait: Wait::Ready,
+            after: Arc::new(First),
         };
         me.settle();
         me
+    }
+
+    /// What is chosen when the chosen option is gone (the attribute `after-removal`; default [`First`]).
+    pub fn set_after_removal(&mut self, after: Arc<dyn AfterRemoval>) {
+        self.after = after;
+    }
+
+    /// Is there an option with this IRI.
+    pub fn has(&self, iri: &str) -> bool {
+        self.label_of(iri).is_some()
+    }
+
+    /// The option `gone` is no option (any more) and nothing is chosen: choose what the way after removal says (not with `multiple`,
+    /// not while the source is read). True when something was chosen.
+    pub fn lost(&mut self, gone: &str) -> bool {
+        if self.props.multiple
+            || self.wait != Wait::Ready
+            || self.has(gone)
+            || !self.chosen.is_empty()
+        {
+            return false;
+        }
+        match self.after.pick(&self.entries) {
+            Some(iri) => self.choose(&iri),
+            None => false,
+        }
     }
 
     fn settle(&mut self) {
@@ -241,9 +279,15 @@ impl State {
         })
     }
 
-    /// New options after the source changed: a choice that is still there stays; one option is chosen.
+    /// New options after the source changed: a choice that is still there stays; one option is chosen; a choice that is gone is
+    /// replaced as the way after removal says (default: the first option left).
+    /// (see [`Self::lost`])
     pub fn set_entries(&mut self, entries: Vec<Entry>) {
+        let before = self.chosen_one();
         self.entries = entries;
         self.settle();
+        if let Some(gone) = before {
+            self.lost(&gone);
+        }
     }
 }

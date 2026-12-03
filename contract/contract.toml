@@ -1,6 +1,6 @@
 # The theme contract of fs-components (ADR 0074, step 1). Derived from the code of v0.0.12; the version is of the contract.
 [contract]
-version = "0.10.0"
+version = "0.11.0"
 status = "draft"
 adr = "0074"
 derived_from = "fs-components v0.0.12; 0.4 adds `accepts` (what a block takes: slots) and `renders` (which field a block draws) to every block, see crates/fs-components-catalog; 0.2 adds the blocks of fs-components 0.0.23 (dialogs, toast, switch, segmented, skeleton, partial-notice)"
@@ -30,4 +30,4 @@ states = ["default", "hover", "focus", "cursor", "pressed", "selected", "current
 # Frame `groups` and `align_longest` come with A10, not here.
 reads = ["max-content-width", "max-content-height", "min-content-width", "baseline", "bounds", "content-size", "part-size"]
 sets = ["width", "height", "min-width", "max-width", "min-height", "max-height", "grow", "shrink", "align", "size-group",
-        "opacity", "prefix", "suffix", "placeholder", "order", "hidden", "axis", "sizes", "active", "multiple", "filter", "suggest"]
+        "opacity", "prefix", "suffix", "placeholder", "order", "hidden", "axis", "sizes", "active", "multiple", "filter", "suggest", "after-removal"]

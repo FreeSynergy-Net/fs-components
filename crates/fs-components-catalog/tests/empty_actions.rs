@@ -1,4 +1,4 @@
-//! The real contract (0.10.0): the slot `activate` of `empty-state` takes up to four bindings (the actions of the empty state: the main
+//! The real contract (0.11.0): the slot `activate` of `empty-state` takes up to four bindings (the actions of the empty state: the main
 //! one first), `activate` of the other command frames stays at one.
 //!
 //! Pattern: none (tests). Mutant: `repeat = 4` taken from the slot -> `the_empty_state_takes_four_actions` fails.

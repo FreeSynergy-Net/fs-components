@@ -17,7 +17,7 @@ use fs_components_core::page_scope::{NoScope, PageScope};
 use fs_components_core::states::Load;
 
 use super::form_create::{can_create, entries_of, open};
-use super::{Labels, Props, Select, Wait};
+use super::{AFTER_REMOVAL_DEFAULT, Labels, Props, Select, Wait, after_removal_named};
 
 /// The widget this view is (`widget` of the block `select`).
 pub const WIDGET: &str = "Select";
@@ -77,8 +77,14 @@ impl Held {
             .suggest(on(ctx, "suggest"));
         let labels = Labels::named(&ctx.locale, &what);
         let offers = can_create(ctx);
+        let way = ctx
+            .place
+            .options
+            .get("after-removal")
+            .map_or(AFTER_REMOVAL_DEFAULT, String::as_str);
         let mut select = Select::new(name, &labels, entries_of(input), props)
             .id("select")
+            .after_removal(after_removal_named(way))
             .waiting(wait_of(input))
             .scope(Arc::clone(scope));
         if offers {

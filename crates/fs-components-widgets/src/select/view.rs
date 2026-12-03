@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use blinc_layout::div::div;
 use fs_components_core::page_scope::{NoScope, PageScope, Subscription};
 
+use super::after_removal::AfterRemoval;
 use super::inner::{Act, Inner, Plain};
 use super::labels::Labels;
 use super::model::{Entry, Props, State, Wait};
@@ -62,7 +63,9 @@ impl Select {
     }
 
     /// The scope of the page: a choice is written to it; a choice already there is taken (when it is one of the options); an
-    /// option that is chosen only because it is the only one is written to it. The scope's listener keeps this select in step.
+    /// option that is chosen only because it is the only one is written to it. A choice there that is no option (any more)
+    /// is taken back (the scope is told `None`, or the option the way after removal chose). Set [`Self::after_removal`] first.
+    /// The scope's listener keeps this select in step.
     #[must_use]
     pub fn scope(mut self, scope: Arc<dyn PageScope>) -> Self {
         let (name, state, live) = (
@@ -78,19 +81,30 @@ impl Select {
             }
         }))));
         self.scope = scope;
-        match self.scope.chosen(&self.scope_name) {
-            Some(iri) if !self.slot().props().multiple => {
-                self.slot().choose(&iri);
+        let (mine, settled) = {
+            let mut s = self.slot();
+            if let Some(iri) = self.scope.chosen(&self.scope_name)
+                && !s.props().multiple
+                && !s.choose(&iri)
+            {
+                s.lost(&iri); // a scope on a record that is no option (any more): the way after removal
             }
-            _ => {}
-        }
-        let mine = self.slot().chosen_one();
-        if mine.is_some()
-            && mine != self.scope.chosen(&self.scope_name)
-            && !self.slot().props().multiple
-        {
+            (
+                s.chosen_one(),
+                !s.props().multiple && *s.wait() == Wait::Ready,
+            )
+        };
+        if settled && mine != self.scope.chosen(&self.scope_name) {
             self.report();
         }
+        self
+    }
+
+    /// What is chosen when the chosen option is gone (attribute `after-removal`: `first` by default, or `none`); set it before
+    /// [`Self::scope`].
+    #[must_use]
+    pub fn after_removal(self, way: Arc<dyn AfterRemoval>) -> Self {
+        self.slot().set_after_removal(way);
         self
     }
 
